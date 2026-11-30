@@ -82,7 +82,7 @@ public class LuceneAdapter implements SearchEngineAdapter {
         rd.explain = searcher.explain(q, hit.doc).toString();
         if (hit.score > response.max_score) response.max_score = hit.score;
 
-        Document d = reader.document(hit.doc);
+        Document d = reader.storedFields().document(hit.doc);
         rd.id = Integer.parseInt(d.get("id"));
 
         response.documents.add(rd);

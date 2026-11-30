@@ -5,9 +5,9 @@ import org.bson.BsonArray;
 import org.bson.BsonString;
 import org.bson.Document;
 import org.bson.conversions.Bson;
-import org.processcene.atlas.AtlasAdapter;
-import org.processcene.atlas.FacetsSlide;
-import org.processcene.atlas.MongoTheme;
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.FacetsSlide;
+import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.ProcessCene;
 import org.processcene.core.SearchRequest;
@@ -46,7 +46,7 @@ public class RedMonkPresentation extends ProcessCene {
     setTheme(mongo_theme);
     window_title_prefix = "RedMonk: What is Atlas Search? How to help users find what they need...";
 
-    AtlasAdapter atlas = new AtlasAdapter("sample_mflix", "movies");
+    MongoDBSearchAdapter atlas = new MongoDBSearchAdapter("sample_mflix", "movies");
 
     PImage redmonk_icon = loadImage(getFilePathFromResources("redmonk_icon.png"));
     add(new SplashSlide("RedMonk", theme.color_by_name("lavender"), redmonk_icon).setShowOnTOC(false));
@@ -54,7 +54,7 @@ public class RedMonkPresentation extends ProcessCene {
 //    PImage redmonk_logo = loadImage(getFilePathFromResources("redmonk_logo.jpeg"));
 //    add(new SplashSlide("RedMonk", theme.color_by_name("lavender"), redmonk_logo).setShowOnTOC(false));
 
-    Map<String, List<SearchRequest>> search_request_sets = load_search_request_sets("atlas/redmonk.json");
+    Map<String, List<SearchRequest>> search_request_sets = load_search_request_sets("redmonk.json");
 
     String[] query_sets = {
         "red monk"

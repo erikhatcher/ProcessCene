@@ -42,14 +42,14 @@ public class InvertedIndexSlide extends BaseSlide {
   @Override
   public void init(ProcessCene p) {
     super.init(p);
-
 //    documents = p.documents;
   }
 
   @Override
   public void draw(ProcessCene p, int step) {
     if (step == 0) {
-      p.text("Inverted Index Demonstration", p.width / 2, p.height / 2);
+      step = documents.size();
+      // p.text("Inverted Index Demonstration", p.width / 2, p.height / 2);
     }
 
     ByteBuffersDirectory index = new ByteBuffersDirectory();

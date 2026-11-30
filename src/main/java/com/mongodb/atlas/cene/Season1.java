@@ -1,8 +1,6 @@
 package com.mongodb.atlas.cene;
 
 import com.mongodb.client.model.Aggregates;
-import com.mongodb.client.model.search.SearchOperator;
-import com.mongodb.client.model.search.SearchPath;
 import org.bson.BsonArray;
 import org.bson.BsonString;
 import org.bson.Document;
@@ -11,16 +9,15 @@ import org.processcene.AllyzersSlide;
 import org.processcene.QueryRunnerSlide;
 import org.processcene.SimilaritySlide;
 import org.processcene.TopDocsSlide;
-import org.processcene.atlas.AtlasAdapter;
-import org.processcene.atlas.AtlasSearchRequest;
-import org.processcene.atlas.FacetsSlide;
-import org.processcene.atlas.MongoTheme;
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.MongoDBSearchRequest;
+import org.processcene.mongodb.search.FacetsSlide;
+import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.core.BaseSlide;
 import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.LoveLuceneSlide;
 import org.processcene.core.ProcessCene;
-import org.processcene.core.SearchEngineAdapter;
 import org.processcene.core.SearchRequest;
 import org.processcene.core.Slide;
 import org.processcene.core.SplashSlide;
@@ -68,7 +65,7 @@ public class Season1 extends ProcessCene {
     Bson sort = Aggregates.sort(new Document("imdb.rating", -1));
     Bson project = Aggregates.project(new Document("id", 1).append("cast", 1).append("title", 1));
     List<Bson> doc_selector = Arrays.asList(match, sort, project);
-    AtlasAdapter atlas = new AtlasAdapter("sample_mflix", "movies", doc_selector);
+    MongoDBSearchAdapter atlas = new MongoDBSearchAdapter("sample_mflix", "movies", doc_selector);
 
     slides.add(new QueryRunnerSlide("Query Runner", atlas, new String[] {
         "purple rain", "keanu reeves", "prince", "bruce lee", "Jacky Chan", "martial arts movies"
@@ -234,7 +231,7 @@ public class Season1 extends ProcessCene {
 
           add(new AllyzersSlide("Analysis Refresher", new LuceneAnalyzer(), "Bill & Ted's Excellent Adventure"));
 
-          SearchOperator search_operator = SearchOperator.of(new Document("compound",
+          Document search_operator = new Document("compound",
               new Document("filter", Arrays.asList(new Document("text",
                   new Document("path", "cast")
                       .append("query", "keanu"))))
@@ -242,11 +239,10 @@ public class Season1 extends ProcessCene {
                       new Document("query", "ADVENTUROUS JoUrneyS")
                           .append("path",
                               new Document("value", "title")
-                                  .append("multi", "english"))))))
-          );
+                                  .append("multi", "english"))))));
           List<SearchRequest> search_requests = new ArrayList<>();
           search_requests.add(
-              new AtlasSearchRequest("ADVENTUROUS JoUrneyS", "ADVENTUROUS JoUrneyS", search_operator));
+              new MongoDBSearchRequest("ADVENTUROUS JoUrneyS", "ADVENTUROUS JoUrneyS", search_operator));
           add(new TopDocsSlide("Top Docs", atlas, search_requests));
 
           add(new SimilaritySlide("Similarity"));

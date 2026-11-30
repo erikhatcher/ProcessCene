@@ -1,16 +1,10 @@
 package com.mongodb.atlas.search.workshop;
 
-import com.mongodb.atlas.cene.Season1;
 import org.processcene.QueryRunnerSlide;
-import org.processcene.atlas.AtlasAdapter;
-import org.processcene.atlas.MongoTheme;
-import org.processcene.core.DocumentAvatar;
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.core.ProcessCene;
 import org.processcene.core.Theme;
-import org.processcene.lucene.VectorSearchSlide;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class Demos extends ProcessCene {
   @Override
@@ -18,7 +12,7 @@ public class Demos extends ProcessCene {
     Theme theme = new MongoTheme();
     setTheme(theme);
 
-//    AtlasAdapter vectors_adapter = new AtlasAdapter("workshop", "vectors", null);
+//    MongoDBSearchAdapter vectors_adapter = new MongoDBSearchAdapter("workshop", "vectors", null);
 //
 //    List<float[]> vectors = new ArrayList<>();
 //    List<DocumentAvatar> documents = vectors_adapter.getDocuments();
@@ -36,7 +30,7 @@ public class Demos extends ProcessCene {
 //
 //    add(new VectorSearchSlide("Vectors", vectors));
 
-    AtlasAdapter movies_adapter = new AtlasAdapter("sample_mflix", "movies", null);
+    MongoDBSearchAdapter movies_adapter = new MongoDBSearchAdapter("sample_mflix", "movies", null);
 
     slides.add(new QueryRunnerSlide("Query Runner", movies_adapter, new String[] {
         "purple rain", "keanu reeves", "prince", "bruce lee", "Jacky Chan", "martial arts movies"

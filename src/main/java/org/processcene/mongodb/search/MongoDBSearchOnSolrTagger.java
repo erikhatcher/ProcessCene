@@ -1,6 +1,5 @@
-package org.processcene.atlas;
+package org.processcene.mongodb.search;
 
-import com.mongodb.client.model.search.SearchOperator;
 import org.bson.Document;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
@@ -14,15 +13,13 @@ import org.processcene.solr.SolrTagger;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.mongodb.client.model.search.SearchPath.fieldPath;
-
-public class AtlasSearchOnSolrTagger extends ConsoleOutputSlideBase {
-  private final AtlasAdapter atlas;
+public class MongoDBSearchOnSolrTagger extends ConsoleOutputSlideBase {
+  private final MongoDBSearchAdapter atlas;
   List<String> descriptions = new ArrayList<>();
   List<String> outputs = new ArrayList<>();
   private List<DocumentAvatar> documents;
 
-  public AtlasSearchOnSolrTagger(String title, AtlasAdapter engine) {
+  public MongoDBSearchOnSolrTagger(String title, MongoDBSearchAdapter engine) {
     super(title);
 
     atlas = engine;
@@ -53,7 +50,7 @@ public class AtlasSearchOnSolrTagger extends ConsoleOutputSlideBase {
       // Ignore position offsets of tagged text, simply apply the tagged entities that we know about to
       // an Atlas $search
 
-      List<SearchOperator> tagged_clauses = new ArrayList<>();
+      List<Document> tagged_clauses = new ArrayList<>();
 
       for (int i = 0; i < tagged_documents.size(); i++) {
         JSONObject tagged_doc = (JSONObject) tagged_documents.get(i);
@@ -67,8 +64,8 @@ public class AtlasSearchOnSolrTagger extends ConsoleOutputSlideBase {
 
           Document pq = new Document("phrase",
               new Document("query", value)
-                  .append("path", fieldPath("cast")));
-          tagged_clauses.add(SearchOperator.of(pq));
+                  .append("path", "cast"));
+          tagged_clauses.add(pq);
         }
 
         if ("genre".equals(type)) {
@@ -76,8 +73,8 @@ public class AtlasSearchOnSolrTagger extends ConsoleOutputSlideBase {
 
           Document pq = new Document("phrase",
               new Document("query", value)
-                  .append("path", fieldPath("genres")));
-          tagged_clauses.add(SearchOperator.of(pq));
+                  .append("path", "genres"));
+          tagged_clauses.add(pq);
         }
 
         if ("title".equals(type)) {
@@ -85,8 +82,8 @@ public class AtlasSearchOnSolrTagger extends ConsoleOutputSlideBase {
 
           Document pq = new Document("phrase", // TODO: This needs to be a TermQuery
               new Document("query", value)
-                  .append("path", fieldPath("title")));
-          tagged_clauses.add(SearchOperator.of(pq));
+                  .append("path", "title"));
+          tagged_clauses.add(pq);
         }
 
         // TODO: remove the tagged text (using the offsets) from the query, and _should_ it in below
@@ -94,7 +91,8 @@ public class AtlasSearchOnSolrTagger extends ConsoleOutputSlideBase {
 
       output.append("Tags => Operator:\n" + tagged_clauses + "\n\n");
 
-      SearchResponse response = atlas.search(new AtlasSearchRequest("Tagged", utterance, SearchOperator.compound().must(tagged_clauses)));
+      SearchResponse response = atlas.search(new MongoDBSearchRequest("Tagged", utterance,
+          new Document("compound", new Document("must", tagged_clauses))));
 
       // Print out each returned result
       response.documents.forEach(d -> {

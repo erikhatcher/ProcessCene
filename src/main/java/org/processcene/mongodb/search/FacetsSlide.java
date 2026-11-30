@@ -1,4 +1,4 @@
-package org.processcene.atlas;
+package org.processcene.mongodb.search;
 
 import com.mongodb.client.AggregateIterable;
 import org.bson.Document;
@@ -11,11 +11,11 @@ import java.util.List;
 
 public class FacetsSlide extends BaseSlide {
   private final List<Bson> facet_aggregation;
-  private final AtlasAdapter atlas;
+  private final MongoDBSearchAdapter atlas;
   private Document response = null;
   private long query_time = -1;
 
-  public FacetsSlide(String title, AtlasAdapter atlas, List<Bson> facet_aggregation) {
+  public FacetsSlide(String title, MongoDBSearchAdapter atlas, List<Bson> facet_aggregation) {
     super(title);
 
     this.facet_aggregation = facet_aggregation;

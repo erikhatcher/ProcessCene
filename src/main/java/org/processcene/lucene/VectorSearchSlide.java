@@ -9,6 +9,7 @@ import org.apache.lucene.index.DirectoryReader;
 import org.apache.lucene.index.FloatVectorValues;
 import org.apache.lucene.index.IndexWriter;
 import org.apache.lucene.index.IndexWriterConfig;
+import org.apache.lucene.index.KnnVectorValues;
 import org.apache.lucene.index.LeafReaderContext;
 import org.apache.lucene.index.StoredFields;
 import org.apache.lucene.index.VectorSimilarityFunction;
@@ -93,13 +94,16 @@ public class VectorSearchSlide extends BaseSlide {
         FloatVectorValues vectorValues = ctx.reader().getFloatVectorValues("vector");
         if (vectorValues != null) {
           StoredFields storedFields = ctx.reader().storedFields();
-          while (vectorValues.nextDoc() != NO_MORE_DOCS) {
-            float[] v = vectorValues.vectorValue();
-            Document d = storedFields.document(vectorValues.docID(), Set.of("id"));
+          // As of Lucene 10, vector values are iterated with a separate iterator whose
+          // index() gives the ordinal to look the vector up by.
+          KnnVectorValues.DocIndexIterator vector_iterator = vectorValues.iterator();
+          while (vector_iterator.nextDoc() != NO_MORE_DOCS) {
+            float[] v = vectorValues.vectorValue(vector_iterator.index());
+            Document d = storedFields.document(vector_iterator.docID(), Set.of("id"));
             int id = Integer.parseInt(d.get("id"));
 
             // TODO: this is a hack until I figure out how to retrieve stored vectors by docid
-            lucene_docid_to_sample_index[vectorValues.docID()] = id - 1;
+            lucene_docid_to_sample_index[vector_iterator.docID()] = id - 1;
 
             PVector pv = vector_for(v[0], v[1]);
             p.line(0, 0, pv.x, pv.y);

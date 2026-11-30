@@ -1,15 +1,11 @@
-package org.processcene.atlas;
+package org.processcene.mongodb.search;
 
 import com.mongodb.client.AggregateIterable;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
-import com.mongodb.client.model.Aggregates;
-import com.mongodb.client.model.search.SearchOperator;
-import com.mongodb.client.model.search.SearchOptions;
 import org.bson.BsonArray;
-import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
 import org.bson.Document;
 import org.bson.conversions.Bson;
@@ -34,15 +30,15 @@ import static com.mongodb.client.model.Projections.include;
 import static com.mongodb.client.model.Projections.meta;
 import static com.mongodb.client.model.Projections.metaSearchScore;
 
-public class AtlasAdapter implements SearchEngineAdapter {
+public class MongoDBSearchAdapter implements SearchEngineAdapter {
   public final MongoDatabase database;
   private final MongoClient client;
   public final MongoCollection<Document> collection;
   private final Map<ObjectId, Integer> doc_map = new HashMap<>();
-  public SearchOperator subset_filter = null;
+  public Document subset_filter = null;
   private List<Document> documents = new ArrayList<>();
 
-  public AtlasAdapter(String db, String coll, List<Bson> doc_selector) {
+  public MongoDBSearchAdapter(String db, String coll, List<Bson> doc_selector) {
     String uri = System.getenv("ATLAS_URI");
     this.client = MongoClients.create(uri);
     this.database = this.client.getDatabase(db);
@@ -58,7 +54,7 @@ public class AtlasAdapter implements SearchEngineAdapter {
       long start = System.currentTimeMillis();
       docs = collection.aggregate(ds).into(new ArrayList<>());
       long end = System.currentTimeMillis();
-      System.out.println("AtlasAdapter aggregate.into array: " + (end - start) + "ms");
+      System.out.println("MongoDBSearchAdapter aggregate.into array: " + (end - start) + "ms");
 
       //System.out.println(collection.aggregate(ds).explain());  // TODO: capture and report?
     } catch (Exception e) {
@@ -85,7 +81,7 @@ public class AtlasAdapter implements SearchEngineAdapter {
       doc_map.put(obj_id, index); // cross-ref to know where an _id is in the full list
     }
     long end = System.currentTimeMillis();
-    System.out.println("AtlasAdapter: building obj_id cross-ref: " + (end - start) + "ms");
+    System.out.println("MongoDBSearchAdapter: building obj_id cross-ref: " + (end - start) + "ms");
 
     // Build a selector for this subset of documents, so all searches are filtered by it
     if (doc_selector != null) {
@@ -93,39 +89,34 @@ public class AtlasAdapter implements SearchEngineAdapter {
       //        "path": "_id",
       //            "value": [ObjectId("5ca4bbcea2dd94ee58162a72"), ObjectId("5ca4bbcea2dd94ee58162a91")]
       //      }
-      subset_filter = SearchOperator.of(new Document("in", new Document("path", "_id").append("value", obj_ids)));
+      subset_filter = new Document("in", new Document("path", "_id").append("value", obj_ids));
 //    System.out.println("subset_filter = " + subset_filter);
     }
   }
 
-  public AtlasAdapter(String database, String collection) {
+  public MongoDBSearchAdapter(String database, String collection) {
     this(database, collection, null);
   }
 
   @Override
   public SearchResponse search(SearchRequest request) {
-    AtlasSearchRequest asr = (AtlasSearchRequest) request;
+    MongoDBSearchRequest asr = (MongoDBSearchRequest) request;
 
-    Bson search_stage;
-//      "tracking": {
-//        "searchTerms": "<term-to-search>"
-//      }
-    SearchOptions opts = SearchOptions.searchOptions()
-        .option("scoreDetails", BsonBoolean.TRUE)
-        .option("tracking", new Document("searchTerms", asr.query_string));
+    // Build the $search stage as plain BSON - the operator document, plus the stage-level
+    // options that sit alongside it:
+    //   { "$search": { <operator>, "scoreDetails": true, "tracking": { "searchTerms": "..." } } }
+    Document operator = (subset_filter != null)
+        ? new Document("compound", new Document("filter", List.of(subset_filter))
+            .append("must", List.of(asr.search_operator)))
+        : asr.search_operator;
 
-    if (subset_filter != null) {
-      search_stage = Aggregates.search(
-          SearchOperator.compound()
-              .filter(Arrays.asList(subset_filter))
-              .must(Arrays.asList(asr.search_operator)),
-          opts
-      );
-    } else {
-      search_stage = Aggregates.search(asr.search_operator, opts);
+    Document search_body = new Document(operator)
+        .append("scoreDetails", true)
+        .append("tracking", new Document("searchTerms", asr.query_string));
 
-      System.out.println("AtlasAdapter search_stage: " + search_stage.toBsonDocument().toJson());
-    }
+    Bson search_stage = new Document("$search", search_body);
+
+    System.out.println("MongoDBSearchAdapter search_stage: " + search_body.toJson());
 
     // TODO: Note/doc this - the aggregation call to bring, say, 14k docs into a List takes many seconds
     Bson limit_stage = limit(10);
@@ -149,7 +140,7 @@ public class AtlasAdapter implements SearchEngineAdapter {
       long end = System.currentTimeMillis();
       long query_time = end - start;
       response.query_time = query_time;
-      System.out.println("AtlasAdapter: search aggregate: " + query_time + "ms");
+      System.out.println("MongoDBSearchAdapter: search aggregate: " + query_time + "ms");
 
       Document explain = collection.aggregate(Arrays.asList(search_stage, project_stage)).explain();
       List<Document> explain_stages = (List<Document>) explain.get("stages");

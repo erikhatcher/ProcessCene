@@ -1,4 +1,4 @@
-package org.processcene.atlas;
+package org.processcene.mongodb.search;
 
 import org.processcene.TextAnalyzer;
 
@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * TODO: To be implemented when Atlas Search exposes a textual analysis API
  */
-public class AtlasSearchAnalyzer extends TextAnalyzer {
+public class MongoDBSearchAnalyzer extends TextAnalyzer {
   // Assign Atlas Search analyzer name to comparable Solr field type mappings
 //    analyzers.set("lucene.keyword", "string");
 //    analyzers.set("lucene.whitespace", "text_ws");

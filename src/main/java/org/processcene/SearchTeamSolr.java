@@ -1,8 +1,8 @@
 package org.processcene;
 
-import org.processcene.atlas.AtlasAdapter;
-import org.processcene.atlas.AtlasSearchOnSolrTagger;
-import org.processcene.atlas.MongoTheme;
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.MongoDBSearchOnSolrTagger;
+import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.LoveLuceneSlide;
 import org.processcene.core.ProcessCene;
@@ -76,12 +76,12 @@ public class SearchTeamSolr extends ProcessCene {
         "  * `queryString` Evolution"
     }).setShowOnTOC(false));
 
-    add(new AtlasSearchOnSolrTagger("Atlas Search on the Solr Tagger",
-        new AtlasAdapter("sample_mflix", "movies")).setShowOnTOC(false));
+    add(new MongoDBSearchOnSolrTagger("Atlas Search on the Solr Tagger",
+        new MongoDBSearchAdapter("sample_mflix", "movies")).setShowOnTOC(false));
 
     add(new LoveLuceneSlide());
 
-//    add(new DocumentsSlide("Atlas => Lucene / queryString PoC", new AtlasToLuceneAdapter(engine)));
+//    add(new DocumentsSlide("Atlas => Lucene / queryString PoC", new MongoDBSearchToLuceneAdapter(engine)));
 
 //    add(new DocumentsSlide("Demo Documents", engine));
 //

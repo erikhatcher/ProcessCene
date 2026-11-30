@@ -1,8 +1,7 @@
 package org.processcene;
 
-import com.mongodb.client.model.search.SearchOperator;
-import com.mongodb.client.model.search.SearchPath;
-import org.processcene.atlas.AtlasSearchRequest;
+import org.bson.Document;
+import org.processcene.mongodb.search.MongoDBSearchRequest;
 import org.processcene.core.BaseSlide;
 import org.processcene.core.ProcessCene;
 import org.processcene.core.SearchEngineAdapter;
@@ -23,8 +22,10 @@ public class QueryRunnerSlide extends BaseSlide {
     int query_index = p.frameCount % queries.length;
 
     String query_string = queries[query_index];
-    SearchOperator operator = SearchOperator.text(SearchPath.wildcardPath("*"), query_string);
-    AtlasSearchRequest asr = new AtlasSearchRequest(operator.toString(), query_string, operator);
+    Document operator = new Document("text",
+        new Document("query", query_string)
+            .append("path", new Document("wildcard", "*")));
+    MongoDBSearchRequest asr = new MongoDBSearchRequest(operator.toJson(), query_string, operator);
     SearchResponse response = engine.search(asr);
 
     p.text(query_string, 50, 50);

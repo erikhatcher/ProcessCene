@@ -1,8 +1,8 @@
 package org.processcene;
 
-import org.processcene.atlas.AtlasAdapter;
-import org.processcene.atlas.AtlasSearchOnSolrTagger;
-import org.processcene.atlas.MongoTheme;
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.MongoDBSearchOnSolrTagger;
+import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.LoveLuceneSlide;
@@ -14,7 +14,6 @@ import org.processcene.core.Theme;
 import org.processcene.lucene.InvertedIndexSlide;
 import org.processcene.lucene.LuceneAnalyzer;
 import org.processcene.lucene.QueryParsingSlide;
-import org.processcene.lucene.VectorSearchSlide;
 import org.processcene.solr.SolrTaggerSlide;
 import processing.core.PImage;
 
@@ -30,7 +29,7 @@ public class ShowAndTellPresentation extends ProcessCene {
     Theme mongo_theme = new MongoTheme();
     setTheme(mongo_theme);
     window_title_prefix = "Show And Tell";
-    AtlasAdapter atlas = new AtlasAdapter("sample_mflix", "movies");
+    MongoDBSearchAdapter atlas = new MongoDBSearchAdapter("sample_mflix", "movies");
 
     add(new SplashSlide("Atlas Search", theme.color_by_name("lavender"),
         loadImage(getFilePathFromResources("mongodb-assets/Search/Technical_ATLAS_Search10x.png"))).setShowOnTOC(false));
@@ -50,7 +49,7 @@ public class ShowAndTellPresentation extends ProcessCene {
     add(new SimilaritySlide("Similarity"));
 //    add(new VectorSearchSlide("Vector Search"));
 
-    Map<String, List<SearchRequest>> search_request_sets = load_search_request_sets("atlas/relevancy_evolution.json");
+    Map<String, List<SearchRequest>> search_request_sets = load_search_request_sets("relevancy_evolution.json");
     add(new TopDocsSlide("Top Docs: purple rain", atlas, search_request_sets.get("purple rain")));
     add(new TopDocsSlide("Top Docs: the purple rain", atlas, search_request_sets.get("the purple rain")));
 
@@ -62,7 +61,7 @@ public class ShowAndTellPresentation extends ProcessCene {
     movie_texts.add("Drama movies with Keanu Reeves");
     add(new SolrTaggerSlide("Solr Tagger on Movies", "tagger", movie_texts));
 
-    add(new AtlasSearchOnSolrTagger("Atlas Search on Solr Tagger", atlas));
+    add(new MongoDBSearchOnSolrTagger("Atlas Search on Solr Tagger", atlas));
 
     add(new LoveLuceneSlide());
 

@@ -3,24 +3,39 @@ plugins {
     id 'application'
 }
 
-group 'org.mongodb.atlas'
-version '1.0-SNAPSHOT'
+group = 'org.mongodb.atlas'
+version = '1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
 
 repositories {
     mavenCentral()
 }
 
+ext {
+    luceneVersion = '10.4.0'
+    junitVersion = '5.12.2'
+}
+
 dependencies {
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.2'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.9.2'
-    implementation 'org.mongodb:mongodb-driver-sync:4.9.0'
-    implementation group: 'org.apache.lucene', name: 'lucene-core', version: '9.7.0'
-    implementation group: 'org.apache.lucene', name: 'lucene-analysis-common', version: '9.7.0'
-    implementation group: 'org.apache.lucene', name: 'lucene-analysis-phonetic', version: '9.7.0'
-    implementation group: 'org.apache.lucene', name: 'lucene-queryparser', version: '9.7.0'
-    implementation 'org.apache.logging.log4j:log4j-slf4j-impl:2.20.0'
+    testImplementation "org.junit.jupiter:junit-jupiter-api:${junitVersion}"
+    testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:${junitVersion}"
+    implementation 'org.mongodb:mongodb-driver-sync:5.5.1'
+    implementation "org.apache.lucene:lucene-core:${luceneVersion}"
+    implementation "org.apache.lucene:lucene-analysis-common:${luceneVersion}"
+    implementation "org.apache.lucene:lucene-analysis-phonetic:${luceneVersion}"
+    implementation "org.apache.lucene:lucene-queryparser:${luceneVersion}"
+    implementation "org.apache.lucene:lucene-analysis-nori:${luceneVersion}"
+    implementation "org.apache.lucene:lucene-analysis-kuromoji:${luceneVersion}"
+    implementation "org.apache.lucene:lucene-analysis-icu:${luceneVersion}"
+    implementation 'org.apache.logging.log4j:log4j-slf4j-impl:2.26.0'
     implementation 'com.googlecode.json-simple:json-simple:1.1.1'
-    implementation fileTree(dir: 'lib', include: '*.jar')
+    // Processing 4 has been on Maven Central since 4.4.4; brings JOGL/GlueGen 2.6.0 transitively.
+    implementation 'org.processing:core:4.5.6'
 }
 
 test {
@@ -28,5 +43,6 @@ test {
 }
 
 application {
-    mainClass = 'org.processcene.Demo'
+    // Override the deck to run without editing this file:  ./gradlew run -PmainClass=org.processcene.FundamentalsCene
+    mainClass = project.findProperty('mainClass') ?: 'org.processcene.Demo'
 }

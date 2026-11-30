@@ -5,8 +5,8 @@ import org.bson.BsonArray;
 import org.bson.BsonString;
 import org.bson.Document;
 import org.bson.conversions.Bson;
-import org.processcene.atlas.AtlasAdapter;
-import org.processcene.atlas.MongoTheme;
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.ProcessCene;
 import org.processcene.core.SearchRequest;
@@ -41,22 +41,23 @@ public class SearchOffsitePresentation extends ProcessCene {
     setTheme(mongo_theme);
     window_title_prefix = "Relevancy Challenges";
 
-    AtlasAdapter atlas = new AtlasAdapter("sample_mflix", "movies");
-//    SearchEngineAdapter atlas_data_in_lucene = new AtlasToLuceneAdapter(atlas);
+    MongoDBSearchAdapter atlas = new MongoDBSearchAdapter("sample_mflix", "movies");
+//    SearchEngineAdapter atlas_data_in_lucene = new MongoDBSearchToLuceneAdapter(atlas);
 ///    SearchEngineAdapter solr = new SolrAdapter("http://localhost:8983/solr", "movies");
 
     PImage search_logo = loadImage(getFilePathFromResources("mongodb-assets/Search/Technical_ATLAS_Search10x.png"));
     PImage search_bar = loadImage(getFilePathFromResources("mongodb-assets/Search(2)/Technical_SOFTWARE_Search(2)_Thumbnail_BS_ForestGreen.png"));
 
-    add(new SplashSlide("Atlas Search", theme.color_by_name("lavender"), search_logo).setShowOnTOC(false));
-//    AtlasAdapter limited_data_atlas = new AtlasAdapter("sample_mflix", "movies", doc_selector());
+//    add(new SplashSlide("Atlas Search", theme.color_by_name("lavender"), search_logo).setShowOnTOC(false));
+//    MongoDBSearchAdapter limited_data_atlas = new MongoDBSearchAdapter("sample_mflix", "movies", doc_selector());
 //    add(new DocumentsSlide("Atlas Queries", limited_data_atlas).setShowOnTOC(false));
 
-    Map<String, List<SearchRequest>> search_request_sets = load_search_request_sets("atlas/relevancy_evolution.json");
+    Map<String, List<SearchRequest>> search_request_sets = load_search_request_sets("relevancy_evolution.json");
 
-    add(new AllyzersSlide("all", new LuceneAnalyzer(), "Some $search stuff"));
+    add(new AllyzersSlide("all", new LuceneAnalyzer(), "Purple Rain"));
+    add(new AllyzersSlide("all", new LuceneAnalyzer(), "hay hay hay hay needle hay hay hay hay"));
 
-    add(new BulletPointsSlide("AtlasAdapter Stats", new String[]{
+    add(new BulletPointsSlide("MongoDBSearchAdapter Stats", new String[]{
         "database: " + atlas.database.getName(),
         "collection: " + atlas.collection.getNamespace().getCollectionName(),
         "collection.countDocuments(): " + atlas.collection.countDocuments(),
@@ -89,7 +90,7 @@ public class SearchOffsitePresentation extends ProcessCene {
 //    add(new TopDocsSlide("Solr Powered Movies", solr));
 //    add(new TopDocsSlide("Atlas data in Lucene", atlas_data_in_lucene));
 
-//    add(new AtlasSearchOnSolrTagger("Atlas Search on the Solr Tagger", atlas));
+//    add(new MongoDBSearchOnSolrTagger("Atlas Search on the Solr Tagger", atlas));
 
     // Inject a Table of Contents slide at the beginning, showing every Slide set to show_on_toc
     // TODO: extract the ToC slide inject to base class or helper method

@@ -1,4 +1,4 @@
-package org.processcene.atlas;
+package org.processcene.mongodb.search;
 
 import org.processcene.core.ProcessCene;
 import org.processcene.core.Theme;

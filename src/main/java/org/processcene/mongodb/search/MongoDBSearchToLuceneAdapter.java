@@ -1,4 +1,4 @@
-package org.processcene.atlas;
+package org.processcene.mongodb.search;
 
 import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
@@ -22,11 +22,11 @@ import java.util.Map;
 /**
  * `queryString` enhancements PoC
  * <p>
- * Use the AtlasAdapter to get a set of documents, but index them into Lucene
+ * Use the MongoDBSearchAdapter to get a set of documents, but index them into Lucene
  * and craft Lucene queries from a JSON file specification
  */
-public class AtlasToLuceneAdapter extends LuceneAdapter {
-  public AtlasToLuceneAdapter(AtlasAdapter engine) {
+public class MongoDBSearchToLuceneAdapter extends LuceneAdapter {
+  public MongoDBSearchToLuceneAdapter(MongoDBSearchAdapter engine) {
     super(engine.getDocuments());
   }
 
@@ -37,7 +37,7 @@ public class AtlasToLuceneAdapter extends LuceneAdapter {
     // load JSON
     JSONParser parser = new JSONParser();
     try {
-      JSONObject qs_data = (JSONObject) parser.parse(new FileReader(ProcessCene.getFilePathFromResources("atlas/queryStrings.json")));
+      JSONObject qs_data = (JSONObject) parser.parse(new FileReader(ProcessCene.getFilePathFromResources("queryStrings.json")));
       JSONArray qs_examples = (JSONArray) qs_data.get("examples");
 
       for (int i = 0; i < qs_examples.size(); i++) {

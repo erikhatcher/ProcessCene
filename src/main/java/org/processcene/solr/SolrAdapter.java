@@ -193,7 +193,7 @@ public class SolrAdapter implements SearchEngineAdapter {
       ResponseDocument rd = new ResponseDocument();
 
       int index = doc_map.get(solr_id);
-//      DocumentAvatar documentAvatar = documents.get(index); // borrowed from AtlasAdapter, but don't need here as Solr is returning all fields
+//      DocumentAvatar documentAvatar = documents.get(index); // borrowed from MongoDBSearchAdapter, but don't need here as Solr is returning all fields
       rd.id = index;
 
       rd.fields.put("id", solr_id);

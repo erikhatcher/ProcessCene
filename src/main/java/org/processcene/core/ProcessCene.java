@@ -1,8 +1,7 @@
 package org.processcene.core;
 
-import com.mongodb.client.model.search.SearchOperator;
 import org.bson.Document;
-import org.processcene.atlas.AtlasSearchRequest;
+import org.processcene.mongodb.search.MongoDBSearchRequest;
 import processing.core.PApplet;
 import processing.event.KeyEvent;
 import processing.event.MouseEvent;
@@ -52,7 +51,7 @@ public class ProcessCene extends PApplet {
         String query_label = (String) query_spec.keySet().toArray()[0];
         System.out.println("query_label = " + query_label);
         Document query_operator = (Document) query_spec.get(query_label);
-        search_requests.add(new AtlasSearchRequest(query_label, set_name, SearchOperator.of(query_operator)));
+        search_requests.add(new MongoDBSearchRequest(query_label, set_name, query_operator));
       }
 
       search_request_sets.put(set_name, search_requests);
