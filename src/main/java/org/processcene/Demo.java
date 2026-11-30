@@ -1,6 +1,6 @@
 package org.processcene;
 
-import org.processcene.atlas.MongoTheme;
+import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.core.AboutProcessCene;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.DocumentsSlide;
