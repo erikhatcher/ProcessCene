@@ -34,7 +34,8 @@ public class MongoTheme extends Theme {
       number_images_inverted[i].resize(30, 30);
     }
 
-    p.textFont(p.loadFont(ProcessCene.getFilePathFromResources("LexendDeca-Light-24.vlw")));
+//    p.textFont(p.loadFont(ProcessCene.getFilePathFromResources("LexendDeca-Light-24.vlw")));
+    p.textFont(p.createFont("CourierNewPSMT", 20));
   }
 
 //    PImage mdb_logo = loadImage(getFilePathFromResources("mongodb-assets/MongoDB_Spring-Green/MongoDB_SpringGreen.png"));
