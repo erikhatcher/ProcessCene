@@ -33,13 +33,13 @@ Slides do their expensive work (indexing, remote queries, image loading) in `ini
 
 `DocumentAvatar` is the shared bridge: a document plus its on-screen x/y, `on` flag, score, and its own `draw()`. Adapters keep a map from engine-native id (`ObjectId`, Solr id) back to the avatar's int `id` so results can light up the corresponding avatar. `SearchResponse` is deliberately flat (documents, max_score, parsed_query, error, explain) so a single slide renders results from any engine. `TextAnalyzer` (with `LuceneAnalyzer`, `MongoDBSearchAnalyzer`, `SolrAnalyzer`) and `Tagger` are the same pattern for analysis and tagging.
 
-MongoDB-facing classes live in `org.processcene.mongodb.search` and are named `MongoDBSearch*` (formerly `org.processcene.atlas` / `Atlas*`). Resource paths under `src/main/resources/atlas/` and `src/main/atlas/` still use the old name.
+MongoDB-facing classes live in `org.processcene.mongodb.search` and are named `MongoDBSearch*` (formerly `org.processcene.atlas` / `Atlas*`). The JSON resources moved out of `src/main/resources/atlas/` to the resources root, so `load_search_request_sets` / `getFilePathFromResources` take bare filenames (`"redmonk.json"`, not `"atlas/redmonk.json"`). The data-setup scripts under `src/main/atlas/` still use the old name.
 
 **`$search` is built as plain BSON, on purpose.** Nothing uses `com.mongodb.client.model.search` (`SearchOperator`, `SearchPath`, `SearchOptions`, `Aggregates.search`). `MongoDBSearchAdapter.search()` assembles the stage by hand — the operator document, plus `scoreDetails` and `tracking` alongside it — so what the code writes matches what an Atlas user writes, and so driver churn in that package can't break the decks. Keep new query construction in raw `Document` form.
 
 **Theme.** `Theme` holds foreground/background ints, footer logo, bullet/number/document `PImage`s and a named `color_map`; `MongoTheme` is the branded subclass. Slides should pull colors via `p.theme.color_by_name(...)` rather than hardcoding. Images load in `Theme.init` / slide `init` through `ProcessCene.getFilePathFromResources("...")`, which resolves a classpath resource under `src/main/resources` to a filesystem path for Processing's `loadImage`/`loadFont`.
 
-**Query sets from JSON.** `ProcessCene.load_search_request_sets(resource)` parses files like `resources/atlas/atlas_queries.json` into named lists of `MongoDBSearchRequest`; each entry is `{"<label>": {<search operator>}}` and the top-level key names the set (typically surfaced as a slide variation).
+**Query sets from JSON.** `ProcessCene.load_search_request_sets(resource)` parses files like `resources/atlas_queries.json` into named lists of `MongoDBSearchRequest`; each entry is `{"<label>": {<search operator>}}` and the top-level key names the set (typically surfaced as a slide variation).
 
 ## Conventions
 
