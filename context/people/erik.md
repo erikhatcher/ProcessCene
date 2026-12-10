@@ -1,9 +1,14 @@
 # Erik
 
-**Current focus:** command-line launching of decks.
+**Current focus:** command-line launching of decks; now passing a MongoDB URI on the
+command line, so Atlas decks don't depend only on `ATLAS_URI` being exported.
 
 ## Log
 ### 2026-12-10
+- Started passing a MongoDB URI on the command line. Why: `AtlasDemo` with no `ATLAS_URI`
+  crashes in `setup()` (`MongoDBSearchAdapter` constructor, `AtlasDemo.java:29`) with an
+  NPE from `MongoClients.create(null)`. It should show an error instead. With the URI set,
+  it reran cleanly against `confluent-go`: every `$search` query ran in ~130–165 ms.
 - `bin/processcene` no longer runs through Gradle: it launches `java` directly on the
   `installDist` jars (build/install/ProcessCeneGradle/lib) and passes the strings as real
   arguments. It runs `./gradlew installDist` only when the build is missing or older than
