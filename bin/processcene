@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Launch the HackathonPresentation deck from the command line.
+#
+#   bin/processcene
+#
+# Runs the deck straight from the `installDist` build (build/install/ProcessCeneGradle/lib),
+# not through Gradle. Gradle is invoked only when that build is missing or older than the
+# sources, so normal launches skip Gradle entirely. Works from any directory.
+#
+# Uses $JAVA_HOME/bin/java if JAVA_HOME is set, otherwise `java` on PATH (Java 21+).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+INSTALL="$ROOT/build/install/ProcessCeneGradle"
+STAMP="$INSTALL/.processcene-built"
+
+DECK=org.processcene.HackathonPresentation
+
+# Strings for the deck to analyze; each becomes one command-line argument.
+TEXTS=(
+  "Analyze this string"
+  "... and this string!"
+)
+
+# Rebuild only when there's no build yet, or something it's built from has changed since.
+if [[ ! -f "$STAMP" ]] ||
+   [[ -n "$(find "$ROOT/src/main" "$ROOT/build.gradle" "$ROOT/settings.gradle" -newer "$STAMP" -print -quit)" ]]; then
+  echo "processcene: building (./gradlew installDist)..." >&2
+  "$ROOT/gradlew" -p "$ROOT" -q installDist
+  touch "$STAMP"
+fi
+
+JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+
+# --add-modules matches applicationDefaultJvmArgs in build.gradle (Lucene's SIMD vector path).
+# --enable-native-access quiets JDK 24+ warnings about Processing loading its native libraries.
+exec "$JAVA" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED \
+  -cp "$INSTALL/lib/*" "$DECK" "${TEXTS[@]}"

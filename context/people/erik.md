@@ -1,7 +1,50 @@
 # Erik
 
-**Current focus:** _tbd_
+**Current focus:** command-line launching of decks.
 
 ## Log
+### 2026-12-10
+- `bin/processcene` no longer runs through Gradle: it launches `java` directly on the
+  `installDist` jars (build/install/ProcessCeneGradle/lib) and passes the strings as real
+  arguments. It runs `./gradlew installDist` only when the build is missing or older than
+  `src/main` / build files. Uses `$JAVA_HOME` or `java` on PATH (JDK 25 here).
+- Fixed `ProcessCene.getFilePathFromResources` for jar-packaged resources: it returned
+  `file:...jar!/...`, which `loadImage` can't open, so every deck crashed in `Theme.init`
+  when run from the built jars. It now copies such resources to a temp file once; plain
+  files (under `./gradlew run`) still return their own path.
+- `TempTestPresentation` renamed to `HackathonPresentation`; it's the deck we'll grow from
+  here. Its constructor takes `String[] texts_to_analyze` (a bullet slide listing them plus
+  one `AllyzersSlide` each), and `main` passes the command-line `args` straight through.
+- Added `bin/processcene`, which launches `HackathonPresentation` via `./gradlew run`
+  (pinned JDK 21, same JVM flags), passing the strings to analyze as arguments. Works from
+  any directory. Verified: each string arrives intact as its own argument and gets its own
+  analysis slide.
+- Added `ProcessCene.run(ProcessCene sketch, String[] args)`, which launches an
+  already-constructed deck via `PApplet.runSketch`, so a deck's constructor can take the
+  command-line arguments. `ProcessCene` now defaults `args` to an empty array (Processing
+  leaves it null when no arguments follow the class name). `TempTestPresentation` uses
+  it: `./gradlew run -PmainClass=org.processcene.HackathonPresentation --args="..."`
+  launches and initializes all slides cleanly.
+- Surveyed Processing 4.5.6 launch options. `PApplet.main(...)` treats arguments before the
+  class name as Processing options (`--present`, `--display=N`, `--location=x,y`, ...) and
+  stores those after it in `PApplet.args` (only once the sketch is constructed).
+  `PApplet.runSketch(String[], PApplet)` takes a sketch we construct ourselves, so the
+  constructor can receive arguments. Plan: a single `ProcessCene.run(Class, String[] args)`
+  that splits Processing options from ours and constructs the deck with them.
+- Started on command-line launching. Finding: command-line arguments never reach a deck.
+  Gradle `run` sends none unless given `--args`; every deck's `main(String[] args)` ignores
+  `args`; `ProcessCene.run(name)` calls `PApplet.main(new String[]{name})` with only the
+  class name. Processing would put extra arguments in `PApplet.args`, but it sets that field
+  *after* constructing the sketch and before `settings()`. The decks build their slides in
+  the constructor, so they couldn't see arguments there even if they were passed through.
+- Confirmed `sample_mflix` is available on the shared Atlas cluster (`confluent-go`).
+  `movies` has the `default` search index (dynamic, `genres` stringFacet, `year` number);
+  `embedded_movies`, `embedded_movies_256`, `embedded_movies_hf` and
+  `haystack_embedded_movies` have vector indexes.
+- Ran `AtlasDemo` against it with `ATLAS_URI` set: loaded all 21,646 movies, every
+  `$search` slide query succeeded, no exceptions.
+- Tried a local `mongodb/mongodb-atlas-local` container; the image pull failed and Docker
+  Desktop stopped responding. Parked in favor of the Atlas cluster.
+- Pulled the `context/` structure (PR #5).
 
 ## Open questions

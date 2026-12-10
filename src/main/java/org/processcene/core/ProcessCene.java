@@ -24,8 +24,19 @@ public class ProcessCene extends PApplet {
   private int current_slide_index = 0;
   public Theme theme = resolveTheme(null);
 
+  {
+    // PApplet.args stays null unless arguments follow the class name, so default it to empty;
+    // decks can then read args (including in their constructors) without a null check.
+    args = new String[0];
+  }
+
   protected static void run(String name) {
-    PApplet.main(new String[]{name});
+    PApplet.main(new String[] { name });
+  }
+
+  protected static void run(ProcessCene presentation) {
+    // presentation.args = args == null ? new String[0] : args;
+    PApplet.runSketch(new String[]{presentation.getClass().getName()}, presentation);
   }
 
   protected static Map<String, List<SearchRequest>> load_search_request_sets(String resource_path) {
@@ -132,8 +143,36 @@ public class ProcessCene extends PApplet {
     }
   }
 
-  public static String getFilePathFromResources(String resource) {
-    return ProcessCene.class.getResource("/" + resource).getPath();
+  private static final Map<String, String> extracted_resources = new HashMap<>();
+
+  /**
+   * Filesystem path to a classpath resource, for Processing's loadImage/loadShape/loadFont and
+   * plain file IO. Under `./gradlew run` resources are plain files and this is their path. When
+   * running from the built jars (bin/processcene) they live inside a jar, so the resource is
+   * copied once to a temp file (keeping its extension, which Processing uses to pick a decoder).
+   */
+  public static synchronized String getFilePathFromResources(String resource) {
+    java.net.URL url = ProcessCene.class.getResource("/" + resource);
+    if (url == null) {
+      throw new IllegalArgumentException("Resource not found on classpath: " + resource);
+    }
+    if ("file".equals(url.getProtocol())) {
+      return url.getPath();
+    }
+
+    return extracted_resources.computeIfAbsent(resource, r -> {
+      String name = r.substring(r.lastIndexOf('/') + 1);
+      int dot = name.lastIndexOf('.');
+      String suffix = dot >= 0 ? name.substring(dot) : null;
+      try (java.io.InputStream in = url.openStream()) {
+        Path tmp = Files.createTempFile("processcene-", suffix);
+        tmp.toFile().deleteOnExit();
+        Files.copy(in, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return tmp.toString();
+      } catch (IOException e) {
+        throw new RuntimeException("Couldn't extract resource " + r, e);
+      }
+    });
   }
 
   @Override

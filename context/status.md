@@ -11,7 +11,7 @@ _Last updated: 2026-12-10_
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | _tbd_ |
+| Erik | Command-line launching of decks |
 | Diego | _tbd_ |
 | Pavel | Galaxy theme rollout: apply the Atlas Galaxy look (`MongoDarkTheme`, fonts, Galaxy backdrop) across all other decks/slides, guided by the MongoDB deck skill |
 | Afi | _tbd_  |

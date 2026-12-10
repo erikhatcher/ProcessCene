@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew run                                            # runs the default deck (org.processcene.Demo)
 ./gradlew run -PmainClass=org.processcene.FundamentalsCene   # runs a specific deck
 ./gradlew build                                          # compile + (currently empty) test task
+bin/processcene                                          # runs HackathonPresentation, passing it command-line args
 ```
 
 - **Java 21**, pinned via a Gradle toolchain in `build.gradle` — the build no longer inherits whatever JDK happens to be on `PATH`. Gradle wrapper is 9.7.0. (Gradle ≤8.14 cannot *run* on JDK 25; if the wrapper ever needs bootstrapping again, invoke it with `JAVA_HOME` pointed at an older JDK.)
