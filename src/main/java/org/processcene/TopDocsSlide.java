@@ -41,6 +41,9 @@ public class TopDocsSlide extends BaseSlide {
   public void mouseClicked(MouseEvent event) {
     show_explain_for = 0;
 
+    // No query has run yet (step 0), so there is nothing to click on
+    if (current_results == null) return;
+
 //    System.out.println("event = " + event);
 //    System.out.println("event.getX() = " + event.getX());
 //    System.out.println("event.getY() = " + event.getY());
