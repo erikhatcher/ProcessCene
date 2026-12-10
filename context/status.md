@@ -14,12 +14,13 @@ _Last updated: 2026-12-10_
 | Erik | _tbd_ |
 | Diego | _tbd_ |
 | Pavel | _tbd_ |
+| Afi | _tbd_ (new member) |
 
 ## Blockers
-- Diego and Pavel have read-only access to the repo. Collaborator access requested in
-  https://github.com/erikhatcher/ProcessCene/issues/3 (pending Erik).
+- None. Everyone on the team now has write access to the repo (issue #3 resolved).
 
 ## Next steps
 - [ ] Find the cause of the `Demo` analyzer exception
 - [ ] Agree who owns which ideas from the hackathon notes
-- [ ] Get write access for Diego and Pavel
+- [x] Get write access for Diego and Pavel
+- [ ] Confirm Afi has write access and is set up (JDK 21, runs `FundamentalsCene`)

@@ -4,7 +4,7 @@ Shared working notes for the E&L December Hackathon 26 project **SearchViz (TM-1
 dust off and vastly improve ProcessCene, an animated presentation system built on
 Lucene and MongoDB Search.
 
-Team: Erik Hatcher, Diego Freniche, Pavel Duchovny.
+Team: Erik Hatcher, Diego Freniche, Pavel Duchovny, Afi Gbadago.
 
 ## Read first
 1. `status.md` — what is happening right now, blockers, next steps
