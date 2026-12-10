@@ -37,6 +37,8 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
   private final Map<ObjectId, Integer> doc_map = new HashMap<>();
   public Document subset_filter = null;
   private List<Document> documents = new ArrayList<>();
+  /** Run a second explain() aggregation per search to fill SearchResponse.explain. */
+  public boolean fetch_explain = true;
 
   public MongoDBSearchAdapter(String db, String coll, List<Bson> doc_selector) {
     String uri = System.getenv("ATLAS_URI");
@@ -142,11 +144,17 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
       response.query_time = query_time;
       System.out.println("MongoDBSearchAdapter: search aggregate: " + query_time + "ms");
 
-      Document explain = collection.aggregate(Arrays.asList(search_stage, project_stage)).explain();
-      List<Document> explain_stages = (List<Document>) explain.get("stages");
-      response.explain = ((Document) explain_stages.get(0).get("$_internalSearchMongotRemote")).get("explain").toString();
     } catch (Exception e) {
       response.error = e.getMessage();
+    }
+
+    // explain() is a nice-to-have: a failure here must not mask a successful search.
+    // It's a second round trip per query, so decks that don't show it can turn it off.
+    if (fetch_explain) try {
+      Document explain = collection.aggregate(Arrays.asList(search_stage, project_stage)).explain();
+      response.explain = extractSearchExplain(explain);
+    } catch (Exception e) {
+      System.err.println("MongoDBSearchAdapter: explain() failed: " + e.getMessage());
     }
 
     for (int i = 0; i < search_results.size(); i++) {
@@ -175,6 +183,35 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
 
     response.parsed_query = "TBD: pull what explain() provides";
     return response;
+  }
+
+  /**
+   * Pull mongot's explain out of an aggregate explain. The internal stage name differs by
+   * server version:
+   *   - older:  stages[0].$_internalSearchMongotRemote.explain
+   *   - 9.0+:   stages[0].$_internalDocumentResultsAndMetadata.source.$search.explain
+   */
+  private String extractSearchExplain(Document explain) {
+    List<Document> stages = explain.getList("stages", Document.class);
+    if (stages == null || stages.isEmpty()) return null;
+    Document first = stages.get(0);
+
+    Document legacy = first.get("$_internalSearchMongotRemote", Document.class);
+    if (legacy != null && legacy.get("explain") != null) {
+      return legacy.get("explain").toString();
+    }
+
+    Document results = first.get("$_internalDocumentResultsAndMetadata", Document.class);
+    if (results != null) {
+      Document source = results.get("source", Document.class);
+      Document search = (source != null) ? source.get("$search", Document.class) : null;
+      if (search != null && search.get("explain") != null) {
+        return search.get("explain").toString();
+      }
+    }
+
+    System.err.println("MongoDBSearchAdapter: unrecognized explain shape, stage keys = " + first.keySet());
+    return null;
   }
 
   private String prettyScoreDetails(int indentLevel, BsonDocument scoreDetails) {

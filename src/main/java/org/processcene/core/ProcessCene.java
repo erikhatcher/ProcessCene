@@ -70,6 +70,18 @@ public class ProcessCene extends PApplet {
     return this;
   }
 
+  private String last_slide_error = null;
+
+  // Log a slide exception once (draw() runs at 20fps, so don't repeat the same trace every frame)
+  private void reportSlideError(String where, Slide slide, Exception e) {
+    String signature = where + ":" + slide.getTitle() + ":" + e;
+    if (!signature.equals(last_slide_error)) {
+      last_slide_error = signature;
+      System.err.println("Slide error in " + where + " on \"" + slide.getTitle() + "\":");
+      e.printStackTrace();
+    }
+  }
+
   public void setSlide(int i) {
     current_slide_index = i;
     Slide current_slide = slides.get(current_slide_index);
@@ -135,8 +147,16 @@ public class ProcessCene extends PApplet {
     int number_of_steps = current_slide.getNumberOfSteps();
     String title = (current_slide.getTitle() != null) ? current_slide.getTitle() : "";
 
+    // An exception escaping draw() kills Processing's animation thread and freezes the
+    // window (keys stop working). Show the error on the slide instead and keep running.
     push();
-    current_slide.draw(this, step);
+    try {
+      current_slide.draw(this, step);
+    } catch (Exception e) {
+      reportSlideError("draw", current_slide, e);
+      fill(theme.error_color);
+      text("Slide error: " + e, 50, 50);
+    }
     pop();
 
     // Draw the Footer
@@ -277,6 +297,10 @@ public class ProcessCene extends PApplet {
   @Override
   public void mouseClicked(MouseEvent event) {
     Slide current_slide = slides.get(current_slide_index);
-    current_slide.mouseClicked(event);
+    try {
+      current_slide.mouseClicked(event);
+    } catch (Exception e) {
+      reportSlideError("mouseClicked", current_slide, e);
+    }
   }
 }
