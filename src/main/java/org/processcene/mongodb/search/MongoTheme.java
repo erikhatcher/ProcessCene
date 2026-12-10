@@ -15,6 +15,14 @@ public class MongoTheme extends Theme {
     // Secondary Colors
     color_map.put("mist", Color.decode("#E3FCF7").getRGB());
     color_map.put("lavender", Color.decode("#F9EBFF").getRGB());
+
+    // Semantic names: slides should prefer these, so each theme can map them to something legible
+    color_map.put("accent", Color.decode("#00ED64").getRGB());
+    color_map.put("muted", Color.decode("#5C6C75").getRGB());
+    color_map.put("axis", Color.decode("#000000").getRGB());
+    color_map.put("token_fill", Color.decode("#E3FCF7").getRGB());
+    color_map.put("token_stroke", Color.decode("#E3FCF7").getRGB());
+    color_map.put("token_text", Color.decode("#000000").getRGB());
   }
 
   @Override

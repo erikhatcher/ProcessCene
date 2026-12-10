@@ -1,6 +1,7 @@
 package org.processcene.mongodb.search;
 
 import org.processcene.core.ProcessCene;
+import org.processcene.core.Slide;
 import processing.core.PApplet;
 import processing.core.PFont;
 
@@ -51,7 +52,25 @@ public class MongoDarkTheme extends MongoTheme {
     color_map.put("amber", AMBER);
     color_map.put("blue", BLUE);
     color_map.put("purple", PURPLE);
+
+    // Semantic names (see MongoTheme): legible on Slate
+    color_map.put("accent", GREEN);
+    color_map.put("axis", LINE2);
+    color_map.put("token_fill", PANEL2);
+    color_map.put("token_stroke", GREEN_D);
+    color_map.put("token_text", WHITE);
+    // Light-theme names used by older slides, remapped so they stay readable on a dark background
+    color_map.put("mist", PANEL2);
+    color_map.put("lavender", PANEL2);
+    color_map.put("evergreen", LINE);
+
+    brand_layout = true;
+    margin = 80;
   }
+
+  /** Draw a faint, static galaxy behind every slide (bottom right). Off by default; AtlasDemo slides draw their own. */
+  public boolean backdrop_galaxy = false;
+  private Galaxy backdrop;
 
   @Override
   public void init(ProcessCene p) {
@@ -60,6 +79,66 @@ public class MongoDarkTheme extends MongoTheme {
     body = p.createFont(ProcessCene.getFilePathFromResources("fonts/Inter.ttf"), 22, true);
     mono = p.createFont(ProcessCene.getFilePathFromResources("fonts/SourceCodePro.ttf"), 16, true);
     p.textFont(body, 22);
+    if (backdrop_galaxy) {
+      backdrop = new Galaxy(p, 1100, p.width - 230, p.height - 260, 330, 270, 11);
+    }
+  }
+
+  // ---------- Theme layout hooks ----------
+
+  @Override
+  public float header(ProcessCene p, String kicker, String title) {
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    if (kicker != null && !kicker.isEmpty()) {
+      p.textFont(mono, 15);
+      p.fill(GREEN);
+      p.text(kicker.toUpperCase(), margin, 84);
+    }
+    if (title != null) {
+      p.textFont(headline, 64);
+      p.fill(GREEN);
+      p.text(fit(p, title.toUpperCase(), p.width - 2 * margin), margin, 150);
+    }
+    return 200;
+  }
+
+  @Override
+  public void bodyFont(ProcessCene p, float size) {
+    p.textFont(body, size);
+  }
+
+  @Override
+  public void monoFont(ProcessCene p, float size) {
+    p.textFont(mono, size);
+  }
+
+  @Override
+  public void drawBackdrop(ProcessCene p) {
+    if (backdrop != null) {
+      backdrop.draw(p);
+      backdrop.dim(p, 170);
+    }
+  }
+
+  @Override
+  public boolean drawFooter(ProcessCene p, Slide slide, int slide_index, int slide_count) {
+    p.push();
+    footer(p);
+    float y = p.height - 44;
+    String page = String.format("%02d / %02d", slide_index + 1, slide_count);
+    p.textFont(mono, 13);
+    p.fill(MUTED);
+    p.textAlign(PApplet.RIGHT, PApplet.BASELINE);
+    p.text(page, p.width - margin, y + 20);
+    float right = p.width - margin - p.textWidth(page) - 18;
+    if (slide.getNumberOfSteps() > 0) {
+      right = chip(p, "STEP " + slide.getCurrentStep() + "/" + slide.getNumberOfSteps(), right, y, MUTED) - 10;
+    }
+    if (slide.getNumberOfVariations() > 1) {
+      chip(p, "VAR " + slide.getCurrentVariation() + "/" + slide.getNumberOfVariations(), right, y, MUTED);
+    }
+    p.pop();
+    return true;
   }
 
   // ---------- helpers ----------

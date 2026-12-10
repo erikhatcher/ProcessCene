@@ -45,6 +45,40 @@ public class Theme {
   }
 
   public int color_by_name(String name) {
-    return color_map.get(name);
+    Integer c = color_map.get(name);
+    return (c != null) ? c : foreground;
+  }
+
+  // ---------- layout hooks ----------
+  // The defaults reproduce the original (light) look, so existing decks render unchanged.
+  // A branded theme (MongoDarkTheme) overrides these to give every slide the same header,
+  // typography, backdrop and footer.
+
+  /** true when the theme draws slide headers and wants slides to use its branded layout. */
+  public boolean brand_layout = false;
+
+  /** Left/right content margin in pixels. */
+  public float margin = 10;
+
+  /** Draw a slide header (kicker line + headline). Returns the y where slide content should start. */
+  public float header(ProcessCene p, String kicker, String title) {
+    return 20;
+  }
+
+  public void bodyFont(ProcessCene p, float size) {
+    p.textSize(size);
+  }
+
+  public void monoFont(ProcessCene p, float size) {
+    p.textSize(size);
+  }
+
+  /** Drawn every frame right after the background, behind the slide. */
+  public void drawBackdrop(ProcessCene p) {
+  }
+
+  /** Draw the footer for the current slide. Return false to fall back to ProcessCene's default footer. */
+  public boolean drawFooter(ProcessCene p, Slide slide, int slide_index, int slide_count) {
+    return false;
   }
 }
