@@ -45,3 +45,8 @@ MongoDB-facing classes live in `org.processcene.mongodb.search` and are named `M
 
 - Fields and locals use `snake_case`; methods are mixed `camelCase` (Processing/Java API overrides) and `snake_case` (this codebase's own helpers). Two-space indent.
 - Presentation classes accumulate commented-out slides and alternate data sets — that's intentional scratch material for reusing a deck, not dead code to clean up unprompted.
+## Team context (hackathon)
+
+Before starting work, read `context/README.md` and `context/status.md`.
+Record decisions in `context/decisions.md`. At the end of a session, update
+only your own file in `context/people/`.
