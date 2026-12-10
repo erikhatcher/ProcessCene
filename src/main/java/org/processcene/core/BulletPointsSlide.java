@@ -1,5 +1,6 @@
 package org.processcene.core;
 
+import processing.core.PApplet;
 import processing.core.PImage;
 
 public class BulletPointsSlide extends BaseSlide {
@@ -22,6 +23,11 @@ public class BulletPointsSlide extends BaseSlide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    if (p.theme.brand_layout) {
+      drawBranded(p);
+      super.draw(p, step);
+      return;
+    }
     p.background(p.theme.background);  // redundant?   make this overridable?
     if (main_image != null) {
       p.image(main_image, 10, 10);
@@ -41,5 +47,25 @@ public class BulletPointsSlide extends BaseSlide {
     p.text(getTitle(), (p.width - p.textWidth(getTitle())) / 2, 50);
 
     super.draw(p, step);
+  }
+
+  /** Branded: header, then numbered rows (green number disc + body text), one per bullet. */
+  private void drawBranded(ProcessCene p) {
+    float left = p.theme.margin;
+    float y = p.theme.header(p, null, getTitle()) + 40;
+    for (int i = 0; i < bullets.length; i++) {
+      p.noStroke();
+      p.fill(p.theme.color_by_name("accent"));
+      p.circle(left + 20, y - 9, 40);
+      p.theme.monoFont(p, 18);
+      p.fill(p.theme.background);
+      p.textAlign(PApplet.CENTER, PApplet.BASELINE);
+      p.text("" + (i + 1), left + 20, y - 3);
+      p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+      p.theme.bodyFont(p, 30);
+      p.fill(p.theme.foreground);
+      p.text(bullets[i], left + 64, y);
+      y += 72;
+    }
   }
 }

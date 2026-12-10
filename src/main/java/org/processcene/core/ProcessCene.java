@@ -2,6 +2,8 @@ package org.processcene.core;
 
 import org.bson.Document;
 import org.processcene.mongodb.search.MongoDBSearchRequest;
+import org.processcene.mongodb.search.MongoDarkTheme;
+import org.processcene.mongodb.search.MongoTheme;
 import processing.core.PApplet;
 import processing.event.KeyEvent;
 import processing.event.MouseEvent;
@@ -20,7 +22,7 @@ public class ProcessCene extends PApplet {
   protected List<Slide> slides = new ArrayList<>();
   public boolean show_footer = true;
   private int current_slide_index = 0;
-  public Theme theme;
+  public Theme theme = resolveTheme(null);
 
   protected static void run(String name) {
     PApplet.main(new String[]{name});
@@ -89,8 +91,45 @@ public class ProcessCene extends PApplet {
     current_slide.setStep(0);
   }
 
+  /**
+   * Set the deck's theme. Which theme is actually used is decided globally (see resolveTheme), so every deck
+   * gets the same look without editing it.
+   */
   protected void setTheme(Theme theme) {
-    this.theme = theme;
+    this.theme = resolveTheme(theme);
+  }
+
+  /**
+   * Theme choice for all decks, from -Ptheme=... (system property processcene.theme) or PROCESSCENE_THEME:
+   * <ul>
+   *   <li>{@code dark} (default): MongoDarkTheme, the Atlas Galaxy look</li>
+   *   <li>{@code light}: MongoTheme, the classic look</li>
+   *   <li>{@code deck}: whatever the deck passes to setTheme()</li>
+   * </ul>
+   * A deck's own instance is kept when it is already the chosen class, so deck-level tweaks
+   * (e.g. MongoDarkTheme.backdrop_galaxy) still apply.
+   */
+  public static String themeChoice() {
+    String choice = System.getProperty("processcene.theme");
+    if (choice == null || choice.isBlank()) choice = System.getenv("PROCESSCENE_THEME");
+    if (choice == null || choice.isBlank()) return "dark";
+    choice = choice.trim().toLowerCase();
+    if (!choice.equals("dark") && !choice.equals("light") && !choice.equals("deck")) {
+      System.err.println("Unknown theme '" + choice + "' (expected dark, light or deck); using dark");
+      return "dark";
+    }
+    return choice;
+  }
+
+  private static Theme resolveTheme(Theme deck_theme) {
+    switch (themeChoice()) {
+      case "deck":
+        return (deck_theme != null) ? deck_theme : new MongoTheme();
+      case "light":
+        return (deck_theme != null && deck_theme.getClass() == MongoTheme.class) ? deck_theme : new MongoTheme();
+      default:
+        return (deck_theme instanceof MongoDarkTheme) ? deck_theme : new MongoDarkTheme();
+    }
   }
 
   public static String getFilePathFromResources(String resource) {
@@ -161,7 +200,7 @@ public class ProcessCene extends PApplet {
     pop();
 
     // Draw the Footer
-    if ((current_slide_index > 0) && show_footer && !theme.drawFooter(this, current_slide, current_slide_index, slides.size())) {
+    if ((current_slide_index > 0) && show_footer && !current_slide.drawsOwnFooter() && !theme.drawFooter(this, current_slide, current_slide_index, slides.size())) {
       String slide_counter = current_slide_index + 1 + "/" + slides.size();
       text(slide_counter, width - textWidth(slide_counter) - 10, height - textDescent());
       String slide_title = title;

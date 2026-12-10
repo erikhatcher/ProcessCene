@@ -49,3 +49,10 @@ application {
     // Lucene logs a warning at startup and falls back to the scalar path (KNN slides are slower).
     applicationDefaultJvmArgs = ['--add-modules', 'jdk.incubator.vector']
 }
+
+// Theme for every deck:  ./gradlew run -Ptheme=dark|light|deck   (default dark; see ProcessCene.themeChoice)
+tasks.named('run') {
+    if (project.hasProperty('theme')) {
+        systemProperty 'processcene.theme', project.property('theme')
+    }
+}

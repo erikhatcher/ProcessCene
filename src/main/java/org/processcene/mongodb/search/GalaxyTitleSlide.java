@@ -37,6 +37,11 @@ public class GalaxyTitleSlide extends BaseSlide {
   }
 
   @Override
+  public boolean drawsOwnFooter() {
+    return true;
+  }
+
+  @Override
   public void draw(ProcessCene p, int step) {
     super.draw(p, step);
     MongoDarkTheme t = (MongoDarkTheme) p.theme;

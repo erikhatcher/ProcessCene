@@ -19,7 +19,17 @@ deck set looks consistent and good.
   Light theme re-checked: renders as before.
 - Found the `Demo` crash cause (not fixed on my branch): `InvertedIndexSlide` defaults to analyzer
   `"Standard"`, but `LuceneAnalyzer` registers `lucene.keyword` / `lucene.standard`, so `indexOf` is -1.
-- Next: Atlas/Solr decks (`SearchOffsitePresentation`, `ShowAndTell`, `RedMonk`, `SearchTeamSolr`) and their
+- Global theme switch: `ProcessCene` now defaults every deck to `MongoDarkTheme`; `-Ptheme=light` (or
+  `PROCESSCENE_THEME=light`) restores the classic look, `-Ptheme=deck` keeps each deck's own `setTheme`.
+- Atlas decks restyled (SearchOffsite, RedMonk checked on screen): `TopDocsSlide` delegates to
+  `AtlasTopDocsSlide` under the dark theme; branded `SplashSlide`, `BulletPointsSlide`, `FacetsSlide`,
+  `QueryRunnerSlide`, `AnalysisSlide`. Slides can opt out of the theme footer via `drawsOwnFooter()`.
+- Slow startup fixed: `MongoDBSearchAdapter` loaded whole movie documents for all 21k docs (157 s over the
+  network); it now projects only `title` (8 s).
+- Still open: `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`, `SolrTaggerSlide`,
+  `MongoDBSearchOnSolrTagger` (not restyled); the `"Standard"`/`"English"` analyzer-name bug also hits
+  `ShowAndTellPresentation`'s two Inverted Index slides.
+- Old note, superseded: Atlas/Solr decks (`SearchOffsitePresentation`, `ShowAndTell`, `RedMonk`, `SearchTeamSolr`) and their
   slides (`TopDocsSlide`, `AnalysisSlide`, `SimilaritySlide`, `SplashSlide`, `BulletPointsSlide`, TOC). Need ATLAS_URI.
 
 ## Open questions

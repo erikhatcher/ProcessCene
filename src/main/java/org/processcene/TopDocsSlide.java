@@ -7,6 +7,8 @@ import org.processcene.core.ResponseDocument;
 import org.processcene.core.SearchEngineAdapter;
 import org.processcene.core.SearchRequest;
 import org.processcene.core.SearchResponse;
+import org.processcene.mongodb.search.AtlasTopDocsSlide;
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
 import processing.core.PApplet;
 import processing.event.MouseEvent;
 
@@ -37,8 +39,30 @@ public class TopDocsSlide extends BaseSlide {
     this.search_requests = search_requests;
   }
 
+  /**
+   * With a brand-layout theme, this slide hands off to AtlasTopDocsSlide (galaxy of documents, ranked result cards,
+   * $search JSON, click for scoreDetails), so every deck using TopDocsSlide gets the Atlas Galaxy look unchanged.
+   */
+  private AtlasTopDocsSlide branded;
+
+  @Override
+  public boolean drawsOwnFooter() {
+    return branded != null;
+  }
+
+  private static String collection_label(SearchEngineAdapter engine) {
+    if (engine instanceof MongoDBSearchAdapter) {
+      return ((MongoDBSearchAdapter) engine).collection.getNamespace().getFullName();
+    }
+    return engine.getClass().getSimpleName();
+  }
+
   @Override
   public void mouseClicked(MouseEvent event) {
+    if (branded != null) {
+      branded.mouseClicked(event);
+      return;
+    }
     show_explain_for = 0;
 
     // No query has run yet (step 0), so there is nothing to click on
@@ -70,6 +94,13 @@ public class TopDocsSlide extends BaseSlide {
 
     this.p = p;
 
+    if (p.theme.brand_layout && search_requests != null) {
+      String query_text = title.startsWith("q = ") ? title.substring(4) : title;
+      branded = new AtlasTopDocsSlide(title, engine, search_requests, query_text, collection_label(engine));
+      branded.init(p);
+      return;
+    }
+
     documents = engine.getDocuments();
 
     for (int i = 0; i < documents.size(); i++) {
@@ -92,6 +123,10 @@ public class TopDocsSlide extends BaseSlide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    if (branded != null) {
+      branded.draw(p, step);
+      return;
+    }
     if (last_step != step) {
       // if had been showing explain, turn it off
       show_explain_for = 0;
