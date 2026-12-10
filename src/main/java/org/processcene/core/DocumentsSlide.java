@@ -28,6 +28,9 @@ public class DocumentsSlide extends BaseSlide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    if (p.theme.brand_layout) {
+      p.theme.header(p, "Documents  ·  " + documents.size() + " in the index", title);
+    }
     switch (step) {
       case 0:
         reset_em();
@@ -91,7 +94,8 @@ public class DocumentsSlide extends BaseSlide {
       DocumentAvatar d = documents.get(i);
 
       // compute final location
-      int doc_x = (int) PApplet.map(i, 0, documents.size() - 1, 50, p.width - 50);
+      float edge = p.theme.brand_layout ? p.theme.margin + 60 : 50;
+      int doc_x = (int) PApplet.map(i, 0, documents.size() - 1, edge, p.width - edge);
       int doc_y = 600;
 
       // take a step that way
@@ -104,6 +108,7 @@ public class DocumentsSlide extends BaseSlide {
 //      d.print();
 
       d.draw(p);
+      label(p, d, d.x + 15, d.y + 56, PApplet.CENTER);
 
       if ((diff_x == 0) && (diff_y == 0) && (d.score > 0.0)) {
         float h = PApplet.map(d.score, 0, max_score, 0, 300);
@@ -115,6 +120,17 @@ public class DocumentsSlide extends BaseSlide {
       }
 
     }
+  }
+
+  /** Branded layout only: the avatar badge carries no title, so print it beside the badge. */
+  private void label(ProcessCene p, DocumentAvatar d, float x, float y, int align) {
+    if (!p.theme.brand_layout) return;
+    p.push();
+    p.theme.bodyFont(p, 18);
+    p.fill(p.theme.color_by_name("muted"));
+    p.textAlign(align, PApplet.BASELINE);
+    p.text(d.title, x, y);
+    p.pop();
   }
 
   private void circle_em(ProcessCene p) {
@@ -130,12 +146,13 @@ public class DocumentsSlide extends BaseSlide {
 
       double radians = Math.toRadians(degrees_per_doc + p.frameCount % 360);
       d.x = (int) (p.width / 2 + r * Math.cos(radians * (i + 1)));
-      d.y = (int) (p.height / 2 + r * Math.sin(radians * (i + 1)));
+      d.y = (int) ((p.theme.brand_layout ? 480 : p.height / 2) + r * Math.sin(radians * (i + 1)));
 
 //      if (p.frameCount % d.id == 0) d.on = !d.on;
 //      d.jiggle();
 
       d.draw(p);
+      label(p, d, d.x + 40, d.y + 21, PApplet.LEFT);
     }
 
     p.pop();
