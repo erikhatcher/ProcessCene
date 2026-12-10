@@ -13,8 +13,8 @@ _Last updated: 2026-12-10_
 |---|---|
 | Erik | _tbd_ |
 | Diego | _tbd_ |
-| Pavel | _tbd_ |
-| Afi | _tbd_ (new member) |
+| Pavel | Galaxy theme rollout: apply the Atlas Galaxy look (`MongoDarkTheme`, fonts, Galaxy backdrop) across all other decks/slides, guided by the MongoDB deck skill |
+| Afi | _tbd_  |
 
 ## Blockers
 - None. Everyone on the team now has write access to the repo (issue #3 resolved).
@@ -23,4 +23,4 @@ _Last updated: 2026-12-10_
 - [ ] Find the cause of the `Demo` analyzer exception
 - [ ] Agree who owns which ideas from the hackathon notes
 - [x] Get write access for Diego and Pavel
-- [ ] Confirm Afi has write access and is set up (JDK 21, runs `FundamentalsCene`)
+- [x] Confirm Afi has write access and is set up (JDK 21, runs `FundamentalsCene`)
