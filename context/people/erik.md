@@ -5,6 +5,14 @@ command line, so Atlas decks don't depend only on `ATLAS_URI` being exported.
 
 ## Log
 ### 2026-12-11
+- Merged Pavel's Galaxy theme PR #6 (one conflict: both of us added to `decisions.md`).
+  Console slides (`ConsoleOutputSlideBase`) now use the branded layout: theme header, accent
+  command line, output shrunk to fit above the footer.
+- `bin/processcene` capture mode: `PROCESSCENE_CAPTURE=<dir>` tours the deck into
+  `<dir>/<timestamp>/` and makes `tour.mp4` with ffmpeg (`PROCESSCENE_CAPTURE_SECONDS`, default 3).
+- `AtlasDemo` takes `[uri] [database] [collection] [index]` and is the `search` deck in
+  `bin/processcene`. `MongoDBSearchAdapter.index_name` targets a search index. At startup it
+  checks the index exists and opens with a warning slide listing the available ones if not.
 - `bin/processcene` now takes a deck name first and passes the rest through as the deck's
   arguments: `hackathon <text>...` (HackathonPresentation) and
   `mdb <uri> <database> <collection> <index>` (OverviewPresentation). The name-to-class
@@ -69,3 +77,8 @@ command line, so Atlas decks don't depend only on `ATLAS_URI` being exported.
 - Pulled the `context/` structure (PR #5).
 
 ## Open questions
+- For Pavel: can the `PROCESSCENE_SHOTS` screenshot mode in `AtlasDemo` be removed? The
+  global tour mode (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE` via `bin/processcene`)
+  covers every slide/variation/step of any deck. Its hard-coded `shot_plan` slide numbers are
+  also off by one when the new missing-index warning slide is shown. See the `TODO(Pavel)`
+  in `AtlasDemo.java`.
