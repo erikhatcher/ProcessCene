@@ -6,6 +6,7 @@ import org.bson.Document;
 import org.bson.json.JsonMode;
 import org.bson.types.ObjectId;
 import org.bson.json.JsonWriterSettings;
+import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.ConsoleOutputSlideBase;
 import org.processcene.core.ProcessCene;
 import processing.core.PFont;
@@ -21,7 +22,10 @@ import java.util.concurrent.Callable;
  * cluster: connectivity, collection info, counts, stats, regular indexes, then the search
  * index's status and its definition.
  * <p>
- * Usage: {@code OverviewPresentation <uri> <database> <collection> <index>}
+ * Usage: {@code OverviewPresentation <uri> <database> <collection> [index]}
+ * <p>
+ * With no index, a bullet slide lists every search index on the collection, and the
+ * console slide shows the status and definition of each.
  * <pre>
  * ./gradlew run -PmainClass=org.processcene.mongodb.search.OverviewPresentation \
  *     --args="$ATLAS_URI sample_mflix movies default"
@@ -30,7 +34,10 @@ import java.util.concurrent.Callable;
 public class OverviewPresentation extends ProcessCene {
   private final String database_name;
   private final String collection_name;
+  /** null means "all search indexes on the collection" */
   private final String index_name;
+  /** The indexes the console slide walks through: just index_name, or every one listed */
+  private final List<String> index_names = new ArrayList<>();
   private MongoDBSearchAdapter adapter;
   private String connection_error;
 
@@ -51,7 +58,26 @@ public class OverviewPresentation extends ProcessCene {
       System.err.println("OverviewPresentation: " + connection_error);
     }
 
+    if (index_name != null) {
+      index_names.add(index_name);
+    } else {
+      add(new BulletPointsSlide("Search indexes on " + database_name + "." + collection_name, listSearchIndexNames()));
+    }
+
     add(new OverviewSlide());
+  }
+
+  /** Names of every search index on the collection, or a single message line if there are none. */
+  private String[] listSearchIndexNames() {
+    if (adapter == null) return new String[]{"Could not connect: " + connection_error};
+    try {
+      for (Document index : adapter.collection.listSearchIndexes()) {
+        index_names.add(index.getString("name"));
+      }
+    } catch (Exception e) {
+      return new String[]{"listSearchIndexes failed: " + e.getMessage()};
+    }
+    return index_names.isEmpty() ? new String[]{"(no search indexes)"} : index_names.toArray(new String[0]);
   }
 
   /**
@@ -76,7 +102,7 @@ public class OverviewPresentation extends ProcessCene {
     private PFont mono;
 
     OverviewSlide() {
-      super("Overview: " + database_name + "." + collection_name + " / " + index_name);
+      super("Overview: " + database_name + "." + collection_name + (index_name != null ? " / " + index_name : ""));
     }
 
     @Override
@@ -94,10 +120,7 @@ public class OverviewPresentation extends ProcessCene {
       MongoCollection<Document> coll = adapter.collection;
       String c = "db." + collection_name;
 
-      // Filled by the $listSearchIndexes step, shown by the definition step
-      Document[] search_index = new Document[1];
-
-      List<Command> commands = List.of(
+      List<Command> commands = new ArrayList<>(List.of(
           new Command("db.runCommand({ ping: 1 })",
               () -> withoutClusterGossip(db.runCommand(new Document("ping", 1)))),
 
@@ -144,12 +167,49 @@ public class OverviewPresentation extends ProcessCene {
                 List<String> lines = new ArrayList<>();
                 for (Document index : coll.listIndexes()) lines.add("  " + compact(index));
                 return "[\n" + String.join(",\n", lines) + "\n]";
-              }),
+              })
+      ));
 
-          new Command(c + ".aggregate([{ $listSearchIndexes: { name: \"" + index_name + "\" } }])",
+      if (index_name == null) {
+        commands.add(new Command(c + ".aggregate([{ $listSearchIndexes: {} }])   // key fields",
+            () -> {
+              List<String> lines = new ArrayList<>();
+              for (Document index : coll.listSearchIndexes()) {
+                lines.add("  " + compact(new Document("name", index.get("name"))
+                    .append("type", index.get("type"))
+                    .append("status", index.get("status"))
+                    .append("queryable", index.get("queryable"))));
+              }
+              return lines.isEmpty() ? "No search indexes" : "[\n" + String.join(",\n", lines) + "\n]";
+            }));
+      }
+      for (String name : index_names) {
+        commands.addAll(searchIndexCommands(coll, c, name));
+      }
+
+      for (Command command : commands) {
+        descriptions.add(command.description());
+        String output;
+        try {
+          output = format(command.action().call());
+        } catch (Exception e) {
+          output = "ERROR: " + e.getMessage();
+        }
+        outputs.add(output);
+        System.out.println("OverviewPresentation: > " + command.description() + "\n" + output);
+      }
+    }
+
+    /** Status, then definition, of one search index. */
+    private List<Command> searchIndexCommands(MongoCollection<Document> coll, String c, String name) {
+      // Filled by the $listSearchIndexes step, shown by the definition step
+      Document[] search_index = new Document[1];
+
+      return List.of(
+          new Command(c + ".aggregate([{ $listSearchIndexes: { name: \"" + name + "\" } }])",
               () -> {
-                Document index = coll.listSearchIndexes().name(index_name).first();
-                if (index == null) return "No search index named \"" + index_name + "\"";
+                Document index = coll.listSearchIndexes().name(name).first();
+                if (index == null) return "No search index named \"" + name + "\"";
                 search_index[0] = index;
                 Document status = new Document(index);
                 if (status.containsKey("latestDefinition")) {
@@ -169,25 +229,13 @@ public class OverviewPresentation extends ProcessCene {
                 return status;
               }),
 
-          new Command(c + ".getSearchIndexes(\"" + index_name + "\")[0].latestDefinition",
+          new Command(c + ".getSearchIndexes(\"" + name + "\")[0].latestDefinition",
               () -> {
-                if (search_index[0] == null) return "No search index named \"" + index_name + "\"";
+                if (search_index[0] == null) return "No search index named \"" + name + "\"";
                 Object definition = search_index[0].get("latestDefinition");
                 return definition == null ? "Index has no latestDefinition" : definition;
               })
       );
-
-      for (Command command : commands) {
-        descriptions.add(command.description());
-        String output;
-        try {
-          output = format(command.action().call());
-        } catch (Exception e) {
-          output = "ERROR: " + e.getMessage();
-        }
-        outputs.add(output);
-        System.out.println("OverviewPresentation: > " + command.description() + "\n" + output);
-      }
     }
 
     @Override
@@ -267,10 +315,11 @@ public class OverviewPresentation extends ProcessCene {
   }
 
   public static void main(String[] args) {
-    if (args.length != 4) {
-      System.err.println("Usage: OverviewPresentation <uri> <database> <collection> <index>");
+    if (args.length < 3 || args.length > 4) {
+      System.err.println("Usage: OverviewPresentation <uri> <database> <collection> [index]");
       System.exit(1);
     }
-    ProcessCene.run(new OverviewPresentation(args[0], args[1], args[2], args[3]));
+    String index = (args.length == 4) ? args[3] : null;  // no index: overview every search index
+    ProcessCene.run(new OverviewPresentation(args[0], args[1], args[2], index));
   }
 }
