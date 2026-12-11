@@ -1,0 +1,52 @@
+package org.processcene.lucene;
+
+import org.processcene.AllyzersSlide;
+import org.processcene.AnalysisSlide;
+import org.processcene.core.BulletPointsSlide;
+import org.processcene.core.DocumentAvatar;
+import org.processcene.core.ProcessCene;
+import org.processcene.mongodb.search.MongoDarkTheme;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Lucene-level look at a few strings: lists them, indexes them as one document each
+ * (InvertedIndexSlide, lucene.standard), then analyzes each one (AllyzersSlide).
+ * <p>
+ * bin/processcene org.processcene.lucene.LuceneTextPresentation "First string" "Second string"
+ */
+public class LuceneTextPresentation extends ProcessCene {
+
+  public LuceneTextPresentation(String[] texts) {
+    super();
+
+    setTheme(new MongoDarkTheme());
+
+    LuceneAnalyzer lucene_analyzers = new LuceneAnalyzer();
+
+    // One document per string; ids are 1-based, as InvertedIndexSlide expects
+    List<DocumentAvatar> documents = new ArrayList<>();
+    for (int i = 0; i < texts.length; i++) {
+      Map<String, Object> doc = new HashMap<>();
+      doc.put("id", i + 1);
+      doc.put("title", texts[i]);
+      doc.put("type", "doc");
+      documents.add(new DocumentAvatar(doc));
+    }
+
+    add(new BulletPointsSlide("Strings", texts));
+    add(new InvertedIndexSlide("Inverted Index", documents, lucene_analyzers, "lucene.standard"));
+    for (String text : texts) {
+      add(new AllyzersSlide("Analysis: " + text, lucene_analyzers, text));
+      add(new AnalysisSlide("Analysis: " + text, lucene_analyzers, text));
+    }
+  }
+
+  public static void main(String[] args) {
+    // Each command-line argument is a string to present; see bin/processcene
+    ProcessCene.run(new LuceneTextPresentation(args));
+  }
+}

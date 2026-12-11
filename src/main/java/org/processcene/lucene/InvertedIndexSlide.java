@@ -24,9 +24,9 @@ import java.util.List;
 
 public class InvertedIndexSlide extends BaseSlide {
 
-  final LuceneAnalyzer text_analyzer = new LuceneAnalyzer();
+  private LuceneAnalyzer text_analyzer = new LuceneAnalyzer();
   private List<DocumentAvatar> documents;
-  private String analyzer_name = "Standard";
+  private String analyzer_name = "lucene.standard";  // must be one of LuceneAnalyzer's names
 
   public InvertedIndexSlide(String title, List<DocumentAvatar> docs) {
     super(title);
@@ -37,6 +37,13 @@ public class InvertedIndexSlide extends BaseSlide {
     this(title, docs);
 
     this.analyzer_name = analyzer_name;
+  }
+
+  /** Index with a shared LuceneAnalyzer; analyzer_name must be one of its names (e.g. "lucene.standard"). */
+  public InvertedIndexSlide(String title, List<DocumentAvatar> docs, LuceneAnalyzer text_analyzer, String analyzer_name) {
+    this(title, docs, analyzer_name);
+
+    this.text_analyzer = text_analyzer;
   }
 
   @Override
