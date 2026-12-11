@@ -2,35 +2,37 @@
 
 **Current focus:** Galaxy theme rollout. Use the Atlas Galaxy theme (`MongoDarkTheme`, brand fonts,
 `Galaxy` backdrop) and the MongoDB deck skill to restyle all the other slides so the whole
-deck set looks consistent and good.
+deck set looks consistent and good. Branch: `galaxy-theme-rollout`.
+
+## Progress
+- [x] Theme hooks in core (`Theme.header/bodyFont/monoFont/drawBackdrop/drawFooter`, `margin`,
+      `brand_layout`, semantic colors `accent/muted/axis/token_*`); light theme renders as before
+- [x] Global theme switch: every deck defaults to `MongoDarkTheme`; `-Ptheme=light|deck` or
+      `PROCESSCENE_THEME` to override, no deck file edits needed
+- [x] `FundamentalsCene`: `GalaxyTitleSlide`, galaxy backdrop, `AllyzersSlide`, `VectorSearchSlide`
+- [x] `Demo`: `InvertedIndexSlide`, `DocumentsSlide`, `DocumentAvatar` badges, `AboutProcessCene`, `LoveLuceneSlide`
+- [x] Atlas decks (`SearchOffsitePresentation`, `RedMonkPresentation`, `ShowAndTellPresentation`):
+      `TopDocsSlide` -> `AtlasTopDocsSlide`, `SplashSlide`, `BulletPointsSlide`, `FacetsSlide`,
+      `QueryRunnerSlide`, `AnalysisSlide`, `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`
+- [x] Atlas startup: 157 s -> 8 s (`MongoDBSearchAdapter` loads only `title` for the whole collection)
+- [x] `PROCESSCENE_TOUR=<dir>` screenshot tour of every slide/variation/step for visual checks
+- [ ] Solr slides: `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr` (need a running Solr)
+- [ ] Analyzer-name bug: `InvertedIndexSlide` asks for `"Standard"`/`"English"`, which `LuceneAnalyzer`
+      does not register (it has `lucene.keyword`/`lucene.standard`); breaks Inverted Index slides in
+      `Demo` and `ShowAndTellPresentation`. Team item, not fixed on my branch.
 
 ## Log
+### 2026-12-11
+- Restyled `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`; checked with a tour of
+  `ShowAndTellPresentation`.
+- Merged Erik's `Hackathon` updates (command-line launching) into `galaxy-theme-rollout`.
+- Summary of the rollout recorded in `status.md` and `decisions.md`.
+
 ### 2026-12-10
-- Merged the Atlas Galaxy deck (`AtlasDemo`, PR #4): galaxy title, live `$search` top-docs slide,
-  `MongoDarkTheme`, `PROCESSCENE_SHOTS` screenshot mode, MongoDB 9.0 explain fix.
-- Claimed the Galaxy theme rollout (this entry).
-- Branch `galaxy-theme-rollout`: theme hooks in core (`Theme.header/bodyFont/monoFont/drawBackdrop/drawFooter`,
-  semantic colors `accent/muted/axis/token_*`); defaults keep the light decks unchanged.
-  `FundamentalsCene` now uses `MongoDarkTheme` with a faint galaxy backdrop, a new `GalaxyTitleSlide`,
-  and restyled `AllyzersSlide` (token pills, wrapping, "N not shown") and `VectorSearchSlide`
-  (step narrative, KNN results table, branded plot). Checked every slide/step via `PROCESSCENE_TOUR`.
-- `Demo` on `MongoDarkTheme`: branded `InvertedIndexSlide` (doc cards + term/df/postings table),
-  `DocumentsSlide` (header + titles), `AboutProcessCene`, `DocumentAvatar` badges, theme-colored heart.
-  Light theme re-checked: renders as before.
-- Found the `Demo` crash cause (not fixed on my branch): `InvertedIndexSlide` defaults to analyzer
-  `"Standard"`, but `LuceneAnalyzer` registers `lucene.keyword` / `lucene.standard`, so `indexOf` is -1.
-- Global theme switch: `ProcessCene` now defaults every deck to `MongoDarkTheme`; `-Ptheme=light` (or
-  `PROCESSCENE_THEME=light`) restores the classic look, `-Ptheme=deck` keeps each deck's own `setTheme`.
-- Atlas decks restyled (SearchOffsite, RedMonk checked on screen): `TopDocsSlide` delegates to
-  `AtlasTopDocsSlide` under the dark theme; branded `SplashSlide`, `BulletPointsSlide`, `FacetsSlide`,
-  `QueryRunnerSlide`, `AnalysisSlide`. Slides can opt out of the theme footer via `drawsOwnFooter()`.
-- Slow startup fixed: `MongoDBSearchAdapter` loaded whole movie documents for all 21k docs (157 s over the
-  network); it now projects only `title` (8 s).
-- Still open: `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`, `SolrTaggerSlide`,
-  `MongoDBSearchOnSolrTagger` (not restyled); the `"Standard"`/`"English"` analyzer-name bug also hits
-  `ShowAndTellPresentation`'s two Inverted Index slides.
-- Old note, superseded: Atlas/Solr decks (`SearchOffsitePresentation`, `ShowAndTell`, `RedMonk`, `SearchTeamSolr`) and their
-  slides (`TopDocsSlide`, `AnalysisSlide`, `SimilaritySlide`, `SplashSlide`, `BulletPointsSlide`, TOC). Need ATLAS_URI.
+- Merged the Atlas Galaxy deck (`AtlasDemo`, PR #4).
+- Claimed the Galaxy theme rollout.
+- Theme hooks + `FundamentalsCene` and `Demo` restyle, checked with screenshot tours.
+- Global theme switch, Atlas deck restyle, Atlas startup fix (157 s -> 8 s).
 
 ## Open questions
-- Which decks are in scope first (`FundamentalsCene`, `Demo`, `SearchOffsitePresentation`)?
+- Who fixes the analyzer-name bug (Diego was reproducing it)?
