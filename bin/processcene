@@ -12,7 +12,10 @@
 #   bin/processcene solr http://localhost:8983/solr movies genres_ss    # facet on genres_ss
 #
 # Decks: hackathon (HackathonPresentation), mdb (OverviewPresentation), search (AtlasDemo),
-# solr (SolrOverviewPresentation).
+# solr (SolrOverviewPresentation). Any other name is taken as a fully qualified class name, so a
+# new deck runs without adding a case here:
+#
+#   bin/processcene org.processcene.FundamentalsCene
 # Run bin/processcene with no arguments to see each deck's parameters.
 #
 # Runs the deck straight from the `installDist` build (build/install/ProcessCeneGradle/lib),
@@ -48,6 +51,8 @@ decks:
   solr <solr url> <collection> [facet field] Solr server and collection overview (SolrOverviewPresentation);
                                              no facet field: the most common string field
                                              e.g. solr http://localhost:8983/solr movies genres_ss
+  <class name> [args...]                     any other deck, by fully qualified class name
+                                             e.g. org.processcene.FundamentalsCene
 
 optional:
   PROCESSCENE_CAPTURE=<dir>                  instead of presenting, screenshot every slide/step into
@@ -59,19 +64,20 @@ USAGE
   exit 1
 }
 
-# Deck name -> Java class. To add a deck, add a case here and a line to usage().
+# Deck name -> Java class. Anything else is used as the class name itself.
+# To give a deck a short name, add a case here and a line to usage().
 deck_class() {
   case "$1" in
     hackathon) echo org.processcene.HackathonPresentation ;;
     mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
     search)    echo org.processcene.AtlasDemo ;;
     solr)      echo org.processcene.solr.SolrOverviewPresentation ;;
-    *)         return 1 ;;
+    *)         echo "$1" ;;
   esac
 }
 
 [[ $# -ge 1 ]] || usage
-DECK="$(deck_class "$1")" || { echo "processcene: unknown deck '$1'" >&2; usage; }
+DECK="$(deck_class "$1")"
 shift
 
 # Rebuild only when there's no build yet, or something it's built from has changed since.
