@@ -80,17 +80,22 @@ public class AnalysisSlide extends BaseSlide {
     float text_y = y + 110;
     float line_h = p.textAscent() + p.textDescent();
 
-    // every token's span, faintly; the current one in the accent color
-    for (int i = 0; i < tokens.size(); i++) {
-      Map<String, Object> token = tokens.get(i);
-      int so = (int) token.get("start_offset"), eo = (int) token.get("end_offset");
-      if (so < 0 || eo > text.length() || so >= eo) continue;
-      float bx = text_x + p.textWidth(text.substring(0, so));
-      float bw = p.textWidth(text.substring(so, eo));
-      boolean current = (i == step - 1);
-      p.noStroke();
-      p.fill(current ? p.theme.color_by_name("accent") : p.theme.color_by_name("token_fill"));
-      p.rect(bx - 4, text_y - p.textAscent() - 6, bw + 8, line_h + 12, 8);
+    // every token's span, faintly; then the current one in the accent color, drawn last so
+    // tokens sharing its offsets (e.g. NGramTokenFilter's grams all keep their word's offsets)
+    // can't paint over it
+    for (int pass = 0; pass < 2; pass++) {
+      for (int i = 0; i < tokens.size(); i++) {
+        boolean current = (i == step - 1);
+        if (current != (pass == 1)) continue;
+        Map<String, Object> token = tokens.get(i);
+        int so = (int) token.get("start_offset"), eo = (int) token.get("end_offset");
+        if (so < 0 || eo > text.length() || so >= eo) continue;
+        float bx = text_x + p.textWidth(text.substring(0, so));
+        float bw = p.textWidth(text.substring(so, eo));
+        p.noStroke();
+        p.fill(current ? p.theme.color_by_name("accent") : p.theme.color_by_name("token_fill"));
+        p.rect(bx - 4, text_y - p.textAscent() - 6, bw + 8, line_h + 12, 8);
+      }
     }
     for (int c = 0; c < text.length(); c++) {
       // draw char by char so highlighted chars can switch to the background color
