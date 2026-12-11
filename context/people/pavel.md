@@ -1,6 +1,8 @@
 # Pavel
 
-**Current focus:** Galaxy theme rollout. Use the Atlas Galaxy theme (`MongoDarkTheme`, brand fonts,
+**Status:** Galaxy theme rollout complete, PR #6 into `Hackathon` (Solr slides excluded).
+
+**Focus was:** Galaxy theme rollout. Use the Atlas Galaxy theme (`MongoDarkTheme`, brand fonts,
 `Galaxy` backdrop) and the MongoDB deck skill to restyle all the other slides so the whole
 deck set looks consistent and good. Branch: `galaxy-theme-rollout`.
 
@@ -16,13 +18,16 @@ deck set looks consistent and good. Branch: `galaxy-theme-rollout`.
       `QueryRunnerSlide`, `AnalysisSlide`, `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`
 - [x] Atlas startup: 157 s -> 8 s (`MongoDBSearchAdapter` loads only `title` for the whole collection)
 - [x] `PROCESSCENE_TOUR=<dir>` screenshot tour of every slide/variation/step for visual checks
-- [ ] Solr slides: `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr` (need a running Solr)
+- [x] Verified `AtlasDemo` unchanged and `bin/processcene` (`HackathonPresentation`) picks up the dark theme
+- [ ] Solr slides: `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr` (out of scope: need Solr)
 - [ ] Analyzer-name bug: `InvertedIndexSlide` asks for `"Standard"`/`"English"`, which `LuceneAnalyzer`
       does not register (it has `lucene.keyword`/`lucene.standard`); breaks Inverted Index slides in
       `Demo` and `ShowAndTellPresentation`. Team item, not fixed on my branch.
 
 ## Log
 ### 2026-12-11
+- Rollout marked complete. Opened PR #6 (`galaxy-theme-rollout` -> `Hackathon`); verified `AtlasDemo` and
+  Erik's `bin/processcene` launcher on the branch.
 - Restyled `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`; checked with a tour of
   `ShowAndTellPresentation`.
 - Merged Erik's `Hackathon` updates (command-line launching) into `galaxy-theme-rollout`.
