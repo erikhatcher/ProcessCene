@@ -178,6 +178,9 @@ public class ProcessCene extends PApplet {
   @Override
   public void settings() {
     size(1500, 820);
+    // Processing 4.4.8+ already defaults to this (2 on Retina screens: crisp text, screenshots at
+    // twice the window size), but warns at startup unless a sketch chooses explicitly.
+    pixelDensity(displayDensity());
   }
 
   @Override
