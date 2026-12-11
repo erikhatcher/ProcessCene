@@ -5,6 +5,10 @@ command line, so Atlas decks don't depend only on `ATLAS_URI` being exported.
 
 ## Log
 ### 2026-12-11
+- `bin/install solr` runs the official `solr:latest` Docker image as container `solr` on
+  http://localhost:8983/solr (skips if already running). That's Solr 10.1.0, which starts in
+  SolrCloud mode. No collections yet; the `src/main/solr/*_setup.sh` scripts call
+  `$SOLR_HOME/bin/solr create`, which becomes `docker exec solr solr create -c ...`.
 - Local MongoDB Community + MongoDB Search: `bin/install mdb-community` clones
   mongodb/mongot into `.install/mdb-community/` (git-ignored), downloads the sample data and
   runs `make docker.up MODE=latest`. If mongod exits with a featureCompatibilityVersion
