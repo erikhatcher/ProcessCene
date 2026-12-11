@@ -49,7 +49,7 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
   }
 
   public MongoDBSearchAdapter(String database, String collection, List<Bson> doc_selector) {
-    this(System.getenv("ATLAS_URI"), database, collection, null);
+    this(System.getenv("ATLAS_URI"), database, collection, doc_selector);
   }
 
   public MongoDBSearchAdapter(String uri, String db, String coll, List<Bson> doc_selector) {
