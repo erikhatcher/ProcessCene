@@ -32,7 +32,7 @@ import static com.mongodb.client.model.Projections.metaSearchScore;
 
 public class MongoDBSearchAdapter implements SearchEngineAdapter {
   public final MongoDatabase database;
-  private final MongoClient client;
+  public final MongoClient client;
   public final MongoCollection<Document> collection;
   private final Map<ObjectId, Integer> doc_map = new HashMap<>();
   public Document subset_filter = null;
@@ -40,8 +40,19 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
   /** Run a second explain() aggregation per search to fill SearchResponse.explain. */
   public boolean fetch_explain = true;
 
-  public MongoDBSearchAdapter(String db, String coll, List<Bson> doc_selector) {
-    String uri = System.getenv("ATLAS_URI");
+  public MongoDBSearchAdapter(String database, String collection) {
+    this(System.getenv("ATLAS_URI"), database, collection, null);
+  }
+
+  public MongoDBSearchAdapter(String uri, String database, String collection) {
+    this(uri, database, collection, null);
+  }
+
+  public MongoDBSearchAdapter(String database, String collection, List<Bson> doc_selector) {
+    this(System.getenv("ATLAS_URI"), database, collection, null);
+  }
+
+  public MongoDBSearchAdapter(String uri, String db, String coll, List<Bson> doc_selector) {
     this.client = MongoClients.create(uri);
     this.database = this.client.getDatabase(db);
     this.collection = this.database.getCollection(coll);
@@ -96,10 +107,6 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
     }
   }
 
-  public MongoDBSearchAdapter(String database, String collection) {
-    this(database, collection, null);
-  }
-
   @Override
   public SearchResponse search(SearchRequest request) {
     MongoDBSearchRequest asr = (MongoDBSearchRequest) request;
@@ -113,8 +120,7 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
         : asr.search_operator;
 
     Document search_body = new Document(operator)
-        .append("scoreDetails", true)
-        .append("tracking", new Document("searchTerms", asr.query_string));
+        .append("scoreDetails", true);
 
     Bson search_stage = new Document("$search", search_body);
 
