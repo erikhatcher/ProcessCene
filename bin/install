@@ -3,6 +3,8 @@
 #
 #   bin/install mdb-community    MongoDB Community + MongoDB Search, from
 #                                https://github.com/mongodb/mongot/tree/main/community-quick-start
+#   bin/install solr             Apache Solr (official solr:latest Docker image) on
+#                                http://localhost:8983/solr
 #
 # Artifacts are kept under .install/<component>/ (git-ignored).
 set -euo pipefail
@@ -22,7 +24,16 @@ install_mdb_community() {
   make docker.up MODE=latest
 }
 
+install_solr() {
+  if [ -n "$(docker ps -q --filter status=running --filter name='^solr$')" ]; then
+    echo "solr is already running; skipping install."
+    return
+  fi
+  docker run -d --name solr -p 8983:8983 solr:latest
+}
+
 case "${1:-}" in
   mdb-community) install_mdb_community ;;
-  *) echo "usage: bin/install mdb-community" >&2; exit 1 ;;
+  solr) install_solr ;;
+  *) echo "usage: bin/install mdb-community|solr" >&2; exit 1 ;;
 esac
