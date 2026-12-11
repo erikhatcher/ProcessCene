@@ -33,7 +33,7 @@ What changed:
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | Local installs (`bin/install mdb-community`, `bin/install solr`) and overview decks (`bin/processcene mdb`, `bin/processcene solr`) |
+| Erik | Solr Tagger: `bin/install solr.tagger` (GeoNames cities) and decks that use it |
 | Diego | _tbd_ |
 | Pavel | Galaxy theme rollout: done (PR #6); Solr slides left out (need Solr) |
 | Afi | _tbd_  |
