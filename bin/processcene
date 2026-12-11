@@ -12,6 +12,13 @@
 # sources, so normal launches skip Gradle entirely. Works from any directory.
 #
 # Uses $JAVA_HOME/bin/java if JAVA_HOME is set, otherwise `java` on PATH (Java 21+).
+#
+# Capture: with PROCESSCENE_CAPTURE=<dir>, the deck tours itself (a screenshot of every
+# slide/variation/step, then exits) into a new <dir>/<launch timestamp>/ directory, and the
+# screenshots are stitched into tour.mp4 there with ffmpeg, holding each step for
+# PROCESSCENE_CAPTURE_SECONDS (default 3).
+#
+#   PROCESSCENE_CAPTURE=~/Desktop/ProcessCene bin/processcene hackathon "One"
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -55,5 +62,37 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 
 # --add-modules matches applicationDefaultJvmArgs in build.gradle (Lucene's SIMD vector path).
 # --enable-native-access quiets JDK 24+ warnings about Processing loading its native libraries.
-exec "$JAVA" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED \
-  -cp "$INSTALL/lib/*" "$DECK" "$@"
+run_deck() {
+  "$JAVA" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED \
+    -cp "$INSTALL/lib/*" "$DECK" "$@"
+}
+
+if [[ -z "${PROCESSCENE_CAPTURE:-}" ]]; then
+  run_deck "$@"
+  exit
+fi
+
+# Capture: tour into a fresh timestamped directory, then make a movie of the screenshots.
+CAPTURE_DIR="${PROCESSCENE_CAPTURE%/}/$(date +%Y-%m-%d_%H-%M-%S)"
+SECONDS_PER_STEP="${PROCESSCENE_CAPTURE_SECONDS:-3}"
+mkdir -p "$CAPTURE_DIR"
+echo "processcene: capturing to $CAPTURE_DIR" >&2
+
+status=0
+PROCESSCENE_TOUR="$CAPTURE_DIR" run_deck "$@" || status=$?
+
+if ! compgen -G "$CAPTURE_DIR/tour-*.png" > /dev/null; then
+  echo "processcene: no screenshots were saved, so no movie" >&2
+  exit $(( status ? status : 1 ))
+fi
+if ! command -v ffmpeg > /dev/null; then
+  echo "processcene: ffmpeg not found; screenshots are in $CAPTURE_DIR" >&2
+  exit "$status"
+fi
+
+# One screenshot per step: hold each for SECONDS_PER_STEP, output a standard 30fps H.264 MP4.
+ffmpeg -hide_banner -loglevel error -y \
+  -framerate "1/$SECONDS_PER_STEP" -pattern_type glob -i "$CAPTURE_DIR/tour-*.png" \
+  -vf "fps=30,format=yuv420p" -c:v libx264 "$CAPTURE_DIR/tour.mp4"
+echo "processcene: movie saved to $CAPTURE_DIR/tour.mp4" >&2
+exit "$status"
