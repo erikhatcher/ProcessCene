@@ -30,7 +30,7 @@ public class Demos extends ProcessCene {
 //
 //    add(new VectorSearchSlide("Vectors", vectors));
 
-    MongoDBSearchAdapter movies_adapter = new MongoDBSearchAdapter("sample_mflix", "movies", null);
+    MongoDBSearchAdapter movies_adapter = new MongoDBSearchAdapter("sample_mflix", "movies");
 
     slides.add(new QueryRunnerSlide("Query Runner", movies_adapter, new String[] {
         "purple rain", "keanu reeves", "prince", "bruce lee", "Jacky Chan", "martial arts movies"

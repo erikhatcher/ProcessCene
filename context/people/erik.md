@@ -4,6 +4,22 @@
 command line, so Atlas decks don't depend only on `ATLAS_URI` being exported.
 
 ## Log
+### 2026-12-11
+- `bin/processcene` now takes a deck name first and passes the rest through as the deck's
+  arguments: `hackathon <text>...` (HackathonPresentation) and
+  `mdb <uri> <database> <collection> <index>` (OverviewPresentation). The name-to-class
+  map is a `case` (macOS bash 3.2 has no associative arrays). The hard-coded `TEXTS` are gone.
+- Added `mongodb.search.OverviewPresentation`: one console-style slide that steps through
+  ping, `db.version()`, collection info, `countDocuments`, `$collStats`, `findOne()`,
+  `getIndexes()`, `$listSearchIndexes` for the named index, and its `latestDefinition`.
+  It takes the URI as an argument and doesn't read `ATLAS_URI`. It works against
+  `confluent-go` (`movies` / `default`) and a second cluster (`movies` / `fully_dynamic`).
+  A missing index or a bad connection shows on the slide.
+- `MongoDBSearchAdapter` got a `(uri, database, collection)` constructor; `client` is public.
+  Dropped `tracking` from the `$search` stage.
+- Known issue: the `(database, collection, doc_selector)` constructor passes `null`
+  instead of `doc_selector`, so decks relying on a selector load the whole collection.
+
 ### 2026-12-10
 - Started passing a MongoDB URI on the command line. Why: `AtlasDemo` with no `ATLAS_URI`
   crashes in `setup()` (`MongoDBSearchAdapter` constructor, `AtlasDemo.java:29`) with an

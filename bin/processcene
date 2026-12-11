@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Launch the HackathonPresentation deck from the command line.
+# Launch a deck by name from the command line; arguments after the name go to the deck.
 #
-#   bin/processcene
+#   bin/processcene <deck> [args...]
+#
+#   bin/processcene hackathon "Analyze this string" "... and this string!"
+#   bin/processcene mdb "$ATLAS_URI" sample_mflix movies default
 #
 # Runs the deck straight from the `installDist` build (build/install/ProcessCeneGradle/lib),
 # not through Gradle. Gradle is invoked only when that build is missing or older than the
@@ -14,13 +17,29 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL="$ROOT/build/install/ProcessCeneGradle"
 STAMP="$INSTALL/.processcene-built"
 
-DECK=org.processcene.HackathonPresentation
+usage() {
+  cat >&2 <<'USAGE'
+usage: processcene <deck> [args...]
 
-# Strings for the deck to analyze; each becomes one command-line argument.
-TEXTS=(
-  "Analyze this string"
-  "... and this string!"
-)
+decks:
+  hackathon <text>...                        analyze each text (HackathonPresentation)
+  mdb <uri> <database> <collection> <index>  collection and search index overview (OverviewPresentation)
+USAGE
+  exit 1
+}
+
+# Deck name -> Java class. To add a deck, add a case here and a line to usage().
+deck_class() {
+  case "$1" in
+    hackathon) echo org.processcene.HackathonPresentation ;;
+    mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
+    *)         return 1 ;;
+  esac
+}
+
+[[ $# -ge 1 ]] || usage
+DECK="$(deck_class "$1")" || { echo "processcene: unknown deck '$1'" >&2; usage; }
+shift
 
 # Rebuild only when there's no build yet, or something it's built from has changed since.
 if [[ ! -f "$STAMP" ]] ||
@@ -35,4 +54,4 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 # --add-modules matches applicationDefaultJvmArgs in build.gradle (Lucene's SIMD vector path).
 # --enable-native-access quiets JDK 24+ warnings about Processing loading its native libraries.
 exec "$JAVA" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED \
-  -cp "$INSTALL/lib/*" "$DECK" "${TEXTS[@]}"
+  -cp "$INSTALL/lib/*" "$DECK" "$@"

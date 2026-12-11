@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew run                                            # runs the default deck (org.processcene.Demo)
 ./gradlew run -PmainClass=org.processcene.FundamentalsCene   # runs a specific deck
 ./gradlew build                                          # compile + (currently empty) test task
-bin/processcene                                          # runs HackathonPresentation, passing it command-line args
+bin/processcene <deck> [args...]                         # hackathon <text>... | mdb <uri> <db> <coll> <index>
 ```
 
 - **Java 21**, pinned via a Gradle toolchain in `build.gradle` — the build no longer inherits whatever JDK happens to be on `PATH`. Gradle wrapper is 9.7.0. (Gradle ≤8.14 cannot *run* on JDK 25; if the wrapper ever needs bootstrapping again, invoke it with `JAVA_HOME` pointed at an older JDK.)
@@ -36,7 +36,7 @@ Slides do their expensive work (indexing, remote queries, image loading) in `ini
 
 MongoDB-facing classes live in `org.processcene.mongodb.search` and are named `MongoDBSearch*` (formerly `org.processcene.atlas` / `Atlas*`). The JSON resources moved out of `src/main/resources/atlas/` to the resources root, so `load_search_request_sets` / `getFilePathFromResources` take bare filenames (`"redmonk.json"`, not `"atlas/redmonk.json"`). The data-setup scripts under `src/main/atlas/` still use the old name.
 
-**`$search` is built as plain BSON, on purpose.** Nothing uses `com.mongodb.client.model.search` (`SearchOperator`, `SearchPath`, `SearchOptions`, `Aggregates.search`). `MongoDBSearchAdapter.search()` assembles the stage by hand — the operator document, plus `scoreDetails` and `tracking` alongside it — so what the code writes matches what an Atlas user writes, and so driver churn in that package can't break the decks. Keep new query construction in raw `Document` form.
+**`$search` is built as plain BSON, on purpose.** Nothing uses `com.mongodb.client.model.search` (`SearchOperator`, `SearchPath`, `SearchOptions`, `Aggregates.search`). `MongoDBSearchAdapter.search()` assembles the stage by hand — the operator document, plus `scoreDetails` alongside it — so what the code writes matches what an Atlas user writes, and so driver churn in that package can't break the decks. Keep new query construction in raw `Document` form.
 
 **Theme.** `Theme` holds foreground/background ints, footer logo, bullet/number/document `PImage`s and a named `color_map`; `MongoTheme` is the branded subclass. Slides should pull colors via `p.theme.color_by_name(...)` rather than hardcoding. Images load in `Theme.init` / slide `init` through `ProcessCene.getFilePathFromResources("...")`, which resolves a classpath resource under `src/main/resources` to a filesystem path for Processing's `loadImage`/`loadFont`.
 
