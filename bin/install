@@ -5,6 +5,9 @@
 #                                https://github.com/mongodb/mongot/tree/main/community-quick-start
 #   bin/install solr             Apache Solr (official solr:latest Docker image) on
 #                                http://localhost:8983/solr
+#   bin/install solr.tagger      A "geonames" collection for the Solr Tagger in the Solr above (run
+#                                bin/install solr first), loaded with GeoNames cities1000 (CC BY 4.0), following
+#                                https://solr.apache.org/guide/solr/latest/query-guide/tagger-handler.html#tutorial-with-geonames
 #
 # Artifacts are kept under .install/<component>/ (git-ignored).
 set -euo pipefail
@@ -34,8 +37,100 @@ install_solr() {
   docker run -d --name solr -p 8983:8983 solr:latest
 }
 
+install_solr_tagger() {
+  local solr=http://localhost:8983/solr
+  local dir="$ROOT/.install/solr.tagger"
+  local fields='id,name,,alternative_names,latitude,longitude,,,countrycode,,,,,,population,elevation,,timezone,lastupdate'
+
+  curl -sf "$solr/admin/info/health" > /dev/null ||
+    { echo "Solr isn't answering at $solr; run bin/install solr first." >&2; exit 1; }
+
+  if curl -sf "$solr/admin/collections?action=LIST" | grep -q '"geonames"'; then
+    echo "The geonames collection already exists; skipping install."
+    return
+  fi
+
+  # GeoNames cities with population >= 1000, credited as CC BY 4.0 requires
+  mkdir -p "$dir"
+  cd "$dir"
+  if [ ! -f cities1000.txt ]; then
+    curl -fL -o cities1000.zip https://download.geonames.org/export/dump/cities1000.zip
+    unzip -o cities1000.zip
+  fi
+  cat > ATTRIBUTION.txt <<ATTRIBUTION
+cities1000.txt is from GeoNames (https://www.geonames.org/),
+https://download.geonames.org/export/dump/cities1000.zip, downloaded $(date +%Y-%m-%d),
+licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+It is loaded into Solr's geonames collection as-is (a subset of its columns).
+ATTRIBUTION
+
+  # A "tagger" configset (a copy of _default plus the tag field type, fields and /tag handler),
+  # so other collections can be created with collection.configName=tagger. The schema and config
+  # changes below are made through geonames, which uses it, so they land in the configset.
+  local new_configset=false
+  if ! curl -sf "$solr/admin/configs?action=LIST" | grep -q '"tagger"'; then
+    curl -sS --fail-with-body "$solr/admin/configs?action=CREATE&name=tagger&baseConfigSet=_default" > /dev/null
+    new_configset=true
+  fi
+
+  # The tagger needs a single-sharded collection
+  curl -sS --fail-with-body "$solr/admin/collections?action=CREATE&name=geonames&numShards=1&collection.configName=tagger" > /dev/null
+
+  if $new_configset; then
+    curl -sS --fail-with-body -X POST "$solr/geonames/schema" -H 'Content-type:application/json' -d '{
+      "add-field-type":{
+        "name":"tag",
+        "class":"solr.TextField",
+        "postingsFormat":"FST50",
+        "omitNorms":true,
+        "omitTermFreqAndPositions":true,
+        "indexAnalyzer":{
+          "tokenizer":{"class":"solr.StandardTokenizerFactory"},
+          "filters":[
+            {"class":"solr.EnglishPossessiveFilterFactory"},
+            {"class":"solr.ASCIIFoldingFilterFactory"},
+            {"class":"solr.LowerCaseFilterFactory"},
+            {"class":"solr.ConcatenateGraphFilterFactory", "preservePositionIncrements":false}
+          ]},
+        "queryAnalyzer":{
+          "tokenizer":{"class":"solr.StandardTokenizerFactory"},
+          "filters":[
+            {"class":"solr.EnglishPossessiveFilterFactory"},
+            {"class":"solr.ASCIIFoldingFilterFactory"},
+            {"class":"solr.LowerCaseFilterFactory"}
+          ]}
+      },
+      "add-field":{"name":"name", "type":"text_general"},
+      "add-field":{"name":"name_tag", "type":"tag", "stored":false},
+      "add-copy-field":{"source":"name", "dest":["name_tag"]}
+    }' > /dev/null
+
+    curl -sS --fail-with-body -X POST "$solr/geonames/config" -H 'Content-type:application/json' -d '{
+      "add-requesthandler":{
+        "name":"/tag",
+        "class":"solr.TaggerRequestHandler",
+        "defaults":{"field":"name_tag"}
+      }
+    }' > /dev/null
+  fi
+
+  # Tab-separated, no quoting (encapsulator=%00 turns off the default double quote); optimizing
+  # to one segment makes tagging faster
+  echo "Loading cities1000.txt into geonames..."
+  curl -sS --fail-with-body "$solr/geonames/update?commit=true&optimize=true&maxSegments=1&separator=%09&encapsulator=%00&fieldnames=$fields" \
+    --data-binary @cities1000.txt -H 'Content-type:application/csv' > /dev/null
+
+  echo "Sample: tagging 'Hello New York City'"
+  curl -sS --fail-with-body -X POST "$solr/geonames/tag?overlaps=NO_SUB&tagsLimit=5000&fl=id,name,countrycode&wt=json" \
+    -H 'Content-Type:text/plain' -d 'Hello New York City'
+  echo
+  echo "GeoNames data: see $dir/ATTRIBUTION.txt (CC BY 4.0)."
+}
+
 case "${1:-}" in
   mdb-community) install_mdb_community ;;
   solr) install_solr ;;
-  *) echo "usage: bin/install mdb-community|solr" >&2; exit 1 ;;
+  solr.tagger) install_solr_tagger ;;
+  *) echo "usage: bin/install mdb-community|solr|solr.tagger" >&2; exit 1 ;;
 esac
