@@ -4,7 +4,10 @@ import org.processcene.core.*;
 import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.LuceneAnalyzer;
 import org.processcene.mongodb.search.MongoTheme;
+import org.processcene.solr.SolrTaggerSlide;
 import processing.core.PImage;
+
+import java.util.List;
 
 /**
  * An uber collection of all cool slides to present at the end
@@ -19,6 +22,10 @@ public class HackathonPresentation extends ProcessCene {
     LuceneAnalyzer lucene_analyzers = new LuceneAnalyzer();
 
     add(new BulletPointsSlide("Strings", texts_to_analyze));
+
+    // Needs the geonames collection in a local Solr; see bin/install solr.tagger
+    add(new SolrTaggerSlide("Solr Tagger on geonames", "geonames", List.of(texts_to_analyze)));
+
     for (String s : texts_to_analyze) {
       if (texts_to_analyze.length > 1) {
         add(new BulletPointsSlide(s, new String[]{}));
@@ -28,7 +35,6 @@ public class HackathonPresentation extends ProcessCene {
       add(new FieldStorageSlide("Standard", s, lucene_analyzers, "lucene.standard"));
       add(new FieldStorageSlide("StandardNGram", s, lucene_analyzers, "StandardNGram"));
     }
-
   }
 
   public static void main(String[] args) {
