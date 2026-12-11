@@ -22,6 +22,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * @deprecated An old show-and-tell deck; its Inverted Index slides ask for analyzers ("Standard",
+ * "English") that LuceneAnalyzer doesn't have.
+ */
+// TODO: remove ShowAndTellPresentation when Hackathon is merged back to main
+@Deprecated
 public class ShowAndTellPresentation extends ProcessCene {
 
   @Override
@@ -42,8 +48,6 @@ public class ShowAndTellPresentation extends ProcessCene {
 
     String sample_text = "Let's Analyze: AtlasSearch";
     TextAnalyzer text_analyzer = new LuceneAnalyzer();
-    add(new AnalysisSlide("Analysis", text_analyzer, sample_text));
-
     add(new AllyzersSlide("Analysis Overview", text_analyzer, sample_text));
     add(new QueryParsingSlide("Query Parsing"));
     add(new SimilaritySlide("Similarity"));

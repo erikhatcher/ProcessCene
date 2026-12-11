@@ -6,6 +6,12 @@ import org.processcene.core.ProcessCene;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * @deprecated Use {@link AllyzersSlide}, which shows every analyzer's tokens at once and gives
+ * per-token details (offsets, positions, type, ...) on hover.
+ */
+// TODO: remove AnalysisSlide when Hackathon is merged back to main
+@Deprecated
 public class AnalysisSlide extends BaseSlide {
   // TODO: Consider making "org.processcene.TextAnalyzer base slide that has these like org.processcene.AllyzersSlide does
   private final String text;
