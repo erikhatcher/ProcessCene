@@ -6,6 +6,24 @@ Solr installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/p
 
 ## Log
 ### 2026-12-11
+- `SolrTaggerSlide` redesigned for the dark theme: theme header (kicker shows collection, tag
+  and matching-doc counts), the sentence with each tag boxed, step 0 a row per tag (match count,
+  top matches by population with country), then one step per tag with a card per matching
+  doc. Tagging moved to `init()`. The Solr logo only shows on the light theme (its dark
+  lettering vanishes on Slate). In `HackathonPresentation` right after "Strings", tagging
+  every command-line string against `geonames`.
+- `SolrTagger` never throws and always returns a readable `error` string: Solr down, timeouts
+  (new 5 s connect / 30 s request), a missing collection or `/tag` handler (Solr answers those
+  with an HTML 404, which used to surface as a JSON parse error), and Solr's JSON
+  `{"error": {"msg": ...}}` (which would have been a `ClassCastException` in the slide).
+- `bin/install solr.tagger`: assumes Solr is already up (`bin/install solr`). Downloads GeoNames
+  `cities1000` into `.install/solr.tagger/` with an `ATTRIBUTION.txt` (CC BY 4.0), creates a
+  reusable `tagger` configset (FST50 `tag` field type, `name_tag` copyField, `/tag` handler),
+  a single-shard `geonames` collection (172,384 docs), and optimizes to one segment. Takes
+  ~15 s; skips if `geonames` exists. Any other collection can use the tagger with
+  `collection.configName=tagger`. Supersedes `src/main/solr/geonames_setup.sh`.
+- GeoNames has very short town names: "to" in "Flying from Paris to Raleigh" tags Tô (BF) and
+  To (MM). A population floor or stopword filter at load time would cut those.
 - `FieldStorageSlide` now takes `(title, text, TextAnalyzer, analyzer_key)` and shows the key as
   its headline (anonymous analyzers like `StandardNGram` used to show "custom Analyzer"). The
   Lucene analyzer is resolved in `init`; a non-`LuceneAnalyzer` (MongoDB/Solr analyzers only
@@ -133,9 +151,3 @@ Solr installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/p
   covers every slide/variation/step of any deck. Its hard-coded `shot_plan` slide numbers are
   also off by one when the new missing-index warning slide is shown. See the `TODO(Pavel)`
   in `AtlasDemo.java`.
-- In a new bin/install "solr.tagger" chore, import tagger cities data from http://download.geonames.org/export/dump/cities1000.zip
-  and be sure to appropriately "Creative Commons Attribution 4.0 International License (CC BY 4.0)" attribute it, into a .install subdirectory.
-  In that same script run the collection create (I suppose using the HTTP API rather than command-line helpers in the install?),
-  configure the schema, load the sample data - these are steps detailed in https://solr.apache.org/guide/solr/latest/query-guide/tagger-handler.html#tutorial-with-geonames
-  Ideally, we would also go ahead and make a Solr configset with that specialized schema and end-point too to easily apply
-  the Tagger config to other collections (if that makes sense).
