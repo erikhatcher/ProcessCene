@@ -8,8 +8,11 @@
 #   bin/processcene mdb "$MONGODB_URI" sample_mflix movies          # all search indexes
 #   bin/processcene search                                          # $MONGODB_URI, sample_mflix.movies, "default" index
 #   bin/processcene search "$MONGODB_URI" sample_mflix movies fully_dynamic
+#   bin/processcene solr http://localhost:8983/solr movies
+#   bin/processcene solr http://localhost:8983/solr movies genres_ss    # facet on genres_ss
 #
-# Decks: hackathon (HackathonPresentation), mdb (OverviewPresentation), search (AtlasDemo).
+# Decks: hackathon (HackathonPresentation), mdb (OverviewPresentation), search (AtlasDemo),
+# solr (SolrOverviewPresentation).
 # Run bin/processcene with no arguments to see each deck's parameters.
 #
 # Runs the deck straight from the `installDist` build (build/install/ProcessCeneGradle/lib),
@@ -42,6 +45,9 @@ decks:
   search [uri] [database] [collection] [index]
                                              live $search visualization (AtlasDemo); defaults:
                                              $MONGODB_URI, sample_mflix, movies, the "default" index
+  solr <solr url> <collection> [facet field] Solr server and collection overview (SolrOverviewPresentation);
+                                             no facet field: the most common string field
+                                             e.g. solr http://localhost:8983/solr movies genres_ss
 
 optional:
   PROCESSCENE_CAPTURE=<dir>                  instead of presenting, screenshot every slide/step into
@@ -59,6 +65,7 @@ deck_class() {
     hackathon) echo org.processcene.HackathonPresentation ;;
     mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
     search)    echo org.processcene.AtlasDemo ;;
+    solr)      echo org.processcene.solr.SolrOverviewPresentation ;;
     *)         return 1 ;;
   esac
 }

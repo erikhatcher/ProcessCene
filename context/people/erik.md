@@ -1,13 +1,23 @@
 # Erik
 
-**Current focus:** command-line launching of decks; now passing a MongoDB URI on the
-command line, so Atlas decks don't depend only on `ATLAS_URI` being exported.
+**Current focus:** local MongoDB Community + Search and Solr installs (`bin/install`), and
+overview decks for each (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
 ### 2026-12-11
+- New `solr` deck: `bin/processcene solr <solr url> <collection> [facet field]`
+  (`SolrOverviewPresentation`), the Solr counterpart of the `mdb` overview. Server slide:
+  system info, health, collections, CLUSTERSTATUS (shards/replicas) and configsets. Collection
+  slide: ping, numFound, a sample doc, Luke's field list, request handlers, segments and the top
+  values of a string field (default: the string field in the most docs; for movies pass
+  `genres_ss`, since the default picks two-valued `type_s`). Checked against local Solr.
+- Loaded local Solr: `movies` collection (default configset) with all 21,349 movies exported
+  from local MongoDB using the field mapping commented in `src/main/solr/offsite_setup.sh`
+  (that comment's `directors` is missing its `$`; the export used `$directors`). The export is
+  `.install/solr/movies.json`.
 - `bin/install solr` runs the official `solr:latest` Docker image as container `solr` on
   http://localhost:8983/solr (skips if already running). That's Solr 10.1.0, which starts in
-  SolrCloud mode. No collections yet; the `src/main/solr/*_setup.sh` scripts call
+  SolrCloud mode. The `src/main/solr/*_setup.sh` scripts call
   `$SOLR_HOME/bin/solr create`, which becomes `docker exec solr solr create -c ...`.
 - Local MongoDB Community + MongoDB Search: `bin/install mdb-community` clones
   mongodb/mongot into `.install/mdb-community/` (git-ignored), downloads the sample data and

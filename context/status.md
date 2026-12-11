@@ -26,13 +26,14 @@ What changed:
 - `MongoDBSearchAdapter` startup loads only `title` for the whole collection: 157 s down to 8 s.
 - `PROCESSCENE_TOUR=<dir>` saves a PNG of every slide/variation/step and exits (visual check without a clicker).
 - Out of scope (need a running Solr): `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr`.
+  A local Solr is now one command away: `bin/install solr` (see Erik's log for loading `movies`).
 - Known: `ShowAndTellPresentation` has two Inverted Index slides asking for analyzers `"Standard"` and
   `"English"`, which do not exist (same bug as `Demo`; see `notes/demo-analyzer-bug.md`).
 
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | Command-line launching of decks; now passing a MongoDB URI on the command line (instead of only `ATLAS_URI`) |
+| Erik | Local installs (`bin/install mdb-community`, `bin/install solr`) and overview decks (`bin/processcene mdb`, `bin/processcene solr`) |
 | Diego | _tbd_ |
 | Pavel | Galaxy theme rollout: done (PR #6); Solr slides left out (need Solr) |
 | Afi | _tbd_  |
