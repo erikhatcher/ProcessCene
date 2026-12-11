@@ -6,6 +6,31 @@ Solr installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/p
 
 ## Log
 ### 2026-12-11
+- Deprecated `AnalysisSlide` (use `AllyzersSlide`) and `ShowAndTellPresentation`, each with a
+  TODO to remove it when Hackathon is merged back to main. `ShowAndTellPresentation`'s own
+  `AnalysisSlide` was dropped, since an `AllyzersSlide` on the same text follows it.
+- `InvertedIndexSlide` hover (dark theme). A term row: its occurrences light up in the document
+  cards; details show UTF-8 bytes (hex), doc freq, total term freq, BM25 idf and the postings
+  (`d1×1 d2×1`). A postings badge: that doc's freq, positions, offsets with their text, field
+  length vs. average and the term's BM25 score, the last three read from Lucene's `explain()`
+  (e.g. "two" in "two words": 0.2269, length 2 vs. avg 2.33). The title field now indexes
+  offsets. Also: "+ N MORE TERMS NOT SHOWN" when the table runs into the footer, and
+  `stepPerDocument(false)` for a single finished view instead of one step per document.
+- `AllyzersSlide` hover (dark theme): hovering a token pill highlights it and its offsets in the
+  "input" line, and pops up term, analyzer, offsets, position, position increment/length, type,
+  term frequency and UTF-8 byte count. Hover is off in tour mode on both slides.
+- Fixed `AnalysisSlide` highlighting for n-grams: `NGramTokenFilter` keeps each word's offsets on
+  every gram, and later grams' faint boxes painted over the current one, so only a word's last
+  gram showed. The current token is now drawn last. (`NGramTokenizer` would give each gram its
+  own offsets.)
+- New `org.processcene.lucene.LuceneTextPresentation`: the command-line strings as bullets,
+  `AllyzersSlide` per string and an `InvertedIndexSlide` (one doc per string, `lucene.standard`),
+  all sharing one `LuceneAnalyzer`. `InvertedIndexSlide` can now take that shared analyzer; its
+  default analyzer name `"Standard"` didn't exist in `LuceneAnalyzer` (index -1), which was
+  `Demo`'s "Index -1" slide error. It's `"lucene.standard"` now.
+- `bin/processcene` uses any deck name it doesn't know as a class name, so new decks need no
+  `case`: `bin/processcene org.processcene.lucene.LuceneTextPresentation "Testing one two" ...`.
+  A typo now gets Java's "Could not find or load main class" rather than the usage text.
 - `SolrTaggerSlide` redesigned for the dark theme: theme header (kicker shows collection, tag
   and matching-doc counts), the sentence with each tag boxed, step 0 a row per tag (match count,
   top matches by population with country), then one step per tag with a card per matching
