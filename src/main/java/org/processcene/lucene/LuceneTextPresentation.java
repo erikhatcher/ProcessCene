@@ -1,7 +1,6 @@
 package org.processcene.lucene;
 
 import org.processcene.AllyzersSlide;
-import org.processcene.AnalysisSlide;
 import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.ProcessCene;
@@ -38,10 +37,12 @@ public class LuceneTextPresentation extends ProcessCene {
     }
 
     add(new BulletPointsSlide("Strings", texts));
-    add(new InvertedIndexSlide("Inverted Index", documents, lucene_analyzers, "lucene.standard"));
     for (String text : texts) {
       add(new AllyzersSlide("Analysis: " + text, lucene_analyzers, text));
-      add(new AnalysisSlide("Analysis: " + text, lucene_analyzers, text));
+    }
+    for (String analyzerName : lucene_analyzers.getAnalyzerNames()) {
+      add(new InvertedIndexSlide("Inverted Index", documents, lucene_analyzers, analyzerName)
+          .stepPerDocument(false));
     }
   }
 
