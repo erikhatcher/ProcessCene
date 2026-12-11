@@ -42,6 +42,13 @@ decks:
   search [uri] [database] [collection] [index]
                                              live $search visualization (AtlasDemo); defaults:
                                              $MONGODB_URI, sample_mflix, movies, the "default" index
+
+optional:
+  PROCESSCENE_CAPTURE=<dir>                  instead of presenting, screenshot every slide/step into
+                                             <dir>/<timestamp>/ and make tour.mp4 there (needs ffmpeg)
+  PROCESSCENE_CAPTURE_SECONDS=<n>            seconds each step is held in tour.mp4 (default 3)
+
+  e.g. PROCESSCENE_CAPTURE=~/Desktop/ProcessCene processcene hackathon "One"
 USAGE
   exit 1
 }
