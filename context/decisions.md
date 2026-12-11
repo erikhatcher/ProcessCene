@@ -7,6 +7,11 @@ Decks read `MONGODB_URI`, falling back to `ATLAS_URI` so existing shells keep wo
 (`MongoDBSearchAdapter.uriFromEnv()`). We say "MongoDB" rather than "Atlas" in new code
 and docs. Rename your export to `MONGODB_URI` when convenient.
 
+## 2026-12-11: Dark Atlas Galaxy theme is the default for every deck
+`ProcessCene` resolves the theme in one place, so decks get the new look without edits. `-Ptheme=light`
+restores the classic look and `-Ptheme=deck` keeps a deck's own choice. Reason: restyling decks one by one
+would leave a mixed look until the last slide is done, and the light theme stays available as a fallback.
+
 ## 2026-12-10: Afi Gbadago joins the team
 Added to the team list and the `status.md` table, with her own `people/afi.md`.
 All team members now have write access to the repo.

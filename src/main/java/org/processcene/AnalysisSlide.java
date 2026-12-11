@@ -21,6 +21,11 @@ public class AnalysisSlide extends BaseSlide {
   // TODO: have this report back total number of steps across ALL analyzers, so that animation can cycle through them all
   @Override
   public void draw(ProcessCene p, int step) {
+    if (p.theme.brand_layout) {
+      drawBranded(p, step);
+      super.draw(p, step);
+      return;
+    }
     p.textSize(40);
     String analyzer_name = text_analyzer.getAnalyzerNames().get(getCurrentVariationIndex());
     List<Map<String, Object>> tokens = text_analyzer.analyzeString(analyzer_name, text);
@@ -61,6 +66,74 @@ public class AnalysisSlide extends BaseSlide {
     }
 
     super.draw(p, step);
+  }
+
+  /** Branded: the input in mono with the current token's offsets highlighted, token attributes in a panel below. */
+  private void drawBranded(ProcessCene p, int step) {
+    String analyzer_name = text_analyzer.getAnalyzerNames().get(getCurrentVariationIndex());
+    List<Map<String, Object>> tokens = text_analyzer.analyzeString(analyzer_name, text);
+    float left = p.theme.margin;
+    float y = p.theme.header(p, "Analyzer  ·  " + analyzer_name + "  ·  " + tokens.size() + " tokens", title);
+
+    p.theme.monoFont(p, 44);
+    float text_x = left;
+    float text_y = y + 110;
+    float line_h = p.textAscent() + p.textDescent();
+
+    // every token's span, faintly; the current one in the accent color
+    for (int i = 0; i < tokens.size(); i++) {
+      Map<String, Object> token = tokens.get(i);
+      int so = (int) token.get("start_offset"), eo = (int) token.get("end_offset");
+      if (so < 0 || eo > text.length() || so >= eo) continue;
+      float bx = text_x + p.textWidth(text.substring(0, so));
+      float bw = p.textWidth(text.substring(so, eo));
+      boolean current = (i == step - 1);
+      p.noStroke();
+      p.fill(current ? p.theme.color_by_name("accent") : p.theme.color_by_name("token_fill"));
+      p.rect(bx - 4, text_y - p.textAscent() - 6, bw + 8, line_h + 12, 8);
+    }
+    for (int c = 0; c < text.length(); c++) {
+      // draw char by char so highlighted chars can switch to the background color
+      boolean in_current = false;
+      if (step > 0 && step <= tokens.size()) {
+        Map<String, Object> token = tokens.get(step - 1);
+        in_current = c >= (int) token.get("start_offset") && c < (int) token.get("end_offset");
+      }
+      p.fill(in_current ? p.theme.background : p.theme.foreground);
+      p.text(text.charAt(c), text_x + p.textWidth(text.substring(0, c)), text_y);
+    }
+
+    if (step > 0 && step <= tokens.size()) {
+      Map<String, Object> token = tokens.get(step - 1);
+      float py = text_y + 90;
+      p.theme.monoFont(p, 14);
+      p.fill(p.theme.color_by_name("muted"));
+      p.text("TOKEN " + step + " OF " + tokens.size(), left, py);
+      p.theme.monoFont(p, 40);
+      p.fill(p.theme.color_by_name("accent"));
+      p.text((String) token.get("term"), left, py + 56);
+
+      String[][] rows = {
+          {"type", String.valueOf(token.get("type"))},
+          {"offsets", token.get("start_offset") + " \u2013 " + token.get("end_offset")},
+          {"position increment", String.valueOf(token.get("position_increment"))},
+          {"position length", String.valueOf(token.get("position_length"))},
+          {"term frequency", String.valueOf(token.get("term_frequency"))},
+      };
+      float ry = py + 110;
+      for (String[] row : rows) {
+        p.theme.monoFont(p, 18);
+        p.fill(p.theme.color_by_name("muted"));
+        p.text(row[0], left, ry);
+        p.fill(p.theme.foreground);
+        p.text(row[1], left + 260, ry);
+        ry += 32;
+      }
+    } else {
+      p.theme.bodyFont(p, 22);
+      p.fill(p.theme.color_by_name("muted"));
+      p.text("Press space to walk through the tokens one by one.", left, text_y + 90);
+    }
   }
 
   @Override

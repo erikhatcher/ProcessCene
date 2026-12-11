@@ -1,5 +1,6 @@
 package org.processcene;
 
+import org.processcene.mongodb.search.MongoDarkTheme;
 import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.core.AboutProcessCene;
 import org.processcene.core.DocumentAvatar;
@@ -35,7 +36,8 @@ public class Demo extends ProcessCene {
     documents.add(doc(2, "Everyone was kung foo fighting"));
     documents.add(doc(3, "Foo get about it"));
 
-    setTheme(new MongoTheme());
+    setTheme(new MongoDarkTheme());
+//    setTheme(new MongoTheme());  // classic light look
 
     add(new LoveLuceneSlide());
     add(new AboutProcessCene("About"));

@@ -16,7 +16,8 @@ import org.apache.lucene.analysis.shingle.ShingleFilter;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.analysis.standard.StandardTokenizer;
 import org.apache.lucene.analysis.tokenattributes.*;
-import org.processcene.mongodb.search.MongoTheme;
+import org.processcene.mongodb.search.GalaxyTitleSlide;
+import org.processcene.mongodb.search.MongoDarkTheme;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.ProcessCene;
 import org.processcene.lucene.VectorSearchSlide;
@@ -41,6 +42,16 @@ public class FundamentalsCene extends ProcessCene {
   public FundamentalsCene() {
     super();
 
+    MongoDarkTheme dark = new MongoDarkTheme();
+    dark.backdrop_galaxy = true;
+    setTheme(dark);
+    window_title_prefix = "Search Fundamentals";
+
+    add(new GalaxyTitleSlide("Search Fundamentals", "PROCESSCENE  ×  APACHE LUCENE",
+        "SEARCH", "FUNDAMENTALS.",
+        "How text becomes tokens, and vectors become neighbors.",
+        "analyzers  ·  tokens  ·  vector similarity", 1400).setShowOnTOC(false));
+
     List<float[]> vectors = new ArrayList<>();
     float[] v = new float[2];
     v[0] = 0.5f;
@@ -63,7 +74,7 @@ public class FundamentalsCene extends ProcessCene {
 //    documents.add(doc(2, "520-347-2345"));
 //    documents.add(doc(3, "650-555-1212"));
 
-    setTheme(new MongoTheme());
+//    setTheme(new MongoTheme());  // classic light look
 
 //    add(new QueryParsingSlide("QPs"));
 

@@ -68,7 +68,11 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
 
     List<Bson> ds = doc_selector;
     if (ds == null) {
-      ds = Arrays.asList(new Document("$match", new Document()));
+      // Load every document, but only what the slides use (_id for cross-referencing, title for labels).
+      // Pulling whole movie documents (plot, fullplot, poster, embeddings...) took minutes over the network.
+      ds = Arrays.asList(
+          new Document("$match", new Document()),
+          new Document("$project", new Document("title", 1)));
     }
 
     List<Document> docs = new ArrayList<>();

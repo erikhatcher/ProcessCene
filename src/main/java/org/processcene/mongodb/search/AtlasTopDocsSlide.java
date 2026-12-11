@@ -100,6 +100,11 @@ public class AtlasTopDocsSlide extends BaseSlide {
   // ---------------------------------------------------------------- draw
 
   @Override
+  public boolean drawsOwnFooter() {
+    return true;
+  }
+
+  @Override
   public void draw(ProcessCene p, int step) {
     super.draw(p, step);
     MongoDarkTheme t = (MongoDarkTheme) p.theme;

@@ -1,5 +1,6 @@
 package org.processcene.core;
 
+import processing.core.PApplet;
 import processing.core.PImage;
 
 public class SplashSlide extends BaseSlide {
@@ -28,6 +29,11 @@ public class SplashSlide extends BaseSlide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    if (p.theme.brand_layout) {
+      drawBranded(p, step);
+      super.draw(p, step);
+      return;
+    }
     p.background(background_color);
 
     float caption_y = p.textAscent() + p.textDescent() + p.height / 2;
@@ -42,6 +48,38 @@ public class SplashSlide extends BaseSlide {
     }
 
     super.draw(p, step);
+  }
+
+  /** Branded: theme background, image centered on a soft disc, slide title as a centered headline. */
+  private void drawBranded(ProcessCene p, int step) {
+    float cy = 330;
+    if (images != null) {
+      PImage image = images[getCurrentStep()];
+      float scale = Math.min(1f, 300f / Math.max(image.width, image.height));
+      float w = image.width * scale, h = image.height * scale;
+      p.noStroke();
+      p.fill(p.theme.color_by_name("token_fill"));
+      p.circle(p.width / 2f, cy, Math.max(w, h) + 90);
+      p.image(image, (p.width - w) / 2, cy - h / 2, w, h);
+    }
+    float y = (images != null) ? 620 : p.height / 2f;
+    if (title != null) {
+      p.textAlign(PApplet.CENTER, PApplet.BASELINE);
+      if (p.theme instanceof org.processcene.mongodb.search.MongoDarkTheme) {
+        p.textFont(((org.processcene.mongodb.search.MongoDarkTheme) p.theme).headline, 96);
+      } else {
+        p.textSize(64);
+      }
+      p.fill(p.theme.color_by_name("accent"));
+      p.text(title.toUpperCase(), p.width / 2f, y);
+    }
+    if (caption != null) {
+      p.theme.bodyFont(p, 26);
+      p.fill(p.theme.foreground);
+      p.textAlign(PApplet.CENTER, PApplet.BASELINE);
+      p.text(caption, p.width / 2f, y + 56);
+    }
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
   }
 
   @Override

@@ -1,5 +1,6 @@
 package org.processcene.core;
 
+import processing.core.PApplet;
 import processing.core.PImage;
 
 import java.util.Map;
@@ -65,6 +66,10 @@ public class DocumentAvatar {
    * @param y
    */
   public void draw(ProcessCene p, float x, float y) {
+    if (p.theme.brand_layout) {
+      drawBadge(p, x, y);
+      return;
+    }
     PImage doc_image;
     if (id > 9) {
       doc_image = on ? p.theme.doc_img_inverted : p.theme.doc_img;
@@ -74,6 +79,21 @@ public class DocumentAvatar {
     p.image(doc_image, x, y);
 
     p.text(title, x, y);
+  }
+
+  /** Branded avatar: a 30px round badge with the doc id, filled with the accent color when "on". */
+  public void drawBadge(ProcessCene p, float x, float y) {
+    p.push();
+    p.strokeWeight(1.5f);
+    p.stroke(on ? p.theme.color_by_name("accent") : p.theme.color_by_name("token_stroke"));
+    p.fill(on ? p.theme.color_by_name("accent") : p.theme.color_by_name("token_fill"));
+    p.circle(x + 15, y + 15, 30);
+    p.noStroke();
+    p.theme.monoFont(p, 14);
+    p.fill(on ? p.theme.background : p.theme.foreground);
+    p.textAlign(PApplet.CENTER, PApplet.CENTER);
+    p.text("d" + id, x + 15, y + 14);
+    p.pop();
   }
 
   public void draw_as_doc(ProcessCene p) {
