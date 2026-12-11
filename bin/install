@@ -21,6 +21,8 @@ install_mdb_community() {
   git clone https://github.com/mongodb/mongot.git
   cd mongot
   curl https://atlas-education.s3.amazonaws.com/sampledata.archive -o community-quick-start/sampledata.archive
+  # Also accept unencrypted client connections, so a plain mongodb://localhost:27017 works.
+  sed -i '' 's/mode: requireTLS/mode: preferTLS/' community-quick-start/mongod.conf
   make docker.up MODE=latest
 }
 
