@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Install supporting services for ProcessCene decks.
+#
+#   bin/install mdb-community    MongoDB Community + MongoDB Search, from
+#                                https://github.com/mongodb/mongot/tree/main/community-quick-start
+#
+# Artifacts are kept under .install/<component>/ (git-ignored).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+install_mdb_community() {
+  if [ "$(docker ps -q --filter status=running --filter name='^mongod-community$' --filter name='^mongot-community$' | wc -l)" -eq 2 ]; then
+    echo "mdb-community is already running (mongod-community, mongot-community); skipping install."
+    return
+  fi
+  mkdir -p "$ROOT/.install/mdb-community"
+  cd "$ROOT/.install/mdb-community"
+  git clone https://github.com/mongodb/mongot.git
+  cd mongot
+  curl https://atlas-education.s3.amazonaws.com/sampledata.archive -o community-quick-start/sampledata.archive
+  make docker.up MODE=latest
+}
+
+case "${1:-}" in
+  mdb-community) install_mdb_community ;;
+  *) echo "usage: bin/install mdb-community" >&2; exit 1 ;;
+esac

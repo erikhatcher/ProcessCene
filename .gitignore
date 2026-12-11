@@ -2,3 +2,4 @@
 /.gradle/
 /.idea/
 **/.DS_Store
+/.install/

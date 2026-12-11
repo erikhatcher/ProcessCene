@@ -1,5 +1,7 @@
 package org.processcene.mongodb.search;
 
+import com.mongodb.ConnectionString;
+import com.mongodb.MongoClientSettings;
 import com.mongodb.client.AggregateIterable;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
@@ -17,11 +19,23 @@ import org.processcene.core.SearchEngineAdapter;
 import org.processcene.core.SearchRequest;
 import org.processcene.core.SearchResponse;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManagerFactory;
+import java.io.InputStream;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static com.mongodb.client.model.Aggregates.limit;
 import static com.mongodb.client.model.Aggregates.project;
@@ -51,6 +65,45 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
     return (uri != null && !uri.isBlank()) ? uri : System.getenv("ATLAS_URI");
   }
 
+  private static final Pattern TLS_CA_FILE = Pattern.compile("([?&])tlsCAFile=([^&]*)");
+
+  /**
+   * {@code MongoClients.create(uri)}, plus support for a {@code tlsCAFile=<path>} URI option (which
+   * the Java driver ignores): the PEM CA certificate(s) at that path are trusted for TLS. That's
+   * what a local MongoDB Community + Search install (bin/install mdb-community) needs, e.g.
+   * {@code mongodb://localhost:27017/?tls=true&directConnection=true&tlsCAFile=.../tls/ca.pem}
+   */
+  public static MongoClient createClient(String uri) {
+    Matcher m = TLS_CA_FILE.matcher(uri);
+    if (!m.find()) {
+      return MongoClients.create(uri);
+    }
+    String ca_file = URLDecoder.decode(m.group(2), StandardCharsets.UTF_8);
+    String rest = uri.substring(0, m.start()) + m.group(1) + uri.substring(m.end());
+    rest = rest.replace("?&", "?").replace("&&", "&").replaceAll("[?&]$", "");
+
+    SSLContext ssl_context;
+    try (InputStream in = Files.newInputStream(Path.of(ca_file))) {
+      KeyStore trust_store = KeyStore.getInstance(KeyStore.getDefaultType());
+      trust_store.load(null, null);
+      int i = 0;
+      for (Certificate cert : CertificateFactory.getInstance("X.509").generateCertificates(in)) {
+        trust_store.setCertificateEntry("ca" + i++, cert);
+      }
+      TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+      tmf.init(trust_store);
+      ssl_context = SSLContext.getInstance("TLS");
+      ssl_context.init(null, tmf.getTrustManagers(), null);
+    } catch (Exception e) {
+      throw new IllegalArgumentException("Can't load tlsCAFile " + ca_file + ": " + e, e);
+    }
+
+    return MongoClients.create(MongoClientSettings.builder()
+        .applyConnectionString(new ConnectionString(rest))
+        .applyToSslSettings(b -> b.enabled(true).context(ssl_context))
+        .build());
+  }
+
   public MongoDBSearchAdapter(String database, String collection) {
     this(uriFromEnv(), database, collection, null);
   }
@@ -64,7 +117,7 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
   }
 
   public MongoDBSearchAdapter(String uri, String db, String coll, List<Bson> doc_selector) {
-    this.client = MongoClients.create(uri);
+    this.client = createClient(uri);
     this.database = this.client.getDatabase(db);
     this.collection = this.database.getCollection(coll);
 
