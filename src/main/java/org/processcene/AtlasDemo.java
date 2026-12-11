@@ -15,9 +15,30 @@ import java.util.Map;
  * Every movie in sample_mflix.movies is a star; each step runs a live $search variation.
  *
  * Run: MONGODB_URI=... ./gradlew run -PmainClass=org.processcene.AtlasDemo
+ *   or: ./gradlew run -PmainClass=org.processcene.AtlasDemo --args="[uri] [database] [collection] [index]"
+ * Arguments default to MongoDBSearchAdapter.uriFromEnv(), "sample_mflix", "movies" and the
+ * server's default search index ("default").
+ * The query sets (redmonk.json, relevancy_evolution.json) are written for sample_mflix.movies.
  * Keys: space = next step/slide, ] = previous slide, ' = previous step, click a result for scoreDetails.
  */
 public class AtlasDemo extends ProcessCene {
+  private final String uri;
+  private final String database_name;
+  private final String collection_name;
+  /** null: the server's default search index */
+  private final String index_name;
+
+  public AtlasDemo(String uri, String database_name, String collection_name) {
+    this(uri, database_name, collection_name, null);
+  }
+
+  public AtlasDemo(String uri, String database_name, String collection_name, String index_name) {
+    super();
+    this.uri = uri;
+    this.database_name = database_name;
+    this.collection_name = collection_name;
+    this.index_name = index_name;
+  }
 
   @Override
   public void setup() {
@@ -25,8 +46,9 @@ public class AtlasDemo extends ProcessCene {
     window_title_prefix = "Atlas Search, Visualized";
     show_footer = false; // the Atlas* slides draw their own brand footer
 
-    String collection = "sample_mflix.movies";
-    MongoDBSearchAdapter atlas = new MongoDBSearchAdapter("sample_mflix", "movies");
+    String collection = database_name + "." + collection_name;
+    MongoDBSearchAdapter atlas = new MongoDBSearchAdapter(uri, database_name, collection_name);
+    atlas.index_name = index_name;
     atlas.fetch_explain = false; // these slides use per-doc scoreDetails, not the query explain()
 
     add(new AtlasTitleSlide("Search, Visualized", atlas, collection).setShowOnTOC(false));
@@ -96,6 +118,10 @@ public class AtlasDemo extends ProcessCene {
   }
 
   public static void main(String[] args) {
-    ProcessCene.run(AtlasDemo.class.getName());
+    String uri = (args.length > 0) ? args[0] : MongoDBSearchAdapter.uriFromEnv();
+    String database = (args.length > 1) ? args[1] : "sample_mflix";
+    String collection = (args.length > 2) ? args[2] : "movies";
+    String index = (args.length > 3) ? args[3] : null;
+    ProcessCene.run(new AtlasDemo(uri, database, collection, index));
   }
 }

@@ -33,6 +33,9 @@ decks:
   hackathon <text>...                        analyze each text (HackathonPresentation)
   mdb <uri> <database> <collection> [index]  collection and search index overview (OverviewPresentation);
                                              no index: every search index on the collection
+  search [uri] [database] [collection] [index]
+                                             live $search visualization (AtlasDemo); defaults:
+                                             $MONGODB_URI, sample_mflix, movies, the "default" index
 USAGE
   exit 1
 }
@@ -42,6 +45,7 @@ deck_class() {
   case "$1" in
     hackathon) echo org.processcene.HackathonPresentation ;;
     mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
+    search)    echo org.processcene.AtlasDemo ;;
     *)         return 1 ;;
   esac
 }

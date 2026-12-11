@@ -39,6 +39,8 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
   private List<Document> documents = new ArrayList<>();
   /** Run a second explain() aggregation per search to fill SearchResponse.explain. */
   public boolean fetch_explain = true;
+  /** Search index to query; null uses the server's default ("default"). */
+  public String index_name = null;
 
   /**
    * The connection string from the environment: {@code MONGODB_URI}, falling back to the older
@@ -132,8 +134,10 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
             .append("must", List.of(asr.search_operator)))
         : asr.search_operator;
 
-    Document search_body = new Document(operator)
-        .append("scoreDetails", true);
+    Document search_body = new Document();
+    if (index_name != null) search_body.append("index", index_name);
+    search_body.putAll(operator);
+    search_body.append("scoreDetails", true);
 
     Bson search_stage = new Document("$search", search_body);
 
