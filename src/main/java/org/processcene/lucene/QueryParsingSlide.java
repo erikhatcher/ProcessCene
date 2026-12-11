@@ -60,6 +60,11 @@ public class QueryParsingSlide extends BaseSlide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    if (p.theme.brand_layout) {
+      drawBranded(p, step);
+      super.draw(p, step);
+      return;
+    }
     String description = getDescription(step);
     String output = getOutput(step);
 
@@ -72,6 +77,96 @@ public class QueryParsingSlide extends BaseSlide {
     y += p.textAscent() + p.textDescent();
 
     super.draw(p, step);
+  }
+
+  /**
+   * Branded: parser name in the header; step 0 lists the parser's sample queries, later steps show the query
+   * string, the resulting Lucene Query class, and its toString() in a wrapped code panel (errors in red).
+   */
+  private void drawBranded(ProcessCene p, int step) {
+    String parser_name = parsers.get(getCurrentVariationIndex());
+    float left = p.theme.margin;
+    float right = p.width - left;
+    float y = p.theme.header(p, "Lucene query parser  \u00b7  " + parser_name, title);
+    int muted = p.theme.color_by_name("muted");
+
+    if (step == 0) {
+      p.theme.monoFont(p, 14);
+      p.fill(muted);
+      p.text("SAMPLE QUERIES  \u00b7  PRESS SPACE TO PARSE EACH", left, y);
+      y += 40;
+      List<String> queries = queries_by_parser.get(parser_name);
+      for (int i = 0; i < queries.size(); i++) {
+        p.theme.monoFont(p, 22);
+        p.fill(muted);
+        p.text(String.format("%02d", i + 1), left, y);
+        p.fill(p.theme.foreground);
+        p.text(queries.get(i), left + 50, y);
+        y += 38;
+        if (y > p.height - 90) break;
+      }
+      return;
+    }
+
+    p.theme.monoFont(p, 14);
+    p.fill(muted);
+    p.text("QUERY " + step + " OF " + getNumberOfSteps(), left, y);
+    p.theme.monoFont(p, 40);
+    p.fill(p.theme.foreground);
+    p.text(getQueryString(parser_name, step), left, y + 54);
+
+    String output = getOutput(step);
+    boolean error = output.startsWith("ERROR:");
+    String query_class = "";
+    String parsed = output;
+    if (!error && output.startsWith("Query class: ")) {
+      int split = output.indexOf("\n\n");
+      query_class = output.substring("Query class: ".length(), split);
+      parsed = output.substring(split + 2);
+    }
+    parsed = parsed.replace("\n", "");
+
+    float py = y + 110;
+    p.theme.monoFont(p, 14);
+    p.fill(muted);
+    p.text(error ? "PARSE ERROR" : "PARSED  \u00b7  " + query_class.substring(query_class.lastIndexOf('.') + 1), left, py);
+
+    p.theme.monoFont(p, 22);
+    List<String> lines = wrap(p, error ? parsed.substring("ERROR:".length()).trim() : parsed, right - left - 48);
+    int max_lines = (int) ((p.height - 110 - (py + 20)) / 32);
+    float panel_h = Math.min(lines.size(), max_lines) * 32 + 34;
+    p.stroke(error ? p.theme.color_by_name("red") : p.theme.color_by_name("token_stroke"));
+    p.strokeWeight(1.5f);
+    p.fill(p.theme.color_by_name("token_fill"));
+    p.rect(left, py + 16, right - left, panel_h, 10);
+    p.noStroke();
+    p.fill(error ? p.theme.color_by_name("red") : p.theme.color_by_name("accent"));
+    for (int i = 0; i < lines.size() && i < max_lines; i++) {
+      p.text(lines.get(i), left + 24, py + 56 + i * 32);
+    }
+  }
+
+  /** Greedy wrap for code-like text: break at spaces when possible, otherwise mid-token. */
+  private static List<String> wrap(ProcessCene p, String s, float max_width) {
+    List<String> lines = new ArrayList<>();
+    StringBuilder line = new StringBuilder();
+    for (String word : s.split(" ")) {
+      String candidate = line.length() == 0 ? word : line + " " + word;
+      if (p.textWidth(candidate) <= max_width) {
+        line = new StringBuilder(candidate);
+        continue;
+      }
+      if (line.length() > 0) lines.add(line.toString());
+      line = new StringBuilder(word);
+      while (p.textWidth(line.toString()) > max_width && line.length() > 1) {
+        int cut = line.length() - 1;
+        while (cut > 1 && p.textWidth(line.substring(0, cut)) > max_width) cut--;
+        lines.add(line.substring(0, cut));
+        line = new StringBuilder(line.substring(cut));
+      }
+    }
+    if (line.length() > 0) lines.add(line.toString());
+    return lines;
   }
 
   private String getQueryString(String parser_name, int query_index) {

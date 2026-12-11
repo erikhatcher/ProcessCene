@@ -18,13 +18,13 @@ Done so far:
   `p.theme.brand_layout`, so the light theme renders as before.
 - Restyled: `AllyzersSlide`, `VectorSearchSlide`, `InvertedIndexSlide`, `DocumentsSlide`, `DocumentAvatar`
   (badges), `AboutProcessCene`, `LoveLuceneSlide`, `SplashSlide`, `BulletPointsSlide`, `FacetsSlide`,
-  `QueryRunnerSlide`, `AnalysisSlide`; `TopDocsSlide` delegates to `AtlasTopDocsSlide`; new `GalaxyTitleSlide`.
+  `QueryRunnerSlide`, `AnalysisSlide`, `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`;
+  `TopDocsSlide` delegates to `AtlasTopDocsSlide`; new `GalaxyTitleSlide`.
 - Checked on screen: `FundamentalsCene`, `Demo`, `SearchOffsitePresentation`, `RedMonkPresentation`,
   `ShowAndTellPresentation`.
 - `MongoDBSearchAdapter` startup loads only `title` for the whole collection: 157 s down to 8 s.
 - `PROCESSCENE_TOUR=<dir>` saves a PNG of every slide/variation/step and exits (visual check without a clicker).
-- Not restyled yet: `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`, `SolrTaggerSlide`,
-  `MongoDBSearchOnSolrTagger`, `SearchTeamSolr` (needs Solr).
+- Not restyled yet: `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr` (need a running Solr).
 - Known: `ShowAndTellPresentation` has two Inverted Index slides asking for analyzers `"Standard"` and
   `"English"`, which do not exist (same bug as `Demo`; see `notes/demo-analyzer-bug.md`).
 

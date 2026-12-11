@@ -104,6 +104,11 @@ public class SimilaritySlide extends BaseSlide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    if (p.theme.brand_layout) {
+      drawBranded(p);
+      super.draw(p, step);
+      return;
+    }
     draw_grid(p);
 
     for (float x = START_X; x <= MAX_X; x += interval) {
@@ -154,6 +159,81 @@ public class SimilaritySlide extends BaseSlide {
     }
 
     super.draw(p, step);
+  }
+
+  // ---------- branded layout ----------
+
+  private static final String[] LEGEND = {
+      "classic TF:  \u221a tf",
+      "BM25 TF:  tf / (tf + k1\u00b7(1 \u2212 b + b\u00b7dl/avgdl))   k1=1.2  b=0.75  dl=50  avgdl=75",
+  };
+
+  /**
+   * Branded: the same functions as the classic view (classic sqrt TF vs BM25 TF), drawn as curves in a framed
+   * plot with labeled axes and a legend, so the saturation of BM25 is easy to read.
+   */
+  private void drawBranded(ProcessCene p) {
+    float left = p.theme.margin;
+    float top = p.theme.header(p, "Relevance  \u00b7  how scores grow with term frequency", title);
+
+    int muted = p.theme.color_by_name("muted");
+    int axis = p.theme.color_by_name("axis");
+    int[] colors = {p.theme.color_by_name("accent"), p.theme.color_by_name("lime")};
+
+    // legend
+    for (int i = 0; i < functions.size() && i < LEGEND.length; i++) {
+      float ly = top + i * 30;
+      p.noStroke();
+      p.fill(colors[i % colors.length]);
+      p.rect(left, ly - 12, 28, 5, 2);
+      p.theme.monoFont(p, 17);
+      p.fill(p.theme.foreground);
+      p.text(LEGEND[i], left + 42, ly - 4);
+    }
+
+    // plot frame: x = term frequency 0..MAX_X, y = score contribution 0..Y_MAX
+    final float y_max = 3.5f;
+    float px0 = left + 50, px1 = p.width - left;
+    float py0 = p.height - 110, py1 = top + 70;
+
+    p.theme.monoFont(p, 13);
+    for (int t = 0; t <= (int) MAX_X; t++) {
+      float gx = PApplet.map(t, 0, MAX_X, px0, px1);
+      p.stroke(axis, t == 0 ? 255 : 90);
+      p.strokeWeight(1);
+      p.line(gx, py1, gx, py0);
+      p.noStroke();
+      p.fill(muted);
+      p.textAlign(PApplet.CENTER, PApplet.TOP);
+      p.text("" + t, gx, py0 + 8);
+    }
+    for (float v = 0; v <= y_max + 0.001f; v += 0.5f) {
+      float gy = PApplet.map(v, 0, y_max, py0, py1);
+      p.stroke(axis, v == 0 ? 255 : 90);
+      p.line(px0, gy, px1, gy);
+      p.noStroke();
+      p.fill(muted);
+      p.textAlign(PApplet.RIGHT, PApplet.CENTER);
+      p.text(String.format("%.1f", v), px0 - 10, gy);
+    }
+    p.textAlign(PApplet.RIGHT, PApplet.TOP);
+    p.text("term frequency (tf)", px1, py0 + 30);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+
+    // curves
+    p.noFill();
+    p.strokeWeight(3);
+    for (int i = 0; i < functions.size(); i++) {
+      Function<Float, Float> f = functions.get(i);
+      p.stroke(colors[i % colors.length]);
+      p.beginShape();
+      for (float x = 0; x <= MAX_X + 0.001f; x += 0.05f) {
+        float y = Math.min(f.apply(x), y_max);
+        p.vertex(PApplet.map(x, 0, MAX_X, px0, px1), PApplet.map(y, 0, y_max, py0, py1));
+      }
+      p.endShape();
+    }
+    p.noStroke();
   }
 
   private void draw_grid(ProcessCene p) {
