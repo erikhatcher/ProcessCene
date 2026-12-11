@@ -14,7 +14,7 @@ import java.util.Map;
  * Atlas-only deck in the MongoDB dark brand style: no Solr, no Lucene analyzer slides.
  * Every movie in sample_mflix.movies is a star; each step runs a live $search variation.
  *
- * Run: ATLAS_URI=... ./gradlew run -PmainClass=org.processcene.AtlasDemo
+ * Run: MONGODB_URI=... ./gradlew run -PmainClass=org.processcene.AtlasDemo
  * Keys: space = next step/slide, ] = previous slide, ' = previous step, click a result for scoreDetails.
  */
 public class AtlasDemo extends ProcessCene {

@@ -40,8 +40,17 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
   /** Run a second explain() aggregation per search to fill SearchResponse.explain. */
   public boolean fetch_explain = true;
 
+  /**
+   * The connection string from the environment: {@code MONGODB_URI}, falling back to the older
+   * {@code ATLAS_URI} so existing setups keep working. Null if neither is set.
+   */
+  public static String uriFromEnv() {
+    String uri = System.getenv("MONGODB_URI");
+    return (uri != null && !uri.isBlank()) ? uri : System.getenv("ATLAS_URI");
+  }
+
   public MongoDBSearchAdapter(String database, String collection) {
-    this(System.getenv("ATLAS_URI"), database, collection, null);
+    this(uriFromEnv(), database, collection, null);
   }
 
   public MongoDBSearchAdapter(String uri, String database, String collection) {
@@ -49,7 +58,7 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
   }
 
   public MongoDBSearchAdapter(String database, String collection, List<Bson> doc_selector) {
-    this(System.getenv("ATLAS_URI"), database, collection, doc_selector);
+    this(uriFromEnv(), database, collection, doc_selector);
   }
 
   public MongoDBSearchAdapter(String uri, String db, String coll, List<Bson> doc_selector) {

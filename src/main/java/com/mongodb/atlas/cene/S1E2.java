@@ -7,13 +7,15 @@ import com.mongodb.client.MongoDatabase;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 public class S1E2 {
   public static void main(String[] args) {
-    String uri = System.getenv("ATLAS_URI");
+    String uri = MongoDBSearchAdapter.uriFromEnv();
     MongoClient client = MongoClients.create(uri);
     MongoDatabase database = client.getDatabase("sample_mflix");
     MongoCollection<Document> collection = database.getCollection("movies");

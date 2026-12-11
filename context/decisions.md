@@ -2,6 +2,11 @@
 
 Append-only. Newest first. Format: date, decision, reason.
 
+## 2026-12-11: Connection string env var is `MONGODB_URI`
+Decks read `MONGODB_URI`, falling back to `ATLAS_URI` so existing shells keep working
+(`MongoDBSearchAdapter.uriFromEnv()`). We say "MongoDB" rather than "Atlas" in new code
+and docs. Rename your export to `MONGODB_URI` when convenient.
+
 ## 2026-12-10: Afi Gbadago joins the team
 Added to the team list and the `status.md` table, with her own `people/afi.md`.
 All team members now have write access to the repo.

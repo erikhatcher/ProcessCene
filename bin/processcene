@@ -4,8 +4,8 @@
 #   bin/processcene <deck> [args...]
 #
 #   bin/processcene hackathon "Analyze this string" "... and this string!"
-#   bin/processcene mdb "$ATLAS_URI" sample_mflix movies default
-#   bin/processcene mdb "$ATLAS_URI" sample_mflix movies          # all search indexes
+#   bin/processcene mdb "$MONGODB_URI" sample_mflix movies default
+#   bin/processcene mdb "$MONGODB_URI" sample_mflix movies          # all search indexes
 #
 # Runs the deck straight from the `installDist` build (build/install/ProcessCeneGradle/lib),
 # not through Gradle. Gradle is invoked only when that build is missing or older than the
