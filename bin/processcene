@@ -6,6 +6,11 @@
 #   bin/processcene hackathon "Analyze this string" "... and this string!"
 #   bin/processcene mdb "$MONGODB_URI" sample_mflix movies default
 #   bin/processcene mdb "$MONGODB_URI" sample_mflix movies          # all search indexes
+#   bin/processcene search                                          # $MONGODB_URI, sample_mflix.movies, "default" index
+#   bin/processcene search "$MONGODB_URI" sample_mflix movies fully_dynamic
+#
+# Decks: hackathon (HackathonPresentation), mdb (OverviewPresentation), search (AtlasDemo).
+# Run bin/processcene with no arguments to see each deck's parameters.
 #
 # Runs the deck straight from the `installDist` build (build/install/ProcessCeneGradle/lib),
 # not through Gradle. Gradle is invoked only when that build is missing or older than the
@@ -19,6 +24,7 @@
 # PROCESSCENE_CAPTURE_SECONDS (default 3).
 #
 #   PROCESSCENE_CAPTURE=~/Desktop/ProcessCene bin/processcene hackathon "One"
+#   PROCESSCENE_CAPTURE=~/Desktop/ProcessCene bin/processcene search "$MONGODB_URI" sample_mflix movies fully_dynamic
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
