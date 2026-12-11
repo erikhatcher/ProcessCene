@@ -21,6 +21,7 @@ import org.apache.lucene.store.IOContext;
 import org.apache.lucene.store.IndexInput;
 import org.apache.lucene.util.BytesRef;
 import org.apache.lucene.util.Version;
+import org.processcene.TextAnalyzer;
 import org.processcene.core.BaseSlide;
 import org.processcene.core.ProcessCene;
 import processing.core.PApplet;
@@ -154,7 +155,11 @@ public class FieldStorageSlide extends BaseSlide {
   );
 
   private final String text;
-  private final Analyzer analyzer;
+  private final TextAnalyzer text_analyzer;
+  /** Which of text_analyzer's analyzers to use; also the slide's headline */
+  private final String analyzer_key;
+  /** The Lucene analyzer for analyzer_key, resolved in init */
+  private Analyzer analyzer;
   /** Terms (tokens) the analyzer emits for text, counted in init; -1 if analysis failed */
   private int term_count = -1;
   /** Distinct terms among those */
@@ -170,13 +175,16 @@ public class FieldStorageSlide extends BaseSlide {
   private long max_total = 1;
 
   /**
-   * @param text     the string to index
-   * @param analyzer analyzes the field when indexing
+   * @param text          the string to index
+   * @param text_analyzer where the analyzer comes from; must be a LuceneAnalyzer, since this slide
+   *                      builds a real Lucene index
+   * @param analyzer_key  one of text_analyzer's analyzer names, e.g. "lucene.standard"
    */
-  public FieldStorageSlide(String title, String text, Analyzer analyzer) {
+  public FieldStorageSlide(String title, String text, TextAnalyzer text_analyzer, String analyzer_key) {
     super(title);
     this.text = text;
-    this.analyzer = analyzer;
+    this.text_analyzer = text_analyzer;
+    this.analyzer_key = analyzer_key;
   }
 
   @Override
@@ -187,6 +195,21 @@ public class FieldStorageSlide extends BaseSlide {
   @Override
   public void init(ProcessCene p) {
     super.init(p);
+
+    // Indexing needs a real Lucene Analyzer; only a LuceneAnalyzer can hand one over
+    if (!(text_analyzer instanceof LuceneAnalyzer lucene_analyzers)) {
+      error = "FieldStorageSlide builds a Lucene index, so it needs a LuceneAnalyzer, not a "
+          + text_analyzer.getClass().getSimpleName();
+      System.err.println("FieldStorageSlide: " + error);
+      return;
+    }
+    // LuceneAnalyzer.getAnalyzer throws IndexOutOfBounds for an unknown key; say what's available
+    if (!lucene_analyzers.getAnalyzerNames().contains(analyzer_key)) {
+      error = "No analyzer \"" + analyzer_key + "\"; available: " + lucene_analyzers.getAnalyzerNames();
+      System.err.println("FieldStorageSlide: " + error);
+      return;
+    }
+    analyzer = lucene_analyzers.getAnalyzer(analyzer_key);
 
     countTerms();
 
@@ -208,12 +231,6 @@ public class FieldStorageSlide extends BaseSlide {
       error = e.toString();
       System.err.println("FieldStorageSlide: " + error);
     }
-  }
-
-  /** The analyzer's class name; anonymous analyzers (new Analyzer() { ... }) have none, so say "custom". */
-  private String analyzerName() {
-    String name = analyzer.getClass().getSimpleName();
-    return name.isEmpty() ? "custom " + analyzer.getClass().getSuperclass().getSimpleName() : name;
   }
 
   /** Sets term_count (repeats included) and unique_term_count from the analyzer's terms for text. */
@@ -367,7 +384,7 @@ public class FieldStorageSlide extends BaseSlide {
   @Override
   public void draw(ProcessCene p, int step) {
     // The headline is the analyzer, since that's what differs between slides of this kind
-    String headline = analyzerName();
+    String headline = analyzer_key;
     String kicker = "Lucene " + Version.LATEST + "  ·  1 document  ·  \"" + text + "\""
         + (term_count >= 0
             ? "  ·  " + term_count + (term_count == 1 ? " term" : " terms") + " (" + unique_term_count + " unique)"

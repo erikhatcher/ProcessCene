@@ -16,13 +16,17 @@ public class HackathonPresentation extends ProcessCene {
 
     setTheme(new MongoTheme());
 
-    add(new BulletPointsSlide("Strings to analyze", texts_to_analyze));
-    for (String s : texts_to_analyze) {
-      add(new AllyzersSlide("Analysis: " + s, new LuceneAnalyzer(), s));
+    LuceneAnalyzer lucene_analyzers = new LuceneAnalyzer();
 
-      add(new FieldStorageSlide("Keyword", s, new LuceneAnalyzer().getAnalyzer("lucene.keyword")));
-      add(new FieldStorageSlide("Standard", s, new LuceneAnalyzer().getAnalyzer("lucene.standard")));
-      add(new FieldStorageSlide("StandardNGram", s, new LuceneAnalyzer().getAnalyzer("StandardNGram")));
+    add(new BulletPointsSlide("Strings", texts_to_analyze));
+    for (String s : texts_to_analyze) {
+      if (texts_to_analyze.length > 1) {
+        add(new BulletPointsSlide(s, new String[]{}));
+      }
+      add(new AllyzersSlide("Analysis: " + s, lucene_analyzers, s));
+      add(new FieldStorageSlide("Keyword", s, lucene_analyzers, "lucene.keyword"));
+      add(new FieldStorageSlide("Standard", s, lucene_analyzers, "lucene.standard"));
+      add(new FieldStorageSlide("StandardNGram", s, lucene_analyzers, "StandardNGram"));
     }
 
   }
