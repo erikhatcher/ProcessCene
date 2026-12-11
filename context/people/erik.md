@@ -6,16 +6,21 @@ for each (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
 ### 2026-12-11
+- `FieldStorageSlide` now takes `(title, text, TextAnalyzer, analyzer_key)` and shows the key as
+  its headline (anonymous analyzers like `StandardNGram` used to show "custom Analyzer"). The
+  Lucene analyzer is resolved in `init`; a non-`LuceneAnalyzer` (MongoDB/Solr analyzers only
+  return token lists) or an unknown key shows an error on the slide instead of crashing.
+  `HackathonPresentation` shares one `LuceneAnalyzer`, opens with a "Strings" bullet slide, and
+  adds a title slide per string when given more than one.
 - New `FieldStorageSlide` (`org.processcene.lucene`), pure Lucene, in `HackathonPresentation`
   once per string for each of `lucene.keyword`, `lucene.standard` and `StandardNGram`
-  (`bin/processcene hackathon "<text>"`). Takes `(title, text, Analyzer)`; the deck picks the
-  analyzer from `LuceneAnalyzer`. Each of 8 variations indexes one doc into its own
+  (`bin/processcene hackathon "<text>"`). Each of 8 variations indexes one doc into its own
   `ByteBuffersDirectory` (compound files off) with one more FieldType setting: docs only,
   stored, freqs, positions, offsets, norms, term vectors, term vector positions/offsets. Shows
   the FieldType code (changes highlighted), a grid with one square per byte on disk colored by
   kind of storage (codec headers/footers dimmed), the files that changed, and what the index
-  recorded per term (bytes, docs, then freq/positions/offsets as each is turned on). Headline
-  is the analyzer; the line above it shows the text and term counts (total and unique).
+  recorded per term (bytes, docs, then freq/positions/offsets as each is turned on). The line
+  above the headline shows the text and term counts (total and unique).
   Hovering a square 1.5 s shows file, offset, header/footer field and nearby bytes in hex/text.
 - Learned from it (one doc): codec headers/footers are about half the bytes; stored-field files
   exist even when nothing is stored; a single-doc term is inlined in the term dictionary, so
@@ -128,7 +133,9 @@ for each (`bin/processcene mdb`, `bin/processcene solr`).
   covers every slide/variation/step of any deck. Its hard-coded `shot_plan` slide numbers are
   also off by one when the new missing-index warning slide is shown. See the `TODO(Pavel)`
   in `AtlasDemo.java`.
-- In a new bin/install "solr.tagger", import tagger cities data from http://download.geonames.org/export/dump/cities1000.zip
+- In a new bin/install "solr.tagger" chore, import tagger cities data from http://download.geonames.org/export/dump/cities1000.zip
   and be sure to appropriately "Creative Commons Attribution 4.0 International License (CC BY 4.0)" attribute it, into a .install subdirectory.
   In that same script run the collection create (I suppose using the HTTP API rather than command-line helpers in the install?),
   configure the schema, load the sample data - these are steps detailed in https://solr.apache.org/guide/solr/latest/query-guide/tagger-handler.html#tutorial-with-geonames
+  Ideally, we would also go ahead and make a Solr configset with that specialized schema and end-point too to easily apply
+  the Tagger config to other collections (if that makes sense).
