@@ -13,11 +13,13 @@ command line, so Atlas decks don't depend only on `ATLAS_URI` being exported.
   mongodb/mongot into `.install/mdb-community/` (git-ignored), downloads the sample data and
   runs `make docker.up MODE=latest`. If mongod exits with a featureCompatibilityVersion
   error, old Docker volumes are the cause: `make docker.clear` in the clone, then up again.
-- The local mongod is TLS-only with a self-signed CA. `MongoDBSearchAdapter.createClient`
-  now honors a `tlsCAFile=<path>` URI option (the Java driver ignores it). Local URI:
-  `mongodb://localhost:27017/?tls=true&directConnection=true&tlsCAFile=<clone>/community-quick-start/tls/ca.pem`.
-- Created a dynamic `default` search index on local `sample_mflix.movies`; the `mdb` and
-  `search` decks both run against the local install.
+- `bin/install` switches the quick start's `mongod.conf` from `requireTLS` to `preferTLS`, so
+  the local URI is just `mongodb://localhost:27017` (no TLS options, no `directConnection`).
+  TLS still works; `MongoDBSearchAdapter.createClient` also honors a `tlsCAFile=<path>` URI
+  option (the Java driver ignores it) for TLS-only servers with a self-signed CA.
+- The quick start creates no search indexes. Created a dynamic `default` index on local
+  `sample_mflix.movies` by hand (it's lost with `make docker.clear`); the `mdb` and `search`
+  decks both run against the local install.
 - Merged Pavel's Galaxy theme PR #6 (one conflict: both of us added to `decisions.md`).
   Console slides (`ConsoleOutputSlideBase`) now use the branded layout: theme header, accent
   command line, output shrunk to fit above the footer.
