@@ -31,7 +31,7 @@ Done so far:
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | Command-line launching of decks |
+| Erik | Command-line launching of decks; now passing a MongoDB URI on the command line (instead of only `ATLAS_URI`) |
 | Diego | _tbd_ |
 | Pavel | Galaxy theme rollout: apply the Atlas Galaxy look (`MongoDarkTheme`, fonts, Galaxy backdrop) across all other decks/slides, guided by the MongoDB deck skill |
 | Afi | _tbd_  |
