@@ -1,10 +1,31 @@
 # Erik
 
-**Current focus:** local MongoDB Community + Search and Solr installs (`bin/install`), and
-overview decks for each (`bin/processcene mdb`, `bin/processcene solr`).
+**Current focus:** `FieldStorageSlide` (what indexing a string costs in Lucene, byte by byte);
+before that, local MongoDB Community + Search and Solr installs (`bin/install`) and overview decks
+for each (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
 ### 2026-12-11
+- New `FieldStorageSlide` (`org.processcene.lucene`), pure Lucene, in `HackathonPresentation`
+  once per string for each of `lucene.keyword`, `lucene.standard` and `StandardNGram`
+  (`bin/processcene hackathon "<text>"`). Takes `(title, text, Analyzer)`; the deck picks the
+  analyzer from `LuceneAnalyzer`. Each of 8 variations indexes one doc into its own
+  `ByteBuffersDirectory` (compound files off) with one more FieldType setting: docs only,
+  stored, freqs, positions, offsets, norms, term vectors, term vector positions/offsets. Shows
+  the FieldType code (changes highlighted), a grid with one square per byte on disk colored by
+  kind of storage (codec headers/footers dimmed), the files that changed, and what the index
+  recorded per term (bytes, docs, then freq/positions/offsets as each is turned on). Headline
+  is the analyzer; the line above it shows the text and term counts (total and unique).
+  Hovering a square 1.5 s shows file, offset, header/footer field and nearby bytes in hex/text.
+- Learned from it (one doc): codec headers/footers are about half the bytes; stored-field files
+  exist even when nothing is stored; a single-doc term is inlined in the term dictionary, so
+  `.doc` is empty; freqs cost 1 byte; offsets go to `.pos`, and the new `.pay` file holds only
+  its header/footer; norms store no per-doc data; term vectors are the biggest jump (~350 bytes);
+  stored text is LZ4-compressed (a repeated "to be" is a back-reference).
+- Set `pixelDensity(displayDensity())` in `ProcessCene.settings()`: same rendering, no startup
+  warning. Known: the density is picked at launch, so a window opened on the Retina laptop and
+  dragged to a density-1 display (external monitor, projector) looks grainy. Open it on the
+  display you'll present on, or make that the main display.
 - New `solr` deck: `bin/processcene solr <solr url> <collection> [facet field]`
   (`SolrOverviewPresentation`), the Solr counterpart of the `mdb` overview. Server slide:
   system info, health, collections, CLUSTERSTATUS (shards/replicas) and configsets. Collection
@@ -107,3 +128,7 @@ overview decks for each (`bin/processcene mdb`, `bin/processcene solr`).
   covers every slide/variation/step of any deck. Its hard-coded `shot_plan` slide numbers are
   also off by one when the new missing-index warning slide is shown. See the `TODO(Pavel)`
   in `AtlasDemo.java`.
+- In a new bin/install "solr.tagger", import tagger cities data from http://download.geonames.org/export/dump/cities1000.zip
+  and be sure to appropriately "Creative Commons Attribution 4.0 International License (CC BY 4.0)" attribute it, into a .install subdirectory.
+  In that same script run the collection create (I suppose using the HTTP API rather than command-line helpers in the install?),
+  configure the schema, load the sample data - these are steps detailed in https://solr.apache.org/guide/solr/latest/query-guide/tagger-handler.html#tutorial-with-geonames
