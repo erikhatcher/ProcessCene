@@ -4,6 +4,7 @@
 #   bin/processcene <deck> [args...]
 #
 #   bin/processcene hackathon "Analyze this string" "... and this string!"
+#   bin/processcene lucene "Testing one two" "two words" "word up"
 #   bin/processcene mdb "$MONGODB_URI" sample_mflix movies default
 #   bin/processcene mdb "$MONGODB_URI" sample_mflix movies          # all search indexes
 #   bin/processcene search                                          # $MONGODB_URI, sample_mflix.movies, "default" index
@@ -11,7 +12,7 @@
 #   bin/processcene solr http://localhost:8983/solr movies
 #   bin/processcene solr http://localhost:8983/solr movies genres_ss    # facet on genres_ss
 #
-# Decks: hackathon (HackathonPresentation), mdb (OverviewPresentation), search (AtlasDemo),
+# Decks: hackathon (HackathonPresentation), lucene (LuceneTextPresentation), mdb (OverviewPresentation), search (AtlasDemo),
 # solr (SolrOverviewPresentation). Any other name is taken as a fully qualified class name, so a
 # new deck runs without adding a case here:
 #
@@ -43,6 +44,8 @@ usage: processcene <deck> [args...]
 
 decks:
   hackathon <text>...                        analyze each text (HackathonPresentation)
+  lucene <text>...                           analysis, inverted index and field storage of the texts
+                                             in Lucene (LuceneTextPresentation)
   mdb <uri> <database> <collection> [index]  collection and search index overview (OverviewPresentation);
                                              no index: every search index on the collection
   search [uri] [database] [collection] [index]
@@ -69,6 +72,7 @@ USAGE
 deck_class() {
   case "$1" in
     hackathon) echo org.processcene.HackathonPresentation ;;
+    lucene)    echo org.processcene.lucene.LuceneTextPresentation ;;
     mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
     search)    echo org.processcene.AtlasDemo ;;
     solr)      echo org.processcene.solr.SolrOverviewPresentation ;;
