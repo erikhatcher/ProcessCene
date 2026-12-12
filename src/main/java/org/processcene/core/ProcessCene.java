@@ -386,17 +386,14 @@ public class ProcessCene extends PApplet {
       default:
         // Move to step 0 of Nth slide that isn't hidden
         if (key >= '1' && key <= '9') {
-          int n = key - '1' + 1;
-          if (n < slides.size()) {
-            int main_slides_encountered = 0;
-            for (int i = 0; i < slides.size(); i++) {
-              Slide slide = slides.get(i);
-              if (slide.getShowOnTOC()) {
-                main_slides_encountered++;
-                if (n == main_slides_encountered) {
-                  current_slide_index = i;
-                  current_slide.setStep(0);
-                }
+          int n = key - '0';  // 1-based among slides shown on the TOC; no such slide: stay put
+          int main_slides_encountered = 0;
+          for (int i = 0; i < slides.size(); i++) {
+            if (slides.get(i).getShowOnTOC()) {
+              main_slides_encountered++;
+              if (n == main_slides_encountered) {
+                setSlide(i);  // resets the slide we land on (variation 1, step 0)
+                break;
               }
             }
           }
