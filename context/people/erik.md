@@ -7,6 +7,8 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 
 ## Log
 ### 2026-12-11
+- `bin/processcene lucene <text>...` runs `LuceneTextPresentation`, which now also has a
+  `FieldStorageSlide` for every string with each Lucene analyzer (so 3 strings give 9).
 - Deprecated `AnalysisSlide` (use `AllyzersSlide`) and `ShowAndTellPresentation`, each with a
   TODO to remove it when Hackathon is merged back to main. `ShowAndTellPresentation`'s own
   `AnalysisSlide` was dropped, since an `AllyzersSlide` on the same text follows it.
