@@ -58,6 +58,34 @@ public class QueryParsingSlide extends BaseSlide {
     queries_by_parser.put("Surround", surround_queries);
   }
 
+  /** The same parsers (one variation each), all parsing just this one query string. */
+  public QueryParsingSlide(String title, String query_string) {
+    super(title);
+
+    for (String parser_name : List.of("Classic", "Simple", "ComplexPhrase", "Surround")) {
+      parsers.add(parser_name);
+      queries_by_parser.put(parser_name, List.of(query_string));
+    }
+  }
+
+  /** Print every sample query's parse to the console once at startup (draw() runs at 20fps). */
+  @Override
+  public void init(ProcessCene p) {
+    super.init(p);
+    for (String parser_name : parsers) {
+      for (String query_string : queries_by_parser.get(parser_name)) {
+        String parsed;
+        try {
+          parsed = parse(parser_name, query_string).toString();
+        } catch (Exception e) {
+          parsed = "ERROR: " + e.getLocalizedMessage();
+        }
+        System.out.println("\n\n" + parser_name + "  " + query_string + ":");
+        System.out.println(parsed);
+      }
+    }
+  }
+
   @Override
   public void draw(ProcessCene p, int step) {
     if (p.theme.brand_layout) {
@@ -202,33 +230,7 @@ public class QueryParsingSlide extends BaseSlide {
     StringBuilder parsed_query = new StringBuilder();
     if (!query_string.isEmpty()) {
       try {
-        Query query = null;
-        // TODO: `if` statements here need to go.... abstract this to our own "query parser" abstraction like org.processcene.TextAnalyzer
-        if (parser_name.equals("Classic")) {
-          QueryParser parser = new QueryParser("title", new StandardAnalyzer());
-          query = parser.parse(query_string);
-        }
-
-        if (parser_name.equals("Surround")) {
-          SrndQuery srndQuery = org.apache.lucene.queryparser.surround.parser.QueryParser.parse(query_string);
-          query = srndQuery.makeLuceneQueryField("title", new BasicQueryFactory());
-        }
-        if (parser_name.equals("Simple")) {
-          Map<String, Float> weights = new HashMap<>();
-          weights.put("title", 5.0f);
-          weights.put("category", 2.0f);
-          SimpleQueryParser sqp = new SimpleQueryParser(new StandardAnalyzer(), weights);
-          sqp.setDefaultOperator(BooleanClause.Occur.MUST);
-          query = sqp.parse(query_string);
-
-          System.out.println("\n\n" + query_string + ":");
-          System.out.println(query.toString());
-        }
-        if (parser_name.equals("ComplexPhrase")) {
-          ComplexPhraseQueryParser cpqp = new ComplexPhraseQueryParser("title", new StandardAnalyzer());
-          query = cpqp.parse(query_string);
-        }
-
+        Query query = parse(parser_name, query_string);
         parsed_query.append("Query class: " + query.getClass().getName() + "\n\n");
         parsed_query.append(query.toString());
         if (parsed_query.length() > 200) {
@@ -239,6 +241,33 @@ public class QueryParsingSlide extends BaseSlide {
       }
     }
     return parsed_query.toString();
+  }
+
+  private static Query parse(String parser_name, String query_string) throws Exception {
+    Query query = null;
+    // TODO: `if` statements here need to go.... abstract this to our own "query parser" abstraction like org.processcene.TextAnalyzer
+    if (parser_name.equals("Classic")) {
+      QueryParser parser = new QueryParser("title", new StandardAnalyzer());
+      query = parser.parse(query_string);
+    }
+
+    if (parser_name.equals("Surround")) {
+      SrndQuery srndQuery = org.apache.lucene.queryparser.surround.parser.QueryParser.parse(query_string);
+      query = srndQuery.makeLuceneQueryField("title", new BasicQueryFactory());
+    }
+    if (parser_name.equals("Simple")) {
+      Map<String, Float> weights = new HashMap<>();
+      weights.put("title", 5.0f);
+      weights.put("category", 2.0f);
+      SimpleQueryParser sqp = new SimpleQueryParser(new StandardAnalyzer(), weights);
+      sqp.setDefaultOperator(BooleanClause.Occur.MUST);
+      query = sqp.parse(query_string);
+    }
+    if (parser_name.equals("ComplexPhrase")) {
+      ComplexPhraseQueryParser cpqp = new ComplexPhraseQueryParser("title", new StandardAnalyzer());
+      query = cpqp.parse(query_string);
+    }
+    return query;
   }
 
   @Override
