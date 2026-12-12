@@ -25,9 +25,10 @@ system built on Lucene and MongoDB Search that visualizes how search works
   `brew install openjdk@21`, then
   `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./gradlew run -PmainClass=org.processcene.FundamentalsCene`
 - `FundamentalsCene` is the smoke-test deck: no external services needed.
-- Default deck (`Demo`) currently throws an exception, see `notes/demo-analyzer-bug.md`.
-- Atlas slides need `export ATLAS_URI="mongodb+srv://..."` (sample movies data).
-- Solr slides need a reachable Solr (`src/main/solr/*_setup.sh`).
+- MongoDB slides need `export MONGODB_URI="mongodb+srv://..."` (sample movies data; `ATLAS_URI` still
+  works as a fallback), or a local install via `bin/install mdb-community`.
+- Solr slides need a reachable Solr: `bin/install solr` (and `bin/install solr.tagger` for the
+  GeoNames tagger collection).
 
 ## Navigation keys
 Space = next step/variation/slide. `\` next slide, `]` previous slide, `[` next step,

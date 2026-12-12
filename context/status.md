@@ -4,9 +4,10 @@ _Last updated: 2026-12-11_
 
 ## Current state
 - App builds and runs on JDK 21 with `FundamentalsCene` (clean, no exceptions).
-- Default `Demo` deck throws `IndexOutOfBoundsException` (index -1, length 3) from
-  `LuceneAnalyzer.getAnalyzer` (line 286), called by `InvertedIndexSlide.draw` (line 58).
-  Not caused by the Java version (reproduced on JDK 21 and 25). See `notes/demo-analyzer-bug.md`.
+- The default `Demo` deck runs cleanly again. Its `IndexOutOfBoundsException` (index -1) came from
+  `InvertedIndexSlide` defaulting to analyzer name `"Standard"`, which `LuceneAnalyzer` doesn't have
+  (it has `lucene.keyword`, `lucene.standard`, `StandardNGram`); the default is now
+  `"lucene.standard"` (c59f3f2). Background in `notes/demo-analyzer-bug.md`.
 
 ## Galaxy theme rollout: complete (PR #6 into `Hackathon`, Pavel)
 What changed:
@@ -27,8 +28,8 @@ What changed:
 - `PROCESSCENE_TOUR=<dir>` saves a PNG of every slide/variation/step and exits (visual check without a clicker).
 - Out of scope (need a running Solr): `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr`.
   A local Solr is now one command away: `bin/install solr` (see Erik's log for loading `movies`).
-- Known: `ShowAndTellPresentation` has two Inverted Index slides asking for analyzers `"Standard"` and
-  `"English"`, which do not exist (same bug as `Demo`; see `notes/demo-analyzer-bug.md`).
+- `ShowAndTellPresentation` still asks for analyzers `"Standard"` and `"English"`, which don't exist,
+  but it is now deprecated, to be removed when `Hackathon` is merged to main (as is `AnalysisSlide`).
 
 ## Who is doing what
 | Person | Focus |
@@ -42,7 +43,7 @@ What changed:
 - None. Everyone on the team now has write access to the repo (issue #3 resolved).
 
 ## Next steps
-- [ ] Find the cause of the `Demo` analyzer exception
+- [x] Find the cause of the `Demo` analyzer exception (fixed in c59f3f2)
 - [ ] Agree who owns which ideas from the hackathon notes
 - [x] Get write access for Diego and Pavel
 - [x] Confirm Afi has write access and is set up (JDK 21, runs `FundamentalsCene`)

@@ -173,9 +173,41 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   Desktop stopped responding. Parked in favor of the Atlas cluster.
 - Pulled the `context/` structure (PR #5).
 
-## Open questions
-- For Pavel: can the `PROCESSCENE_SHOTS` screenshot mode in `AtlasDemo` be removed? The
-  global tour mode (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE` via `bin/processcene`)
-  covers every slide/variation/step of any deck. Its hard-coded `shot_plan` slide numbers are
-  also off by one when the new missing-index warning slide is shown. See the `TODO(Pavel)`
-  in `AtlasDemo.java`.
+## Open items (sorted 2026-12-11)
+
+### Lucene slides (current focus)
+- At the merge to main: remove `AnalysisSlide` and `ShowAndTellPresentation` (deprecated, TODOs
+  in the code).
+- `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
+  parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
+  abstraction like `TextAnalyzer` (TODO in the code).
+- An `NGramTokenizer` analyzer next to `StandardNGram`, to contrast per-gram offsets with
+  `NGramTokenFilter`'s whole-word offsets.
+- `AsYouTypeSlide` (local only, untracked): decide whether to keep it, wire it to real
+  suggestions, or drop it.
+
+### Solr Tagger (parked)
+- GeoNames tags very short names ("to" matches Tô, To): population floor or stopwords at load.
+- Fold `bin/install solr.tagger` into `bin/install solr`; more robust error checks and
+  parameters in `bin/install`.
+- `src/main/solr/geonames_setup.sh` is superseded by `bin/install solr.tagger`: delete it or
+  point it there.
+- `SolrTagger` hard-codes `localhost:8983`.
+
+### Tooling
+- Choosing the launch display (`--display=N` / a `PROCESSCENE_DISPLAY`), since pixel density is
+  fixed at launch: offered, undecided.
+- Tours sometimes skip steps when keystrokes reach the window.
+
+### For Diego
+- `notes/demo-analyzer-bug.md` still says "open, cause not yet found". Fixed in c59f3f2:
+  `InvertedIndexSlide` defaulted to analyzer name `"Standard"`; `LuceneAnalyzer` only has
+  `lucene.keyword`, `lucene.standard`, `StandardNGram`. (`status.md` and `project.md` are updated.)
+
+### For Pavel
+- Can the `PROCESSCENE_SHOTS` screenshot mode in `AtlasDemo` be removed? The global tour mode
+  (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE` via `bin/processcene`) covers every
+  slide/variation/step of any deck, and its hard-coded `shot_plan` slide numbers are off by one
+  when the missing-index warning slide is shown. See the `TODO(Pavel)` in `AtlasDemo.java`.
+- His open "Analyzer-name bug" item: fixed for `Demo` (c59f3f2); `ShowAndTellPresentation`,
+  the other deck with bad names, is deprecated.
