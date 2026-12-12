@@ -44,6 +44,11 @@ public class LuceneTextPresentation extends ProcessCene {
       add(new InvertedIndexSlide("Inverted Index", documents, lucene_analyzers, analyzerName)
           .stepPerDocument(false));
     }
+    for (String text : texts) {
+      for (String analyzerName : lucene_analyzers.getAnalyzerNames()) {
+        add(new FieldStorageSlide("Field Storage", text, lucene_analyzers, analyzerName));
+      }
+    }
   }
 
   public static void main(String[] args) {
