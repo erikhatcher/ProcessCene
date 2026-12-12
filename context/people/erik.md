@@ -180,6 +180,9 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 ## Open items (sorted 2026-12-11)
 
 ### Lucene slides (current focus)
+- Deck consolidation: collect every `ProcessCene` subclass (deck), prune redundant ones, gather
+  straggling slides no deck uses, evaluate each one's usefulness going forward, and integrate the
+  keepers into a single `DemoPresentation`.
 - At the merge to main: remove `AnalysisSlide` and `ShowAndTellPresentation` (deprecated, TODOs
   in the code).
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
