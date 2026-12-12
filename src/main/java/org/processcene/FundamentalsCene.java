@@ -28,6 +28,11 @@ import java.io.Reader;
 import java.util.*;
 import java.util.regex.Pattern;
 
+/**
+ * @deprecated Its slides now live in {@link Demo}, which is the no-services smoke-test deck.
+ */
+// TODO: remove FundamentalsCene when Hackathon is merged back to main
+@Deprecated
 public class FundamentalsCene extends ProcessCene {
   private List<DocumentAvatar> documents = new ArrayList<>();
 
@@ -53,16 +58,15 @@ public class FundamentalsCene extends ProcessCene {
         "analyzers  ·  tokens  ·  vector similarity", 1400).setShowOnTOC(false));
 
     List<float[]> vectors = new ArrayList<>();
-    float[] v = new float[2];
-    v[0] = 0.5f;
-    v[1] = 0.5f;
-    vectors.add(v);
-    v = new float[2];
-    v[0] = -0.2f;
-    v[1] = 0.75f;
-    vectors.add(v);
+    vectors.add(new float[]{0.57f, 0.2f});
+    vectors.add(new float[]{0.49f, 0.87f});
+    vectors.add(new float[]{0.23f, 0.17f});
+    vectors.add(new float[]{-0.77f, 0.11f});
+    vectors.add(new float[]{0.24f, 0.66f});
 
-    add(new VectorSearchSlide("Vectors", vectors));
+    // Chosen so the two nearest to the query differ completely by similarity function:
+    // Euclidean (distance) picks d5, d1; cosine (angle) picks d3, d2.
+    add(new VectorSearchSlide("Vectors", vectors, new float[]{0.5f, 0.5f}));
 
 //    add(new SolrTaggerSlide("Tagging Demo", "geonames", List.of("Im on my way to San Jose")));
 

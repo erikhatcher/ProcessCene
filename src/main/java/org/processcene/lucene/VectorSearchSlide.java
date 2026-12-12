@@ -34,15 +34,17 @@ import static org.apache.lucene.search.DocIdSetIterator.NO_MORE_DOCS;
 public class VectorSearchSlide extends BaseSlide {
   private static int MAX_PIXELS = 400;
   private final List<float[]> sample_vectors;
+  private final float[] query_vector;  // 2-d, like the sample vectors
   private final PImage[] doc_images = new PImage[10];  // icons for numbers 0 - 9
   private final PImage[] doc_images_inverted = new PImage[10];  // icons for numbers 0 - 9
   private PImage search_icon;
   private PImage lucene_logo;
 
-  public VectorSearchSlide(String title, List<float[]> vectors) {
+  public VectorSearchSlide(String title, List<float[]> vectors, float[] query_vector) {
     super(title);
 
     sample_vectors = vectors;
+    this.query_vector = query_vector;
   }
 
   @Override
@@ -122,12 +124,12 @@ public class VectorSearchSlide extends BaseSlide {
 
       if (step > 0) {
         IndexSearcher searcher = new IndexSearcher(r);
-        float[] v = new float[]{0.25f, 0.15f};
-        PVector query_vector = vector_for(v[0], v[1]);
+        float[] v = query_vector;
+        PVector query_point = vector_for(v[0], v[1]);
         p.stroke(p.theme.color_by_name("spring_green"));
-        p.line(0, 0, query_vector.x, query_vector.y);
-        p.circle(query_vector.x, query_vector.y, 2);
-        p.image(search_icon, query_vector.x, query_vector.y - p.textAscent() - p.textDescent());
+        p.line(0, 0, query_point.x, query_point.y);
+        p.circle(query_point.x, query_point.y, 2);
+        p.image(search_icon, query_point.x, query_point.y - p.textAscent() - p.textDescent());
 
         if (step > 1) {
           TopDocs nearest_docs = searcher.search(new KnnFloatVectorQuery("vector", v, 2), 10);
@@ -141,10 +143,10 @@ public class VectorSearchSlide extends BaseSlide {
               p.stroke(p.theme.color_by_name("spring_green"));
               if (getCurrentVariation() == 1) {
                 // Euclidean
-                p.line(result_vector.x, result_vector.y, query_vector.x, query_vector.y);
+                p.line(result_vector.x, result_vector.y, query_point.x, query_point.y);
               } else {
                 p.noFill();
-                float h1 = query_vector.heading();
+                float h1 = query_point.heading();
                 float h2 = result_vector.heading();
                 if (h1 < h2) {
                   p.arc(0, 0, 100, 100, h1, h2);
@@ -167,7 +169,6 @@ public class VectorSearchSlide extends BaseSlide {
 
   // ---------- branded layout ----------
 
-  private static final float[] QUERY = new float[]{0.25f, 0.15f};
   private static final int K = 2;
   private static final String[] STEP_TEXT = {
       "Each document is embedded as a vector.",
@@ -175,6 +176,10 @@ public class VectorSearchSlide extends BaseSlide {
       "KNN returns the k = " + K + " nearest documents.",
       null // depends on the similarity function, see similarity_text()
   };
+
+  // Hover (branded layout): coordinates for the query, the indexed document plus its similarity to
+  // the query for a document. Off in tour mode, where the mouse is wherever it happens to be.
+  private static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
 
   private int cached_variation = -1;
   private List<Integer> cached_hits = new ArrayList<>(); // sample indexes, nearest first
@@ -207,7 +212,7 @@ public class VectorSearchSlide extends BaseSlide {
     List<Float> scores = new ArrayList<>();
     try (DirectoryReader r = DirectoryReader.open(index)) {
       IndexSearcher searcher = new IndexSearcher(r);
-      TopDocs top = searcher.search(new KnnFloatVectorQuery("vector", QUERY, K), K);
+      TopDocs top = searcher.search(new KnnFloatVectorQuery("vector", query_vector, K), K);
       StoredFields stored = searcher.storedFields();
       for (ScoreDoc sd : top.scoreDocs) {
         hits.add(Integer.parseInt(stored.document(sd.doc, Set.of("id")).get("id")));
@@ -291,10 +296,23 @@ public class VectorSearchSlide extends BaseSlide {
     p.text("+1", scale + 6, -6);
     p.text("+1", 6, -scale - 6);
 
+    int hovered_doc = -1;
+    boolean hovered_query = false;
+    if (HOVER_ENABLED && step >= 1
+        && PApplet.dist(p.mouseX, p.mouseY, cx + query_vector[0] * scale, cy - query_vector[1] * scale) <= 15) {
+      hovered_query = true;
+    }
+
     // documents
     for (int i = 0; i < sample_vectors.size(); i++) {
       float[] v = sample_vectors.get(i);
       float px = v[0] * scale, py = -v[1] * scale;
+      if (HOVER_ENABLED && !hovered_query && hovered_doc < 0 && PApplet.dist(p.mouseX, p.mouseY, cx + px, cy + py) <= 17) {
+        hovered_doc = i;
+        p.noStroke();
+        p.fill(p.theme.color_by_name("accent"), 70);
+        p.circle(px, py, 48);
+      }
       boolean hit = step >= 2 && cached_hits.contains(i);
       p.stroke(hit ? accent : doc_stroke);
       p.strokeWeight(hit ? 2.5f : 1.5f);
@@ -310,7 +328,7 @@ public class VectorSearchSlide extends BaseSlide {
     }
 
     if (step >= 1) {
-      float qx = QUERY[0] * scale, qy = -QUERY[1] * scale;
+      float qx = query_vector[0] * scale, qy = -query_vector[1] * scale;
 
       if (step >= 3) {
         p.stroke(accent);
@@ -348,6 +366,87 @@ public class VectorSearchSlide extends BaseSlide {
       p.textAlign(PApplet.LEFT, PApplet.BASELINE);
     }
     p.popMatrix();
+
+    if (hovered_query) {
+      List<String[]> rows = new ArrayList<>();
+      rows.add(new String[]{"x", String.format("%.4f", query_vector[0])});
+      rows.add(new String[]{"y", String.format("%.4f", query_vector[1])});
+      drawDetailsBox(p, "q", "QUERY VECTOR", rows);
+    } else if (hovered_doc >= 0) {
+      drawDetailsBox(p, "d" + (hovered_doc + 1), "DOCUMENT", documentRows(hovered_doc, step));
+    }
+  }
+
+  /** The document as indexed, plus how it relates to the query once the query is shown. */
+  private List<String[]> documentRows(int i, int step) {
+    float[] v = sample_vectors.get(i);
+    float[] q = query_vector;
+    boolean euclidean = getCurrentVariation() == 1;
+    List<String[]> rows = new ArrayList<>();
+    rows.add(new String[]{"id", "\"" + i + "\"  (StringField, stored)"});
+    rows.add(new String[]{"vector", String.format("[%.4f, %.4f]  (KnnFloatVectorField, %s)", v[0], v[1],
+        euclidean ? "EUCLIDEAN" : "COSINE")});
+    double magnitude = Math.hypot(v[0], v[1]);
+    rows.add(new String[]{"|v|", String.format("%.4f", magnitude)});
+    rows.add(new String[]{"angle", String.format("%.1f\u00b0", Math.toDegrees(Math.atan2(v[1], v[0])))});
+    if (step >= 1) {
+      double distance = Math.hypot(v[0] - q[0], v[1] - q[1]);
+      double cosine = (v[0] * q[0] + v[1] * q[1]) / (magnitude * Math.hypot(q[0], q[1]));
+      rows.add(new String[]{"distance to q", String.format("%.4f", distance)});
+      rows.add(new String[]{"cosine to q", String.format("%.4f", cosine)});
+      // Lucene's scores for these similarity functions
+      double score = euclidean ? 1 / (1 + distance * distance) : (1 + cosine) / 2;
+      rows.add(new String[]{"Lucene score", String.format("%.4f  %s", score, euclidean ? "1/(1+d\u00b2)" : "(1+cos)/2")});
+    }
+    if (step >= 2) {
+      int rank = cached_hits.indexOf(i);
+      rows.add(new String[]{"KNN rank", rank >= 0 ? "#" + (rank + 1) + " of k = " + K : "not in the top " + K});
+    }
+    return rows;
+  }
+
+  private void drawDetailsBox(ProcessCene p, String heading, String subheading, List<String[]> rows) {
+    float pad = 16, row_h = 26, label_w = 160;
+    p.push();
+    p.theme.monoFont(p, 16);
+    float value_w = 0;
+    for (String[] r : rows) value_w = Math.max(value_w, p.textWidth(r[1]));
+    p.theme.monoFont(p, 26);
+    float w = Math.max(Math.max(label_w + value_w, p.textWidth(heading)) + 2 * pad, 260);
+    float h = pad + 26 + 26 + 4 + rows.size() * row_h + pad;
+
+    // Beside the mouse, flipped to stay on screen
+    float bx = p.mouseX + 18, by = p.mouseY + 18;
+    if (bx + w > p.width - 8) bx = p.mouseX - 18 - w;
+    if (by + h > p.height - 8) by = p.mouseY - 18 - h;
+    bx = Math.max(8, bx);
+    by = Math.max(8, by);
+
+    p.stroke(p.theme.color_by_name("accent"));
+    p.strokeWeight(1.5f);
+    p.fill(p.theme.background, 240);
+    p.rect(bx, by, w, h, 10);
+    p.noStroke();
+
+    float y = by + pad + 26;
+    p.theme.monoFont(p, 26);
+    p.fill(p.theme.color_by_name("accent"));
+    p.text(heading, bx + pad, y);
+    y += 26;
+    p.theme.monoFont(p, 13);
+    p.fill(p.theme.color_by_name("muted"));
+    p.text(subheading, bx + pad, y);
+    y += row_h + 4;
+
+    p.theme.monoFont(p, 16);
+    for (String[] r : rows) {
+      p.fill(p.theme.color_by_name("muted"));
+      p.text(r[0], bx + pad, y);
+      p.fill(p.theme.foreground);
+      p.text(r[1], bx + pad + label_w, y);
+      y += row_h;
+    }
+    p.pop();
   }
 
   private float map(float value) {
