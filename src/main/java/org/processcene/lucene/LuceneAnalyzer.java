@@ -24,6 +24,7 @@ import org.apache.lucene.analysis.ko.KoreanAnalyzer;
 import org.apache.lucene.analysis.miscellaneous.WordDelimiterGraphFilter;
 import org.apache.lucene.analysis.ngram.EdgeNGramTokenFilter;
 import org.apache.lucene.analysis.ngram.NGramTokenFilter;
+import org.apache.lucene.analysis.ngram.NGramTokenizer;
 import org.apache.lucene.analysis.pattern.PatternReplaceFilter;
 import org.apache.lucene.analysis.pattern.PatternTokenizer;
 import org.apache.lucene.analysis.phonetic.DaitchMokotoffSoundexFilter;
@@ -198,6 +199,23 @@ public class LuceneAnalyzer extends TextAnalyzer {
 //      }
 //    });
 //
+    // The tokenizer-based counterpart of StandardNGram below: same 2-15 grams, lowercased, but each gram
+    // gets its own offsets (NGramTokenFilter gives every gram its word's offsets). Grams stay within
+    // runs of letters/digits, so they don't span spaces or punctuation.
+    analyzer_names.add("NGramTokenizer");
+    analyzers.add(new Analyzer() {
+      @Override
+      protected TokenStreamComponents createComponents(String s) {
+        NGramTokenizer tokenizer = new NGramTokenizer(2, 15) {
+          @Override
+          protected boolean isTokenChar(int chr) {
+            return Character.isLetterOrDigit(chr);
+          }
+        };
+        return new Analyzer.TokenStreamComponents(tokenizer, new LowerCaseFilter(tokenizer));
+      }
+    });
+
     analyzer_names.add("StandardNGram");
     analyzers.add(new Analyzer() {
       @Override
