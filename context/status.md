@@ -33,7 +33,7 @@ What changed:
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | Solr Tagger: `bin/install solr.tagger` (GeoNames cities) and decks that use it |
+| Erik | Lucene slides: `LuceneTextPresentation`, hover details on `AllyzersSlide` / `InvertedIndexSlide`, `FieldStorageSlide` |
 | Diego | _tbd_ |
 | Pavel | Galaxy theme rollout: done (PR #6); Solr slides left out (need Solr) |
 | Afi | _tbd_  |

@@ -1,8 +1,9 @@
 # Erik
 
-**Current focus:** the Solr Tagger (`bin/install solr.tagger` with GeoNames cities data, and
-decks that use it). Before that: `FieldStorageSlide`, and local MongoDB Community + Search and
-Solr installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
+**Current focus:** the Lucene slides: `LuceneTextPresentation`, with hover details on
+`AllyzersSlide` and `InvertedIndexSlide`, and `FieldStorageSlide`. Before that: the Solr Tagger
+(`bin/install solr.tagger`, `SolrTaggerSlide`), and local MongoDB Community + Search and Solr
+installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
 ### 2026-12-11
