@@ -182,7 +182,23 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 ### Lucene slides (current focus)
 - Deck consolidation: collect every `ProcessCene` subclass (deck), prune redundant ones, gather
   straggling slides no deck uses, evaluate each one's usefulness going forward, and integrate the
-  keepers into a single `DemoPresentation`.
+  keepers into the `Demo` class. Survey (2026-12-11) and plan:
+  - Tools, keep as is (take arguments, have `bin/processcene` names): `LuceneTextPresentation`,
+    `HackathonPresentation`, `OverviewPresentation` (mdb), `SolrOverviewPresentation` (solr),
+    `AtlasDemo` (search).
+  - Talks to consolidate: `Demo`, `FundamentalsCene` (12 live / 22 commented-out slides),
+    `SearchOffsitePresentation` (9 / 26), `RedMonkPresentation`, `ShowAndTellPresentation`
+    (deprecated), `Season1` + `S1E2` and `Demos` (in the outlier `com.mongodb.atlas` package).
+  - Only `AsYouTypeSlide` is unused, but some slides live only in stale talks: `FacetsSlide`,
+    `QueryRunnerSlide`, `TopDocsSlide`/`AtlasTopDocsSlide` (RedMonk, Season1, SearchOffsite,
+    ShowAndTell), `VectorSearchSlide` (`FundamentalsCene` only), `TableOfContentsSlide`/`SplashSlide`,
+    `MongoDBSearchOnSolrTagger` (ShowAndTell only; needs Solr and MongoDB).
+  - `Demo` stays runnable with no services (default deck; replaces `FundamentalsCene` as the
+    no-setup smoke-test deck, so update `CLAUDE.md`): Lucene keepers first.
+  - MongoDB/Solr sections only when available (`MONGODB_URI` set, Solr answering), not error banners.
+  - Judge old talks from a `PROCESSCENE_CAPTURE` tour against local MongoDB + Solr, not from code;
+    keep their JSON query sets (`redmonk.json`, `atlas_queries.json`, ...) as data.
+  - Delete a talk only after its keepers are in `Demo`; meanwhile `@Deprecated` + removal TODO.
 - At the merge to main: remove `AnalysisSlide` and `ShowAndTellPresentation` (deprecated, TODOs
   in the code).
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
