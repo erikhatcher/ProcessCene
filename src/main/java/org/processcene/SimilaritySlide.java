@@ -26,6 +26,7 @@ public class SimilaritySlide extends BaseSlide {
   private final Point bottom_right = new Point(MAX_X, MIN_Y);
   private final Point top_right = new Point(MAX_X, MAX_Y);
   private List<Function<Float, Float>> functions;
+  private List<String> function_labels;  // one per function, drawn at the right end of its curve
 
   @Override
   public void init(ProcessCene p) {
@@ -53,7 +54,8 @@ public class SimilaritySlide extends BaseSlide {
     Function<Float, Float> bm25_tf_5 = tf -> BM25.factory(0.1f, 0.2f, 50.0f, 75.0f).f(tf);
     Function<Float, Float> bm25_tf_6 = tf -> BM25.factory(0.00001f, 0.00001f, 50.0f, 75.0f).f(tf);
 
-    functions = List.of(classic_tf, bm25_tf_default);
+    functions = List.of(classic_tf, bm25_tf_default, bm25_tf_5);
+    function_labels = List.of("classic \u221atf", "BM25 tf  (k1=1.2, b=0.75)", "BM25 tf (k1=0.1, b=0.2)");
   }
 
   private float function_classic_idf(long doc_freq, long doc_count) {
@@ -138,6 +140,15 @@ public class SimilaritySlide extends BaseSlide {
         Point pt = new Point(x, y);
         p.stroke(f_color);
         pt.draw(p);
+
+        if (x + interval > MAX_X) {  // last point: label the curve
+          p.noStroke();
+          p.fill(f_color);
+          p.textSize(20);
+          p.textAlign(PApplet.RIGHT, PApplet.BOTTOM);
+          p.text(function_labels.get(i), pt.map_x(p) - 10, pt.map_y(p) - 8);
+          p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+        }
       }
 
 
@@ -218,6 +229,14 @@ public class SimilaritySlide extends BaseSlide {
     }
     p.textAlign(PApplet.RIGHT, PApplet.TOP);
     p.text("term frequency (tf)", px1, py0 + 30);
+
+    // y-axis label, rotated to read bottom-to-top, left of the tick labels
+    p.push();
+    p.translate(left + 6, (py0 + py1) / 2);
+    p.rotate(-PApplet.HALF_PI);
+    p.textAlign(PApplet.CENTER, PApplet.CENTER);
+    p.text("score contribution", 0, 0);
+    p.pop();
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
 
     // curves
@@ -234,6 +253,16 @@ public class SimilaritySlide extends BaseSlide {
       p.endShape();
     }
     p.noStroke();
+
+    // label each curve at its right end, just above it
+    p.theme.monoFont(p, 17);
+    p.textAlign(PApplet.RIGHT, PApplet.BOTTOM);
+    for (int i = 0; i < functions.size() && i < function_labels.size(); i++) {
+      float y = Math.min(functions.get(i).apply(MAX_X), y_max);
+      p.fill(colors[i % colors.length]);
+      p.text(function_labels.get(i), px1 - 6, PApplet.map(y, 0, y_max, py0, py1) - 10);
+    }
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
   }
 
   private void draw_grid(ProcessCene p) {
@@ -245,6 +274,13 @@ public class SimilaritySlide extends BaseSlide {
     p.fill(p.theme.background);
     line(p, left_middle, right_middle);  // x-axis
     line(p, bottom_middle, top_middle);  // y-axis
+
+    p.fill(p.theme.foreground);
+    p.textSize(18);
+    p.textAlign(PApplet.RIGHT, PApplet.TOP);
+    p.text("term frequency (tf)", right_middle.map_x(p) - 10, right_middle.map_y(p) + 12);
+    p.textAlign(PApplet.LEFT, PApplet.TOP);
+    p.text("score contribution", top_middle.map_x(p) + 12, top_middle.map_y(p) + 10);
 
     // hash marks
     int num_ticks = 10;

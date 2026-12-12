@@ -35,6 +35,8 @@ public class HackathonPresentation extends ProcessCene {
       add(new FieldStorageSlide("Standard", s, lucene_analyzers, "lucene.standard"));
       add(new FieldStorageSlide("StandardNGram", s, lucene_analyzers, "StandardNGram"));
     }
+
+    add(new SimilaritySlide("Similarity"));
   }
 
   public static void main(String[] args) {
