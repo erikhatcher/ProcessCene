@@ -23,8 +23,9 @@ system built on Lucene and MongoDB Search that visualizes how search works
 ## Run it
 - Requires **JDK 21** (Gradle toolchain in `build.gradle`). On macOS with Homebrew:
   `brew install openjdk@21`, then
-  `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./gradlew run -PmainClass=org.processcene.FundamentalsCene`
-- `FundamentalsCene` is the smoke-test deck: no external services needed.
+  `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./gradlew run`
+- `Demo` (the default deck) is the smoke-test deck: no external services needed. It now holds the
+  `FundamentalsCene` slides; `FundamentalsCene` is deprecated.
 - MongoDB slides need `export MONGODB_URI="mongodb+srv://..."` (sample movies data; `ATLAS_URI` still
   works as a fallback), or a local install via `bin/install mdb-community`.
 - Solr slides need a reachable Solr: `bin/install solr` (and `bin/install solr.tagger` for the

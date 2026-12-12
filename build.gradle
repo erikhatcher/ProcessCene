@@ -43,7 +43,7 @@ test {
 }
 
 application {
-    // Override the deck to run without editing this file:  ./gradlew run -PmainClass=org.processcene.FundamentalsCene
+    // Override the deck to run without editing this file:  ./gradlew run -PmainClass=org.processcene.LuceneTextPresentation
     mainClass = project.findProperty('mainClass') ?: 'org.processcene.Demo'
     // Lucene's SIMD-accelerated vector scoring needs the incubating Vector API; without it
     // Lucene logs a warning at startup and falls back to the scalar path (KNN slides are slower).

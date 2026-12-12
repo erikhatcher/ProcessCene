@@ -16,7 +16,7 @@
 # solr (SolrOverviewPresentation). Any other name is taken as a fully qualified class name, so a
 # new deck runs without adding a case here:
 #
-#   bin/processcene org.processcene.FundamentalsCene
+#   bin/processcene org.processcene.Demo
 # Run bin/processcene with no arguments to see each deck's parameters.
 #
 # Runs the deck straight from the `installDist` build (build/install/ProcessCeneGradle/lib),
@@ -55,7 +55,7 @@ decks:
                                              no facet field: the most common string field
                                              e.g. solr http://localhost:8983/solr movies genres_ss
   <class name> [args...]                     any other deck, by fully qualified class name
-                                             e.g. org.processcene.FundamentalsCene
+                                             e.g. org.processcene.Demo
 
 optional:
   PROCESSCENE_CAPTURE=<dir>                  instead of presenting, screenshot every slide/step into

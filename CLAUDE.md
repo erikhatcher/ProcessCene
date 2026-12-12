@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 ./gradlew run                                            # runs the default deck (org.processcene.Demo)
-./gradlew run -PmainClass=org.processcene.FundamentalsCene   # runs a specific deck
+./gradlew run -PmainClass=org.processcene.LuceneTextPresentation   # runs a specific deck
 ./gradlew build                                          # compile + (currently empty) test task
 bin/processcene <deck> [args...]                         # hackathon <text>... | mdb <uri> <db> <coll> [index] | search [uri] [db] [coll] [index] | solr <url> <collection> [facet field]
 ```
@@ -15,7 +15,7 @@ bin/processcene <deck> [args...]                         # hackathon <text>... |
 - Processing comes from Maven Central (`org.processing:core:4.5.6`), which pulls JOGL/GlueGen 2.6.0 and kotlin-stdlib transitively. The old hand-copied `lib/*.jar` + `fileTree` arrangement is gone — a clean clone now builds with no manual steps. (Processing 4 only started publishing at 4.4.4; anything older must still be copied from an install.)
 - `ProcessCene.settings()` calls `pixelDensity(displayDensity())` (Processing 4.4.8+ otherwise warns at startup). The density is fixed at launch, so a window opened on a Retina screen and dragged to a density-1 display looks grainy; open it on the display you'll present on.
 - `application.mainClass` reads an optional `-PmainClass` property, so switching decks doesn't require editing `build.gradle`. Each presentation class also has a `main` that calls `ProcessCene.run(Class.getName())`.
-- Verifying a change means *launching a deck and looking at it* — compiling proves very little in a rendering tool. `FundamentalsCene` is the canonical smoke-test deck: it needs no external services and covers both the analyzer stack and KNN vector search.
+- Verifying a change means *launching a deck and looking at it* — compiling proves very little in a rendering tool. `Demo` (the default deck) is the canonical smoke-test deck: it needs no external services and covers the inverted index, the analyzer stack and KNN vector search. `FundamentalsCene` is deprecated; its slides moved into `Demo`.
 - `export MONGODB_URI="mongodb+srv://..."` before `run` for MongoDB-backed slides (`ATLAS_URI` still works as a fallback; see `MongoDBSearchAdapter.uriFromEnv()`). `bin/processcene mdb` takes the URI as an argument instead; Solr slides need a reachable Solr (see `src/main/solr/*_setup.sh` and `src/main/atlas/movies-setup.mongodb.js` for data setup). Slides are expected to render an error message rather than crash when a backend is unreachable.
 - No test sources exist yet; JUnit 5 + `useJUnitPlatform()` is wired up, so a new test would run via `./gradlew test --tests 'ClassName.methodName'`.
 

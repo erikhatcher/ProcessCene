@@ -3,7 +3,8 @@
 _Last updated: 2026-12-11_
 
 ## Current state
-- App builds and runs on JDK 21 with `FundamentalsCene` (clean, no exceptions).
+- App builds and runs on JDK 21. `Demo` (the default deck) is the no-services smoke test: clean, no
+  exceptions; it now includes the `FundamentalsCene` slides (title, vectors, analyzer recipes).
 - The default `Demo` deck runs cleanly again. Its `IndexOutOfBoundsException` (index -1) came from
   `InvertedIndexSlide` defaulting to analyzer name `"Standard"`, which `LuceneAnalyzer` doesn't have
   (it has `lucene.keyword`, `lucene.standard`, `StandardNGram`); the default is now
