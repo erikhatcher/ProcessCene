@@ -48,6 +48,7 @@ public class LuceneTextPresentation extends ProcessCene {
       for (String analyzerName : lucene_analyzers.getAnalyzerNames()) {
         add(new FieldStorageSlide("Field Storage", text, lucene_analyzers, analyzerName));
       }
+      add(new QueryParsingSlide("Query Parsing", text));
     }
   }
 
