@@ -7,6 +7,10 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 
 ## Log
 ### 2026-12-11
+- New `NGramTokenizer` analyzer in `LuceneAnalyzer`, listed before `StandardNGram`: the same
+  2-15 lowercased grams, but from `NGramTokenizer` (letters/digits only), so each gram has its own
+  offsets. On "Word up": `wo[0-2] wor[0-3] word[0-4] or[1-3] ...` vs. `StandardNGram`'s
+  `wo[0-4] wor[0-4] ...`. Every deck that loops over the analyzers gets it too.
 - `bin/processcene lucene <text>...` runs `LuceneTextPresentation`, which now also has a
   `FieldStorageSlide` for every string with each Lucene analyzer (so 3 strings give 9).
 - Deprecated `AnalysisSlide` (use `AllyzersSlide`) and `ShowAndTellPresentation`, each with a
@@ -181,8 +185,6 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
   parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
   abstraction like `TextAnalyzer` (TODO in the code).
-- An `NGramTokenizer` analyzer next to `StandardNGram`, to contrast per-gram offsets with
-  `NGramTokenFilter`'s whole-word offsets.
 - `AsYouTypeSlide` (local only, untracked): decide whether to keep it, wire it to real
   suggestions, or drop it.
 
