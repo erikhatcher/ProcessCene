@@ -6,6 +6,10 @@
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
+### 2026-12-12
+- Deleted `AnalysisSlide` (replaced by `AllyzersSlide`) and `SearchTeamSolr`: redundant. The
+  deletions went in with commit 91f548f, whose message only mentions the open-items change.
+
 ### 2026-12-11
 - New `NGramTokenizer` analyzer in `LuceneAnalyzer`, listed before `StandardNGram`: the same
   2-15 lowercased grams, but from `NGramTokenizer` (letters/digits only), so each gram has its own
@@ -199,8 +203,8 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   - Judge old talks from a `PROCESSCENE_CAPTURE` tour against local MongoDB + Solr, not from code;
     keep their JSON query sets (`redmonk.json`, `atlas_queries.json`, ...) as data.
   - Delete a talk only after its keepers are in `Demo`; meanwhile `@Deprecated` + removal TODO.
-- At the merge to main: remove `AnalysisSlide` and `ShowAndTellPresentation` (deprecated, TODOs
-  in the code).
+- At the merge to main: remove `ShowAndTellPresentation` and `FundamentalsCene` (deprecated,
+  TODOs in the code).
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
   parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
   abstraction like `TextAnalyzer` (TODO in the code).

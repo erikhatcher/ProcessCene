@@ -30,7 +30,8 @@ What changed:
 - Out of scope (need a running Solr): `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr`.
   A local Solr is now one command away: `bin/install solr` (see Erik's log for loading `movies`).
 - `ShowAndTellPresentation` still asks for analyzers `"Standard"` and `"English"`, which don't exist,
-  but it is now deprecated, to be removed when `Hackathon` is merged to main (as is `AnalysisSlide`).
+  but it is now deprecated, to be removed when `Hackathon` is merged to main. `AnalysisSlide` and
+  `SearchTeamSolr` are deleted (2026-12-12).
 
 ## Who is doing what
 | Person | Focus |
