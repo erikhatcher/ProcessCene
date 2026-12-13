@@ -301,7 +301,20 @@ public class LuceneAnalyzer extends TextAnalyzer {
 
   public Analyzer getAnalyzer(String name) {
     // TODO: make analyzers a HashMap<name,Analyzer> instead of parallel Lists
-    return analyzers.get(analyzer_names.indexOf(name));
+    int index = analyzer_names.indexOf(name);
+    if (index >= 0) return analyzers.get(index);
+
+    // Available by name, but not listed in getAnalyzerNames() (so AllyzersSlide doesn't grow a row).
+    // "Standard" and "English" are the names older decks still pass.
+    switch (name) {
+      case "Standard":
+        return getAnalyzer("lucene.standard");
+      case "lucene.english":
+      case "English":
+        return new EnglishAnalyzer();
+    }
+
+    throw new IllegalArgumentException("Unknown analyzer: " + name + " (known: " + analyzer_names + ", lucene.english)");
   }
 
   @Override

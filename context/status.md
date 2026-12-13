@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-13_
 
 ## Current state
 - App builds and runs on JDK 21. `Demo` (the default deck) is the no-services smoke test: clean, no
@@ -29,8 +29,9 @@ What changed:
 - `PROCESSCENE_TOUR=<dir>` saves a PNG of every slide/variation/step and exits (visual check without a clicker).
 - Out of scope (need a running Solr): `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr`.
   A local Solr is now one command away: `bin/install solr` (see Erik's log for loading `movies`).
-- `ShowAndTellPresentation` still asks for analyzers `"Standard"` and `"English"`, which don't exist,
-  but it is now deprecated, to be removed when `Hackathon` is merged to main. `AnalysisSlide` and
+- Analyzer-name bug closed (2026-12-13): `LuceneAnalyzer.getAnalyzer()` accepts `"Standard"`, `"English"`
+  and `"lucene.english"` (not listed in `getAnalyzerNames()`, so `AllyzersSlide` is unchanged) and throws
+  "Unknown analyzer: ..." instead of index -1. `ShowAndTellPresentation` (deprecated) and `Season1` updated. `AnalysisSlide` and
   `SearchTeamSolr` are deleted (2026-12-12).
 
 ## Who is doing what

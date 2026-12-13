@@ -1,6 +1,9 @@
 # Demo deck: IndexOutOfBoundsException in analyzer lookup
 
-**Status:** open, cause not yet found
+**Status:** fixed. `Demo`: c59f3f2 (`InvertedIndexSlide` defaulted to `"Standard"`; now `"lucene.standard"`).
+Remaining callers (2026-12-13, Pavel): `LuceneAnalyzer.getAnalyzer()` now also accepts `"Standard"`,
+`"English"` and `"lucene.english"` (an `EnglishAnalyzer`), and throws a readable "Unknown analyzer"
+error instead of index -1. `ShowAndTellPresentation` and `Season1` pass `lucene.*` names.
 
 ## Symptom
 Running the default deck (`./gradlew run`, class `org.processcene.Demo`) throws while

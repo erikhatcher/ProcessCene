@@ -20,11 +20,17 @@ deck set looks consistent and good. Branch: `galaxy-theme-rollout`.
 - [x] `PROCESSCENE_TOUR=<dir>` screenshot tour of every slide/variation/step for visual checks
 - [x] Verified `AtlasDemo` unchanged and `bin/processcene` (`HackathonPresentation`) picks up the dark theme
 - [ ] Solr slides: `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr` (out of scope: need Solr)
-- [ ] Analyzer-name bug: `InvertedIndexSlide` asks for `"Standard"`/`"English"`, which `LuceneAnalyzer`
-      does not register (it has `lucene.keyword`/`lucene.standard`); breaks Inverted Index slides in
-      `Demo` and `ShowAndTellPresentation`. Team item, not fixed on my branch.
+- [x] Analyzer-name bug: `Demo` fixed by Erik (c59f3f2); the rest closed on `fix-analyzer-names`
+      (`getAnalyzer()` accepts `Standard`/`English`/`lucene.english`, readable error otherwise)
 
 ## Log
+### 2026-12-13
+- Pulled `Hackathon` (64 commits). Closed the analyzer-name bug: `LuceneAnalyzer.getAnalyzer()` resolves
+  `"Standard"`, `"English"`, `"lucene.english"` and throws "Unknown analyzer" otherwise; checked all four
+  names on screen with a tour of a throwaway deck.
+- Found: `ShowAndTellPresentation` (and any deck building a `MongoDBSearchAdapter` from env) crashes with an
+  NPE in `createClient` when neither `MONGODB_URI` nor `ATLAS_URI` is set, instead of rendering an error.
+
 ### 2026-12-11
 - Rollout marked complete. Opened PR #6 (`galaxy-theme-rollout` -> `Hackathon`); verified `AtlasDemo` and
   Erik's `bin/processcene` launcher on the branch.
@@ -40,4 +46,4 @@ deck set looks consistent and good. Branch: `galaxy-theme-rollout`.
 - Global theme switch, Atlas deck restyle, Atlas startup fix (157 s -> 8 s).
 
 ## Open questions
-- Who fixes the analyzer-name bug (Diego was reproducing it)?
+- Should `MongoDBSearchAdapter` degrade to an error slide when the URI is missing/unreachable (it rethrows today)?

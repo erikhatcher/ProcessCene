@@ -219,7 +219,7 @@ public class Season1 extends ProcessCene {
           doc.put("type","doc");
           doc.put("title","Atlas Search at Adobe!");
           docs.add(new DocumentAvatar(doc));
-          add(new InvertedIndexSlide("Inverted Index", docs, "Standard"));
+          add(new InvertedIndexSlide("Inverted Index", docs, "lucene.standard"));
 
           add(new AllyzersSlide("Analysis Overview", new LuceneAnalyzer(), "Here's some text"));
 
