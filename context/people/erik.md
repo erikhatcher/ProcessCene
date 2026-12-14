@@ -6,6 +6,19 @@
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
+### 2026-12-14
+- Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
+  a search-deck tour against MongoDB. Tried PR #7 (`LuceneAnalyzer` accepting "Standard"/"English")
+  locally, but its `LuceneAnalyzer` change broke things, so it's backed out; #7 is still open, unmerged.
+- Deck consolidation: deleted `SearchOffsitePresentation`, `RedMonkPresentation` (+ `redmonk_icon.png`),
+  `Season1`, `S1E2`, `config.json` and the workshop `Demos` (7bd37de). Their useful bits moved into
+  `HackathonPresentation`: a `FacetsSlide` (year + genre facets for "keanu reeves", on `movies_index`)
+  and a `QueryRunnerSlide` (dd89a8d).
+- `FacetsSlide` queries once in `init()` and shows the error on the slide instead of re-querying and
+  throwing every frame (it failed when the default index didn't map `genres` as `token`) (9b92ba2).
+- `SolrTaggerSlide` with no strings shows "No text to tag" instead of IndexOutOfBounds (a206eb3).
+- TODO in `MongoDarkTheme`: pull its brand-neutral methods up into `Theme` (343ab85).
+
 ### 2026-12-12
 - Deleted `AnalysisSlide` (replaced by `AllyzersSlide`) and `SearchTeamSolr`: redundant. The
   deletions went in with commit 91f548f, whose message only mentions the open-items change.
@@ -191,8 +204,9 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
     `HackathonPresentation`, `OverviewPresentation` (mdb), `SolrOverviewPresentation` (solr),
     `AtlasDemo` (search).
   - Talks to consolidate: `Demo`, `FundamentalsCene` (12 live / 22 commented-out slides),
-    `SearchOffsitePresentation` (9 / 26), `RedMonkPresentation`, `ShowAndTellPresentation`
-    (deprecated), `Season1` + `S1E2` and `Demos` (in the outlier `com.mongodb.atlas` package).
+    `ShowAndTellPresentation` (deprecated). Done 2026-12-14: `SearchOffsitePresentation`,
+    `RedMonkPresentation`, `Season1` + `S1E2` and `Demos` deleted (7bd37de), keepers into
+    `HackathonPresentation`.
   - Only `AsYouTypeSlide` is unused, but some slides live only in stale talks: `FacetsSlide`,
     `QueryRunnerSlide`, `TopDocsSlide`/`AtlasTopDocsSlide` (RedMonk, Season1, SearchOffsite,
     ShowAndTell), `VectorSearchSlide` (`FundamentalsCene` only), `TableOfContentsSlide`/`SplashSlide`,
@@ -223,6 +237,8 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - Choosing the launch display (`--display=N` / a `PROCESSCENE_DISPLAY`), since pixel density is
   fixed at launch: offered, undecided.
 - Tours sometimes skip steps when keystrokes reach the window.
+- Pull MongoDarkTheme's brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
+  grid) up into `Theme` so other themes render similarly (TODO in MongoDarkTheme.java).
 
 ### For Diego
 - `notes/demo-analyzer-bug.md` still says "open, cause not yet found". Fixed in c59f3f2:
