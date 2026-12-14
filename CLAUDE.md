@@ -21,7 +21,7 @@ bin/processcene <deck> [args...]                         # hackathon <text>... |
 
 ## Architecture
 
-A presentation is a Processing sketch. `ProcessCene extends PApplet` (`core/ProcessCene.java`) owns the window, the slide list, the `Theme`, and all key handling. A concrete presentation subclasses it, and its constructor is the whole "deck": build the data, `setTheme(...)`, then chain `add(new SomeSlide(...))` calls. See `Demo.java` (minimal) and `FundamentalsCene.java` / `SearchOffsitePresentation.java` (real decks).
+A presentation is a Processing sketch. `ProcessCene extends PApplet` (`core/ProcessCene.java`) owns the window, the slide list, the `Theme`, and all key handling. A concrete presentation subclasses it, and its constructor is the whole "deck": build the data, `setTheme(...)`, then chain `add(new SomeSlide(...))` calls. See `Demo.java` (the home deck) and `HackathonPresentation.java` (a real deck mixing MongoDB, Solr and Lucene slides).
 
 **Navigation model — slide → variation → step.** Every `Slide` reports `getNumberOfVariations()` and `getNumberOfSteps()`; `ProcessCene.keyTyped` walks steps, then variations, then slides on spacebar (other bindings in README). Variations are **1-based**, steps **0-based** (step 0 is the intro state) — `BaseSlide.getCurrentVariationIndex()` exists for indexing arrays. `setVariation` resets the step. Subclass `BaseSlide`, override `draw(ProcessCene p, int step)`, and call `super.draw(...)` (it sets the window title). Unhandled keys fall through to the current slide's `keyTyped`.
 
