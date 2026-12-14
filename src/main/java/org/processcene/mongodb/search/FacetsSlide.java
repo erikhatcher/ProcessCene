@@ -11,25 +11,45 @@ import java.util.List;
 
 public class FacetsSlide extends BaseSlide {
   private final List<Bson> facet_aggregation;
-  private final MongoDBSearchAdapter atlas;
+  private final MongoDBSearchAdapter mdb;
   private Document response = null;
   private long query_time = -1;
+  private String error = "no response";
 
-  public FacetsSlide(String title, MongoDBSearchAdapter atlas, List<Bson> facet_aggregation) {
+  public FacetsSlide(String title, MongoDBSearchAdapter mdb, List<Bson> facet_aggregation) {
     super(title);
 
     this.facet_aggregation = facet_aggregation;
-    this.atlas = atlas;
+    this.mdb = mdb;
+  }
+
+  @Override
+  public void init(ProcessCene p) {
+    super.init(p);
+    try {
+      long start = System.currentTimeMillis();
+      AggregateIterable<Document> aggregate = mdb.collection.aggregate(facet_aggregation);
+      response = aggregate.iterator().next();
+      query_time = System.currentTimeMillis() - start;
+    } catch (RuntimeException e) {
+      // e.g. "Cannot facet on field ... not indexed as a token field": show it instead of crashing every frame
+      error = (e instanceof com.mongodb.MongoCommandException)
+          ? ((com.mongodb.MongoCommandException) e).getErrorMessage()
+          : String.valueOf(e.getMessage());
+      System.err.println(title + ": facet query failed: " + error);
+    }
   }
 
   @Override
   public void draw(ProcessCene p, int step) {
     if (response == null) {
-      long start = System.currentTimeMillis();
-      AggregateIterable<Document> aggregate = atlas.collection.aggregate(facet_aggregation);
-      response = aggregate.iterator().next();
-      long end = System.currentTimeMillis();
-      query_time = end - start;
+      float top = p.theme.brand_layout ? p.theme.header(p, "search facets", title) : 60;
+      p.fill(p.theme.error_color);
+      p.theme.monoFont(p, 18);
+      p.text("Facet query failed: " + error, p.theme.margin, top + 20,
+          p.width - 2 * p.theme.margin, p.height - top - 120);
+      super.draw(p, step);
+      return;
     }
 
     Document meta = (Document) response.get("meta");
@@ -105,7 +125,7 @@ public class FacetsSlide extends BaseSlide {
   /** Branded: header with total + query time, then two bar charts (year buckets, genre buckets). */
   private void drawBranded(ProcessCene p, Long count, List<Document> year_facets, List<Document> genre_facets) {
     MongoDarkTheme t = (p.theme instanceof MongoDarkTheme) ? (MongoDarkTheme) p.theme : null;
-    float top = p.theme.header(p, "$searchMeta facets  ·  " + atlas.collection.getNamespace().getFullName(), title);
+    float top = p.theme.header(p, "search facets  ·  " + mdb.collection.getNamespace().getFullName(), title);
     if (t != null) {
       float x = t.chip(p, query_time + " ms", p.width - p.theme.margin, 60, MongoDarkTheme.LIME);
       t.chip(p, String.format("%,d MOVIES", count), x - 10, 60, MongoDarkTheme.GREEN);
