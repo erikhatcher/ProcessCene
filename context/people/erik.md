@@ -18,6 +18,9 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   throwing every frame (it failed when the default index didn't map `genres` as `token`) (9b92ba2).
 - `SolrTaggerSlide` with no strings shows "No text to tag" instead of IndexOutOfBounds (a206eb3).
 - TODO in `MongoDarkTheme`: pull its brand-neutral methods up into `Theme` (343ab85).
+- Slides with no title (e.g. `LoveLuceneSlide`, which doesn't need one) log their class name at
+  init instead of "null" (06fd9da). CLAUDE.md's example decks now point at `Demo` and
+  `HackathonPresentation` (1a3352c).
 
 ### 2026-12-12
 - Deleted `AnalysisSlide` (replaced by `AllyzersSlide`) and `SearchTeamSolr`: redundant. The
