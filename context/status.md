@@ -1,14 +1,24 @@
 # Status
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-14_
 
 ## Current state
 - App builds and runs on JDK 21. `Demo` (the default deck) is the no-services smoke test: clean, no
-  exceptions; it now includes the `FundamentalsCene` slides (title, vectors, analyzer recipes).
+  exceptions. It is now the one home deck for the keeper slides (see Deck consolidation below).
 - The default `Demo` deck runs cleanly again. Its `IndexOutOfBoundsException` (index -1) came from
   `InvertedIndexSlide` defaulting to analyzer name `"Standard"`, which `LuceneAnalyzer` doesn't have
   (it has `lucene.keyword`, `lucene.standard`, `StandardNGram`); the default is now
   `"lucene.standard"` (c59f3f2). Background in `notes/demo-analyzer-bug.md`.
+
+## Deck consolidation (Erik, 2026-12-14)
+- Old talks deleted: `SearchOffsitePresentation`, `RedMonkPresentation`, `Season1`/`S1E2`, the workshop
+  `Demos`, and now `FundamentalsCene` and `ShowAndTellPresentation`. Their slides live in `Demo`
+  (Lucene, ShowAndTell's) and `HackathonPresentation` (MongoDB facets, Query Runner).
+- `Demo` adds its MongoDB slides only when `MONGODB_URI` is set, its Solr slides only when Solr answers
+  on localhost:8983, so it still runs with no services. Near-duplicate slides sit together under
+  `DUP-ISH` comments, for Erik to de-dupe by hand.
+- `InvertedIndexSlide` offers `lucene.english` (stemming) via `LuceneAnalyzer.addAnalyzer`, without
+  adding it to every deck that loops over the shared analyzers.
 
 ## `$search` query panel (AtlasTopDocsSlide, Pavel, 2026-12-14)
 - mongosh-style, colour-coded query; hover to focus (bold, enlarged, glow), click or `q` to pin.
@@ -33,9 +43,8 @@ What changed:
 - `PROCESSCENE_TOUR=<dir>` saves a PNG of every slide/variation/step and exits (visual check without a clicker).
 - Out of scope (need a running Solr): `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr`.
   A local Solr is now one command away: `bin/install solr` (see Erik's log for loading `movies`).
-- `ShowAndTellPresentation` still asks for analyzers `"Standard"` and `"English"`, which don't exist,
-  but it is now deprecated, to be removed when `Hackathon` is merged to main. `AnalysisSlide` and
-  `SearchTeamSolr` are deleted (2026-12-12).
+- `AnalysisSlide` and `SearchTeamSolr` are deleted (2026-12-12); `ShowAndTellPresentation` and
+  `FundamentalsCene` (2026-12-14), after their slides moved into `Demo`.
 
 ## Who is doing what
 | Person | Focus |

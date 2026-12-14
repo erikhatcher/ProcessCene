@@ -21,6 +21,16 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - Slides with no title (e.g. `LoveLuceneSlide`, which doesn't need one) log their class name at
   init instead of "null" (06fd9da). CLAUDE.md's example decks now point at `Demo` and
   `HackathonPresentation` (1a3352c).
+- `ShowAndTellPresentation` crashed on its inverted index slides (analyzers "Standard"/"English"
+  don't exist): `LuceneAnalyzer.addAnalyzer(name, analyzer)` lets `InvertedIndexSlide` carry its own
+  `lucene.english` without adding English to every deck that loops over the analyzers (9305894).
+- Deck consolidation done: `Demo` gathered all of ShowAndTell's slides, grouped with their
+  near-duplicates under `DUP-ISH` comments for de-duping by hand. Its MongoDB slides appear only
+  with `MONGODB_URI` set, its Solr slides only when Solr answers on localhost:8983 (3edfd97). Then
+  deleted `ShowAndTellPresentation` and `FundamentalsCene` (all their slides were in `Demo`).
+- `opensearch.wildcard` chips stacked in one column with tofu boxes: the copied OpenSearch
+  `WildcardFieldTokenizer` lacked `clearAttributes()`, so `end()`'s position increment of 0 leaked
+  into the next analysis (added, with a comment); `AllyzersSlide` draws NUL padding as `\0` (3edfd97).
 
 ### 2026-12-12
 - Deleted `AnalysisSlide` (replaced by `AllyzersSlide`) and `SearchTeamSolr`: redundant. The
@@ -200,28 +210,12 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 ## Open items (sorted 2026-12-11)
 
 ### Lucene slides (current focus)
-- Deck consolidation: collect every `ProcessCene` subclass (deck), prune redundant ones, gather
-  straggling slides no deck uses, evaluate each one's usefulness going forward, and integrate the
-  keepers into the `Demo` class. Survey (2026-12-11) and plan:
-  - Tools, keep as is (take arguments, have `bin/processcene` names): `LuceneTextPresentation`,
-    `HackathonPresentation`, `OverviewPresentation` (mdb), `SolrOverviewPresentation` (solr),
-    `AtlasDemo` (search).
-  - Talks to consolidate: `Demo`, `FundamentalsCene` (12 live / 22 commented-out slides),
-    `ShowAndTellPresentation` (deprecated). Done 2026-12-14: `SearchOffsitePresentation`,
-    `RedMonkPresentation`, `Season1` + `S1E2` and `Demos` deleted (7bd37de), keepers into
-    `HackathonPresentation`.
-  - Only `AsYouTypeSlide` is unused, but some slides live only in stale talks: `FacetsSlide`,
-    `QueryRunnerSlide`, `TopDocsSlide`/`AtlasTopDocsSlide` (RedMonk, Season1, SearchOffsite,
-    ShowAndTell), `VectorSearchSlide` (`FundamentalsCene` only), `TableOfContentsSlide`/`SplashSlide`,
-    `MongoDBSearchOnSolrTagger` (ShowAndTell only; needs Solr and MongoDB).
-  - `Demo` stays runnable with no services (default deck; replaces `FundamentalsCene` as the
-    no-setup smoke-test deck, so update `CLAUDE.md`): Lucene keepers first.
-  - MongoDB/Solr sections only when available (`MONGODB_URI` set, Solr answering), not error banners.
-  - Judge old talks from a `PROCESSCENE_CAPTURE` tour against local MongoDB + Solr, not from code;
-    keep their JSON query sets (`redmonk.json`, `atlas_queries.json`, ...) as data.
-  - Delete a talk only after its keepers are in `Demo`; meanwhile `@Deprecated` + removal TODO.
-- At the merge to main: remove `ShowAndTellPresentation` and `FundamentalsCene` (deprecated,
-  TODOs in the code).
+- `Demo` follow-ups from the consolidation (done 2026-12-14):
+  - De-dupe the `DUP-ISH` groups by hand: title slides (Galaxy title, "Atlas Search" splash,
+    outline), inverted indexes, "Analysis" vs "Analysis Overview".
+  - The splash still says "ATLAS SEARCH"; "Solr Tagger on Movies" needs a `tagger` collection that
+    `bin/install` doesn't create; the Table of Contents lists 18 of 24 sections with no "more" note.
+  - Unused slides still to judge: `AsYouTypeSlide` (below).
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
   parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
   abstraction like `TextAnalyzer` (TODO in the code).
