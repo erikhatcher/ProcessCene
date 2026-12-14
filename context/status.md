@@ -10,6 +10,10 @@ _Last updated: 2026-12-11_
   (it has `lucene.keyword`, `lucene.standard`, `StandardNGram`); the default is now
   `"lucene.standard"` (c59f3f2). Background in `notes/demo-analyzer-bug.md`.
 
+## `$search` query panel (AtlasTopDocsSlide, Pavel, 2026-12-14)
+- mongosh-style, colour-coded query; hover to focus (bold, enlarged, glow), click or `q` to pin.
+  Applies to every deck using `AtlasTopDocsSlide`/`TopDocsSlide` (`AtlasDemo`, `RedMonkPresentation`, ...).
+
 ## Galaxy theme rollout: complete (PR #6 into `Hackathon`, Pavel)
 What changed:
 - Every deck now defaults to the dark Atlas Galaxy theme (`MongoDarkTheme`). Choose with

@@ -7,6 +7,8 @@ import org.processcene.core.SearchEngineAdapter;
 import org.processcene.core.SearchRequest;
 import org.processcene.core.SearchResponse;
 import processing.core.PApplet;
+import processing.core.PFont;
+import processing.event.KeyEvent;
 import processing.event.MouseEvent;
 
 import java.util.ArrayList;
@@ -30,7 +32,7 @@ public class AtlasTopDocsSlide extends BaseSlide {
   // layout (window is 1500x820)
   private static final float X0 = 60, CARD_Y0 = 178, CARD_W = 620, CARD_H = 50, CARD_GAP = 8;
   private static final float GX = 1110, GY = 368, GRX = 330, GRY = 205;
-  private static final float QX = 740, QY = 598, QW = 710, QH = 150;
+  private static final float QX = 708, QY = 598, QW = 742, QH = 150;
   private static final int MAX_CARDS = 10;
 
   // animation timing (ms after results arrive)
@@ -415,101 +417,359 @@ public class AtlasTopDocsSlide extends BaseSlide {
 
   // ---------------------------------------------------------------- $search panel
 
-  private String json_for(SearchRequest r) {
-    if (r instanceof MongoDBSearchRequest) {
-      return ((MongoDBSearchRequest) r).search_operator.toJson();
+  // $search operators (and compound clauses), coloured apart from their options
+  private static final Set<String> OPERATORS = Set.of(
+      "autocomplete", "compound", "embeddedDocument", "equals", "exists", "geoShape", "geoWithin",
+      "hasAncestor", "hasRoot", "in", "knnBeta", "moreLikeThis", "near", "phrase", "queryString",
+      "range", "regex", "span", "text", "vectorSearch", "wildcard",
+      "must", "mustNot", "should", "filter");
+
+  private static final int OP = GREEN, KEY = BLUE, STR = LIME, NUM = AMBER, LIT = PURPLE, PUNCT = MUTED;
+
+  // inside a string: field prefixes (title:), boosts (^3.0) and quoted phrases
+  private static final java.util.regex.Pattern IN_STRING =
+      java.util.regex.Pattern.compile("([A-Za-z_][\\w.]*):|(\\^[\\d.]+)|(\")");
+
+  // the code shrinks (largest size first) until the query fits the panel's max height
+  private static final float CODE_MIN_SIZE = 10, PANEL_HEAD = 46, PANEL_PAD = 14;
+  private static final float PANEL_BOTTOM = QY + QH;
+  // resting panel vs. focused (hovered, clicked or 'q'): bigger, bolder, glowing, slide dimmed behind
+  private static final float REST_MAX_SIZE = 14, REST_MAX_H = 224;
+  private static final float FOCUS_X = 560, FOCUS_W = 890, FOCUS_MAX_SIZE = 20, FOCUS_MAX_H = 540;
+  private static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
+
+  private PFont code_font;          // bold Source Code Pro, used while the panel is focused
+  private float focus = 0;          // 0 = resting, 1 = focused; eased toward the target each frame
+  private boolean focus_pinned = false;
+  private final float[] panel_rect = {QX, QY, QW, QH};
+
+  private PFont codeFont(MongoDarkTheme t) {
+    if (code_font == null) {
+      try {
+        java.awt.Font base = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT,
+            new java.io.File(ProcessCene.getFilePathFromResources("fonts/SourceCodePro.ttf")));
+        code_font = new PFont(base.deriveFont(java.awt.Font.BOLD, 28f), true);
+      } catch (Exception e) {
+        code_font = t.mono;
+      }
     }
-    return r.toString().replaceAll("\\s+", " ");
+    return code_font;
+  }
+
+  private boolean overPanel(float x, float y) {
+    return x >= panel_rect[0] && x <= panel_rect[0] + panel_rect[2]
+        && y >= panel_rect[1] && y <= panel_rect[1] + panel_rect[3];
+  }
+
+  @Override
+  public void keyTyped(KeyEvent event) {
+    if (event.getKey() == 'q') focus_pinned = !focus_pinned;
+  }
+
+  /** One coloured run of code. */
+  private static final class Span {
+    final String text; final int color;
+    Span(String text, int color) { this.text = text; this.color = color; }
+  }
+
+  private static int width(List<Span> spans) {
+    int n = 0;
+    for (Span s : spans) n += s.text.length();
+    return n;
+  }
+
+  /** The request pretty-printed mongosh-style, wrapped to `cols`, cached per step and width. */
+  private final Map<String, List<List<Span>>> code_cache = new ConcurrentHashMap<>();
+
+  private List<List<Span>> code_for(SearchRequest r, int step, int cols) {
+    return code_cache.computeIfAbsent(step + "/" + cols, k -> {
+      List<List<Span>> lines = new ArrayList<>();
+      if (r instanceof MongoDBSearchRequest) {
+        // the operator's own { } are left out: the panel header already reads { $search: … }
+        List<Map.Entry<String, Object>> entries =
+            new ArrayList<>(((MongoDBSearchRequest) r).search_operator.entrySet());
+        for (int i = 0; i < entries.size(); i++) {
+          emit(entries.get(i).getValue(), 0, keySpans(entries.get(i).getKey()),
+              i < entries.size() - 1 ? "," : "", cols, lines);
+        }
+      } else {
+        List<Span> one = new ArrayList<>();
+        one.add(new Span(r.toString().replaceAll("\\s+", " "), WHITE));
+        wrap(one, 0, cols, lines);
+      }
+      return lines;
+    });
+  }
+
+  /** Emit `prefix value suffix` at `indent`: on one line if it fits, else one entry per line. */
+  private void emit(Object value, int indent, List<Span> prefix, String suffix, int cols, List<List<Span>> out) {
+    List<Span> line = new ArrayList<>(prefix);
+    line.addAll(inline(value));
+    if (!suffix.isEmpty()) line.add(new Span(suffix, PUNCT));
+    if (indent * 2 + width(line) <= cols || !(value instanceof Map || value instanceof List)) {
+      wrap(line, indent, cols, out);
+      return;
+    }
+
+    if (value instanceof Map && ((Map<?, ?>) value).size() == 1) {
+      // { phrase: { ... } } -> "{ phrase: {" ... "} }": one level of nesting, not two lines of braces
+      Map.Entry<?, ?> only = ((Map<?, ?>) value).entrySet().iterator().next();
+      if (only.getValue() instanceof Map || only.getValue() instanceof List) {
+        List<Span> p2 = new ArrayList<>(prefix);
+        p2.add(new Span("{ ", PUNCT));
+        p2.addAll(keySpans(String.valueOf(only.getKey())));
+        emit(only.getValue(), indent, p2, " }" + suffix, cols, out);
+        return;
+      }
+    }
+
+    boolean is_map = value instanceof Map;
+    List<Span> open = new ArrayList<>(prefix);
+    open.add(new Span(is_map ? "{" : "[", PUNCT));
+    out.add(indented(indent, open));
+
+    if (is_map) {
+      List<? extends Map.Entry<?, ?>> entries = new ArrayList<>(((Map<?, ?>) value).entrySet());
+      for (int i = 0; i < entries.size(); i++) {
+        List<Span> key = keySpans(String.valueOf(entries.get(i).getKey()));
+        emit(entries.get(i).getValue(), indent + 1, key, i < entries.size() - 1 ? "," : "", cols, out);
+      }
+    } else {
+      List<?> items = (List<?>) value;
+      for (int i = 0; i < items.size(); i++) {
+        emit(items.get(i), indent + 1, new ArrayList<>(), i < items.size() - 1 ? "," : "", cols, out);
+      }
+    }
+
+    List<Span> close = new ArrayList<>();
+    close.add(new Span((is_map ? "}" : "]") + suffix, PUNCT));
+    out.add(indented(indent, close));
+  }
+
+  private List<Span> keySpans(String key) {
+    List<Span> spans = new ArrayList<>();
+    boolean plain = key.matches("[A-Za-z_$][\\w$]*");
+    spans.add(new Span(plain ? key : "'" + key + "'", OPERATORS.contains(key) ? OP : KEY));
+    spans.add(new Span(": ", PUNCT));
+    return spans;
+  }
+
+  /** A value on one line, mongosh-style: unquoted keys, single-quoted strings. */
+  private List<Span> inline(Object v) {
+    List<Span> spans = new ArrayList<>();
+    if (v instanceof Map) {
+      Map<?, ?> m = (Map<?, ?>) v;
+      if (m.isEmpty()) { spans.add(new Span("{}", PUNCT)); return spans; }
+      spans.add(new Span("{ ", PUNCT));
+      int i = 0;
+      for (Map.Entry<?, ?> e : m.entrySet()) {
+        if (i++ > 0) spans.add(new Span(", ", PUNCT));
+        spans.addAll(keySpans(String.valueOf(e.getKey())));
+        spans.addAll(inline(e.getValue()));
+      }
+      spans.add(new Span(" }", PUNCT));
+    } else if (v instanceof List) {
+      spans.add(new Span("[", PUNCT));
+      int i = 0;
+      for (Object o : (List<?>) v) {
+        if (i++ > 0) spans.add(new Span(", ", PUNCT));
+        spans.addAll(inline(o));
+      }
+      spans.add(new Span("]", PUNCT));
+    } else if (v instanceof String) {
+      spans.addAll(stringSpans((String) v));
+    } else if (v instanceof Number) {
+      String n = v.toString();
+      if (n.endsWith(".0")) n = n.substring(0, n.length() - 2);  // 3.0 -> 3, as mongosh shows it
+      spans.add(new Span(n, NUM));
+    } else if (v instanceof Boolean || v == null) {
+      spans.add(new Span(String.valueOf(v), LIT));
+    } else if (v instanceof org.bson.types.ObjectId) {
+      spans.add(new Span("ObjectId(", LIT));
+      spans.add(new Span("'" + v + "'", STR));
+      spans.add(new Span(")", LIT));
+    } else {
+      spans.add(new Span(String.valueOf(v), WHITE));
+    }
+    return spans;
+  }
+
+  /** 'string', with query syntax inside it (field:, ^boost, "phrase" quotes) picked out. */
+  private List<Span> stringSpans(String s) {
+    List<Span> spans = new ArrayList<>();
+    spans.add(new Span("'", STR));
+    s = s.replace("\\", "\\\\").replace("'", "\\'");
+    java.util.regex.Matcher m = IN_STRING.matcher(s);
+    int at = 0;
+    while (m.find()) {
+      if (m.start() > at) spans.add(new Span(s.substring(at, m.start()), STR));
+      if (m.group(1) != null) {
+        spans.add(new Span(m.group(1), KEY));
+        spans.add(new Span(":", PUNCT));
+      } else if (m.group(2) != null) {
+        spans.add(new Span(m.group(2), NUM));
+      } else {
+        spans.add(new Span("\"", PUNCT));
+      }
+      at = m.end();
+    }
+    if (at < s.length()) spans.add(new Span(s.substring(at), STR));
+    spans.add(new Span("'", STR));
+    return spans;
+  }
+
+  private List<Span> indented(int indent, List<Span> spans) {
+    List<Span> line = new ArrayList<>();
+    if (indent > 0) line.add(new Span("  ".repeat(indent), PUNCT));
+    line.addAll(spans);
+    return line;
+  }
+
+  /** Word-wrap one logical line; continuation lines get one extra level of indent. */
+  private void wrap(List<Span> spans, int indent, int cols, List<List<Span>> out) {
+    List<Span> line = new ArrayList<>();
+    int used = indent * 2;
+    int cont_indent = indent + 1;
+    for (Span s : spans) {
+      String rest = s.text;
+      while (!rest.isEmpty()) {
+        int room = cols - used;
+        if (rest.length() <= room) {
+          line.add(new Span(rest, s.color));
+          used += rest.length();
+          break;
+        }
+        // break at the last space that fits; mid-word only if a word is longer than a whole line
+        int cut = rest.lastIndexOf(' ', room);
+        if (cut <= 0) {
+          if (used > cont_indent * 2) cut = 0; else cut = Math.max(1, room);
+        } else {
+          cut++;  // keep the space at the end of this line
+        }
+        if (cut > 0) line.add(new Span(rest.substring(0, cut), s.color));
+        rest = rest.substring(cut);
+        out.add(indented(indent, line));
+        indent = cont_indent;
+        line = new ArrayList<>();
+        used = indent * 2;
+      }
+    }
+    if (!line.isEmpty()) out.add(indented(indent, line));
   }
 
   private void drawQueryPanel(ProcessCene p, MongoDarkTheme t, int step, float t_ms) {
-    p.fill(PANEL, 235);
-    p.stroke(LINE);
-    p.strokeWeight(1.5f);
-    p.rect(QX, QY, QW, QH, 10);
+    boolean hover = HOVER_ENABLED && step > 0 && overPanel(p.mouseX, p.mouseY);
+    float target = (focus_pinned || hover) ? 1 : 0;
+    focus += (target - focus) * 0.28f;
+    if (Math.abs(target - focus) < 0.01f) focus = target;
+    float e = easeOutCubic(focus);
+
+    float px = PApplet.lerp(QX, FOCUS_X, e), pw = PApplet.lerp(QW, FOCUS_W, e);
+    float max_size = PApplet.lerp(REST_MAX_SIZE, FOCUS_MAX_SIZE, e);
+    float max_h = PApplet.lerp(REST_MAX_H, FOCUS_MAX_H, e);
+    PFont font = e > 0.5f ? codeFont(t) : t.mono;   // bold only while focused
+
+    // the largest code size (in half points) at which the whole query fits
+    float size = max_size, lh = 0, cw = 0;
+    int max_lines = 0;
+    List<List<Span>> lines = null;
+    for (float sz = Math.round(max_size * 2) / 2f; sz >= CODE_MIN_SIZE; sz -= 0.5f) {
+      size = sz;
+      lh = Math.round(sz * 1.36f);
+      p.textFont(font, sz);
+      cw = p.textWidth("M");
+      max_lines = (int) ((max_h - PANEL_HEAD - PANEL_PAD) / lh);
+      if (step == 0) break;
+      int cols = Math.max(20, (int) ((pw - 36) / cw));
+      lines = code_for(requests.get(step - 1), step, cols);
+      if (lines.size() <= max_lines) break;
+    }
+
+    int n_lines = lines == null ? 2 : Math.max(2, Math.min(max_lines, lines.size()));
+    float h = Math.max(QH, PANEL_HEAD + n_lines * lh + PANEL_PAD);
+    float top = PANEL_BOTTOM - h;
+    panel_rect[0] = px; panel_rect[1] = top; panel_rect[2] = pw; panel_rect[3] = h;
+
+    // focused: dim everything behind the panel, then a Spring Green glow around it
+    if (e > 0) {
+      p.noStroke();
+      p.fill(BG, 175 * e);
+      p.rect(0, 0, p.width, p.height);
+      p.noFill();
+      for (int k = 4; k >= 1; k--) {
+        p.stroke(GREEN, 22 * e);
+        p.strokeWeight(k * 5);
+        p.rect(px, top, pw, h, 12);
+      }
+    }
+    p.fill(PANEL, 245);
+    p.stroke(p.lerpColor(LINE2, GREEN, 0.35f + 0.65f * e));
+    p.strokeWeight(1.5f + e);
+    p.rect(px, top, pw, h, 10);
     p.noStroke();
 
+    // header: { $search: …, scoreDetails: true }            then $limit: 10
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
-    p.textFont(t.mono, 13);
-    p.fill(GREEN);
-    p.text("{ $search: … }", QX + 18, QY + 24);
-    p.fill(MUTED);
+    p.textFont(font, 13 + 2 * e);
+    float hx = px + 18;
+    for (Span sp : new Span[]{new Span("{ ", PUNCT), new Span("$search", OP), new Span(": …, ", PUNCT),
+        new Span("scoreDetails", KEY), new Span(": ", PUNCT), new Span("true", LIT), new Span(" }", PUNCT)}) {
+      p.fill(sp.color);
+      p.text(sp.text, hx, top + 24);
+      hx += p.textWidth(sp.text);
+    }
     p.textAlign(PApplet.RIGHT, PApplet.BASELINE);
-    p.text("scoreDetails: true  ·  $limit: 10", QX + QW - 18, QY + 24);
+    p.fill(MUTED);
+    p.text(e > 0.5f ? "q / click to unpin" : "then $limit: 10", px + pw - 18, top + 24);
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.fill(LINE2);
+    p.rect(px + 18, top + 34, pw - 36, 1);
 
     if (step == 0) {
       p.textFont(t.mono, 15);
       p.fill(MUTED);
-      p.text("press space to run variation 1  →", QX + 18, QY + 80);
+      p.text("press space to run variation 1  →", px + 18, top + PANEL_HEAD + 30);
       return;
     }
 
-    String json = json_for(requests.get(step - 1));
-    int reveal = (int) Math.min(json.length(), t_ms * 0.45f);
+    int total = 0;
+    for (List<Span> l : lines) total += width(l);
+    int reveal = (int) Math.min(total, t_ms * 0.45f);
     if (results.get(step - 1) == null) reveal = 0;
-    drawJson(p, t, json, reveal, QX + 18, QY + 50, QW - 36, 5);
+    drawCode(p, font, lines, reveal, px + 18, top + PANEL_HEAD + 10, size, cw, lh, max_lines);
   }
 
-  /** Syntax-coloured, char-wrapped JSON, typed out up to `reveal` chars. */
-  private void drawJson(PApplet p, MongoDarkTheme t, String json, int reveal, float x, float y, float w, int max_lines) {
-    p.textFont(t.mono, 14);
-    float cw = p.textWidth("M");
-    float lh = 19;
-    int cols = Math.max(10, (int) (w / cw));
-    int[] colors = colorize(json);
-    int limit = Math.min(reveal, cols * max_lines);
-    boolean truncated = json.length() > cols * max_lines;
-
-    int i = 0;
-    while (i < limit) {
-      int line = i / cols;
-      int line_end = Math.min(limit, (line + 1) * cols);
-      int run_end = i + 1;
-      while (run_end < line_end && colors[run_end] == colors[i]) run_end++;
-      p.fill(colors[i]);
-      p.text(json.substring(i, run_end), x + (i % cols) * cw, y + line * lh);
-      i = run_end;
-    }
-
-    if (reveal < json.length() && reveal < cols * max_lines) {
-      // caret
-      if ((p.millis() / 300) % 2 == 0) {
-        p.fill(GREEN);
-        p.rect(x + (reveal % cols) * cw, y + (reveal / cols) * lh - 13, cw, 16);
+  /** Coloured code lines, typed out up to `reveal` chars, with a caret while typing. */
+  private void drawCode(PApplet p, PFont font, List<List<Span>> lines, int reveal,
+                        float x, float y, float size, float cw, float lh, int max_lines) {
+    p.textFont(font, size);
+    int shown = Math.min(lines.size(), max_lines);
+    int left = reveal;
+    for (int li = 0; li < shown; li++) {
+      float ly = y + li * lh;
+      int col = 0;
+      for (Span s : lines.get(li)) {
+        if (left <= 0) break;
+        String txt = s.text.length() > left ? s.text.substring(0, left) : s.text;
+        left -= txt.length();
+        p.fill(s.color);
+        p.text(txt, x + col * cw, ly);
+        col += txt.length();
       }
-    } else if (truncated) {
+      if (left <= 0) {
+        // still typing: caret where the text stops (unless everything is out)
+        boolean done = li == lines.size() - 1 && col == width(lines.get(li));
+        if (!done && (p.millis() / 300) % 2 == 0) {
+          p.fill(GREEN);
+          p.rect(x + col * cw, ly - size + 1, cw, size + 2);
+        }
+        return;
+      }
+    }
+    if (lines.size() > shown) {
       p.fill(MUTED);
-      p.text("…", x + (cols - 1) * cw, y + (max_lines - 1) * lh);
+      p.text("  …", x + width(lines.get(shown - 1)) * cw, y + (shown - 1) * lh);
     }
-  }
-
-  private int[] colorize(String s) {
-    int[] c = new int[s.length()];
-    int i = 0;
-    while (i < s.length()) {
-      char ch = s.charAt(i);
-      if (ch == '"') {
-        int j = i + 1;
-        while (j < s.length() && !(s.charAt(j) == '"' && s.charAt(j - 1) != '\\')) j++;
-        int end = Math.min(j, s.length() - 1);
-        int k = end + 1;
-        while (k < s.length() && s.charAt(k) == ' ') k++;
-        boolean key = k < s.length() && s.charAt(k) == ':';
-        for (int m = i; m <= end; m++) c[m] = key ? BLUE : WHITE;
-        i = end + 1;
-      } else if (Character.isDigit(ch) || ch == '-' || ch == '.') {
-        c[i++] = AMBER;
-      } else if (Character.isLetter(ch)) {
-        int j = i;
-        while (j < s.length() && Character.isLetter(s.charAt(j))) j++;
-        for (int m = i; m < j; m++) c[m] = PURPLE;
-        i = j;
-      } else {
-        c[i++] = MUTED;
-      }
-    }
-    return c;
   }
 
   // ---------------------------------------------------------------- progress + explain
@@ -604,6 +864,10 @@ public class AtlasTopDocsSlide extends BaseSlide {
 
   @Override
   public void mouseClicked(MouseEvent event) {
+    if (shown_step > 0 && overPanel(event.getX(), event.getY())) {
+      focus_pinned = !focus_pinned;   // click the query to keep it big; click again (or q) to let go
+      return;
+    }
     SearchResponse resp = (shown_step > 0) ? results.get(shown_step - 1) : null;
     if (resp == null) {
       explain_rank = -1;
