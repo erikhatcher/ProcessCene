@@ -299,6 +299,13 @@ public class LuceneAnalyzer extends TextAnalyzer {
     return token_list;
   }
 
+  /** Register another named analyzer on this instance only (e.g. a slide's extra "lucene.english"). */
+  public LuceneAnalyzer addAnalyzer(String name, Analyzer analyzer) {
+    analyzer_names.add(name);
+    analyzers.add(analyzer);
+    return this;
+  }
+
   public Analyzer getAnalyzer(String name) {
     // TODO: make analyzers a HashMap<name,Analyzer> instead of parallel Lists
     return analyzers.get(analyzer_names.indexOf(name));

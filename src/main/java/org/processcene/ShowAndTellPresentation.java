@@ -43,8 +43,8 @@ public class ShowAndTellPresentation extends ProcessCene {
     add(new BulletPointsSlide("Show and Tell Outline",
         new String[]{"Show", "Tell"}).setShowOnTOC(false));
 
-    add(new InvertedIndexSlide("Inverted Index: Standard analyzer", demo_docs(), "Standard"));
-    add(new InvertedIndexSlide("Inverted Index: English analyzer", demo_docs(), "English"));
+    add(new InvertedIndexSlide("Inverted Index: Standard analyzer", demo_docs(), "lucene.standard"));
+    add(new InvertedIndexSlide("Inverted Index: English analyzer", demo_docs(), "lucene.english"));
 
     String sample_text = "Let's Analyze: AtlasSearch";
     TextAnalyzer text_analyzer = new LuceneAnalyzer();

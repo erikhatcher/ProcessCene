@@ -1,6 +1,7 @@
 package org.processcene.lucene;
 
 import org.apache.lucene.analysis.Analyzer;
+import org.apache.lucene.analysis.en.EnglishAnalyzer;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
 import org.apache.lucene.document.FieldType;
@@ -33,7 +34,10 @@ import java.util.List;
 
 public class InvertedIndexSlide extends BaseSlide {
 
-  private LuceneAnalyzer text_analyzer = new LuceneAnalyzer();
+  // Its own LuceneAnalyzer plus "lucene.english" (stemming), so inverted index slides can show it
+  // without adding English to every deck that loops over the shared analyzers
+  private LuceneAnalyzer text_analyzer = new LuceneAnalyzer()
+      .addAnalyzer("lucene.english", new EnglishAnalyzer());
   private List<DocumentAvatar> documents;
   private String analyzer_name = "lucene.standard";  // must be one of LuceneAnalyzer's names
   // Hover (branded layout): a term row or a postings badge shows details and highlights the
