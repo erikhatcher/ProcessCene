@@ -60,6 +60,7 @@ public class SolrTaggerSlide extends BaseSlide {
   // ---------- response helpers ----------
 
   private JSONObject response() {
+    if (tagger_responses.isEmpty()) return new JSONObject();  // no texts
     return tagger_responses.get(getCurrentVariationIndex());
   }
 
@@ -159,6 +160,14 @@ public class SolrTaggerSlide extends BaseSlide {
       p.textSize(16);
       p.text(kicker, margin + solr_logo.width + 30, 85);
       top = 130;
+    }
+
+    if (texts.isEmpty()) {
+      p.fill(p.theme.color_by_name("muted"));
+      p.theme.bodyFont(p, 22);
+      p.text("No text to tag: pass strings on the command line.", margin, top + 50);
+      super.draw(p, step);
+      return;
     }
 
     String text = texts.get(getCurrentVariationIndex());
