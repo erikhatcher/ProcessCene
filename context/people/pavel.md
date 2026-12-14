@@ -2,6 +2,13 @@
 
 **Status:** Galaxy theme rollout complete, PR #6 into `Hackathon` (Solr slides excluded).
 
+**2026-12-14: `$search` query panel on `AtlasTopDocsSlide`** (branch `query-panel-highlighting`). The query
+at the bottom right is now pretty-printed mongosh-style (unquoted keys, 'strings', one `should` clause per
+line) and colour-coded: operators green, options blue, strings lime, numbers amber; inside `queryString`
+strings the `field:` prefixes and `^boosts` are highlighted. The code shrinks 14 -> 10 px to fit. Hover the
+panel to focus it (bigger, bold, green glow, slide dimmed); click it or press `q` to pin it (clicker-friendly).
+Checked in `AtlasDemo` against Atlas.
+
 **Focus was:** Galaxy theme rollout. Use the Atlas Galaxy theme (`MongoDarkTheme`, brand fonts,
 `Galaxy` backdrop) and the MongoDB deck skill to restyle all the other slides so the whole
 deck set looks consistent and good. Branch: `galaxy-theme-rollout`.
