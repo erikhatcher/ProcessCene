@@ -11,6 +11,10 @@ import processing.core.PFont;
  *
  * Fonts are TTFs under src/main/resources/fonts (SIL Open Font License, from Google Fonts).
  * Also holds small drawing helpers shared by the Atlas* slides (chips, footer, easing, text fitting).
+ *
+ * TODO: pull the brand-neutral methods here (header, bodyFont/monoFont, drawBackdrop, drawFooter,
+ *  clamp/easing, fit, chip, footer, grid) up into the Theme base class, so other themes render
+ *  the same way and slides don't need MongoDarkTheme-specific code paths.
  */
 public class MongoDarkTheme extends MongoTheme {
   // Brand tokens (ARGB)
