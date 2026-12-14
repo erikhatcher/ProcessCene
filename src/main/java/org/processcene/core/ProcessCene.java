@@ -189,11 +189,13 @@ public class ProcessCene extends PApplet {
 
     theme.init(this);
     slides.forEach(s -> {
-      System.out.println(" ===> " + s.getTitle() + " initializing...  ");
+      // Untitled slides (e.g. LoveLuceneSlide) log their class name instead of "null"
+      String name = (s.getTitle() != null) ? s.getTitle() : s.getClass().getSimpleName();
+      System.out.println(" ===> " + name + " initializing...  ");
       long start = System.currentTimeMillis();
       s.init(this);
       long end = System.currentTimeMillis();
-      System.out.println(" ===> " + s.getTitle() + " initialized: " + (end - start) + "ms");
+      System.out.println(" ===> " + name + " initialized: " + (end - start) + "ms");
     });
 
     fill(theme.foreground);
