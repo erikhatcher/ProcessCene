@@ -17,36 +17,61 @@ import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.analysis.standard.StandardTokenizer;
 import org.apache.lucene.analysis.tokenattributes.*;
 import org.processcene.core.AboutProcessCene;
+import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.DocumentsSlide;
 import org.processcene.core.LoveLuceneSlide;
 import org.processcene.core.LuceneAdapter;
 import org.processcene.core.ProcessCene;
+import org.processcene.core.Slide;
+import org.processcene.core.SplashSlide;
+import org.processcene.core.TableOfContentsSlide;
 import org.processcene.lucene.InvertedIndexSlide;
 import org.processcene.lucene.LuceneAnalyzer;
+import org.processcene.lucene.QueryParsingSlide;
 import org.processcene.lucene.VectorSearchSlide;
 import org.processcene.mongodb.search.GalaxyTitleSlide;
+import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.MongoDBSearchOnSolrTagger;
 import org.processcene.mongodb.search.MongoDarkTheme;
+import org.processcene.solr.SolrTaggerSlide;
+import processing.core.PImage;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.*;
 import java.util.regex.Pattern;
 
 /**
- * The default deck and the home for the keeper slides. Needs no external services.
- * Slides gathered from FundamentalsCene (title, vectors, analyzer recipes) on 2026-12-11.
+ * The default deck and the home for the keeper slides. The Lucene slides need no external services;
+ * the MongoDB and Solr sections are added only when MONGODB_URI is set / Solr answers on localhost:8983.
+ * Slides gathered from FundamentalsCene (title, vectors, analyzer recipes) on 2026-12-11 and from
+ * ShowAndTellPresentation on 2026-12-14. "DUP-ISH" comments mark near-duplicates to de-dupe by hand.
  */
 public class Demo extends ProcessCene {
 
-  private List<DocumentAvatar> documents = new ArrayList<>();
+  // Placed in setup(), where loadImage works: the splash after the title, the table of contents after the outline
+  private Slide title_slide;
+  private Slide outline_slide;
 
-  private DocumentAvatar doc(int i, String title) {
+  private static DocumentAvatar doc(int i, String title) {
     Map<String, Object> doc = new HashMap<>();
     doc.put("id", i);
     doc.put("title", title);
     doc.put("type", "doc");
     return new DocumentAvatar(doc);
+  }
+
+  /** Documents d1, d2, ... with these titles. */
+  private static List<DocumentAvatar> docs(String... titles) {
+    List<DocumentAvatar> documents = new ArrayList<>();
+    for (int i = 0; i < titles.length; i++) documents.add(doc(i + 1, titles[i]));
+    return documents;
   }
 
   public Demo() {
@@ -58,22 +83,36 @@ public class Demo extends ProcessCene {
 //    setTheme(new MongoTheme());  // classic light look
     window_title_prefix = "ProcessCene";
 
-    add(new GalaxyTitleSlide("Search Fundamentals", "PROCESSCENE  ×  APACHE LUCENE",
+    // ---- DUP-ISH: title slides (+ ShowAndTell's "Atlas Search" splash, added in setup()) ----
+    add(title_slide = new GalaxyTitleSlide("Search Fundamentals", "PROCESSCENE  ×  APACHE LUCENE",
         "SEARCH", "FUNDAMENTALS.",
         "How text becomes tokens, and vectors become neighbors.",
         "analyzers  ·  tokens  ·  vector similarity", 1400).setShowOnTOC(false));
+    // (+ a Table of Contents after this outline, added in setup())
+    add(outline_slide = new BulletPointsSlide("Show and Tell Outline",
+        new String[]{"Show", "Tell"}).setShowOnTOC(false));
 
-    add(new LoveLuceneSlide());
+    add(new LoveLuceneSlide());  // (ShowAndTell had the same slide last; one copy kept)
     add(new AboutProcessCene("About"));
 
-    // ---- the inverted index, documents, analysis ----
-    documents.add(doc(1, "Foo Bar Baz"));
-    documents.add(doc(2, "Everyone was kung foo fighting"));
-    documents.add(doc(3, "Foo get about it"));
-
+    // ---- DUP-ISH: inverted index over two document sets, three analyzers ----
+    List<DocumentAvatar> documents = docs("Foo Bar Baz", "Everyone was kung foo fighting", "Foo get about it");
+    List<DocumentAvatar> show_and_tell_docs = docs("Show and Tell Document 1", "Show and Tell Document 2",
+        "DR: Show and Tell Session", "Showing and Telling: ProcessCene");
     add(new InvertedIndexSlide("Inverted Index", documents));
+    add(new InvertedIndexSlide("Inverted Index: Standard analyzer", show_and_tell_docs, "lucene.standard"));
+    add(new InvertedIndexSlide("Inverted Index: English analyzer", show_and_tell_docs, "lucene.english"));
+
     add(new DocumentsSlide("Documents", new LuceneAdapter(documents)));
-    add(new AllyzersSlide("Analysis", new LuceneAnalyzer(), "Here is a text string"));
+
+    // ---- DUP-ISH: analysis overviews ----
+    LuceneAnalyzer lucene_analyzers = new LuceneAnalyzer();
+    add(new AllyzersSlide("Analysis", lucene_analyzers, "Here is a text string"));
+    add(new AllyzersSlide("Analysis Overview", lucene_analyzers, "Let's Analyze: AtlasSearch"));
+
+    // ---- query parsing, scoring ----
+    add(new QueryParsingSlide("Query Parsing"));
+    add(new SimilaritySlide("Similarity"));
 
     // ---- vectors ----
     List<float[]> vectors = new ArrayList<>();
@@ -218,6 +257,26 @@ public class Demo extends ProcessCene {
 //      ]
 //    },
 
+    // ---- MongoDB and Solr: only when they're there, so the deck still runs with no services ----
+    boolean has_mongodb = MongoDBSearchAdapter.uriFromEnv() != null;
+    boolean has_solr = solrAnswers();
+    MongoDBSearchAdapter movies = has_mongodb ? new MongoDBSearchAdapter("sample_mflix", "movies") : null;
+
+    if (has_mongodb) {
+      var request_sets = load_search_request_sets("relevancy_evolution.json");
+      for (String q : List.of("purple rain", "the purple rain")) {
+        add(new TopDocsSlide("Top Docs: " + q, movies, request_sets.get(q)));
+      }
+    }
+    if (has_solr) {
+      add(new SolrTaggerSlide("Solr Tagger on geonames", "geonames", List.of("Hello, from Charlottesville!")));
+      // Needs a "tagger" collection of movie names; bin/install only sets up geonames
+      add(new SolrTaggerSlide("Solr Tagger on Movies", "tagger", List.of("Drama movies with Keanu Reeves")));
+    }
+    if (has_mongodb && has_solr) {
+      add(new MongoDBSearchOnSolrTagger("MongoDB Search on Solr Tagger", movies));
+    }
+
     // Scratch: more strings worth running through the analyzers
 //    LuceneAnalyzer analyzer = new LuceneAnalyzer();
 //    add(new AllyzersSlide("Allyzers", analyzer, "좋은 아침이에요"));
@@ -234,6 +293,31 @@ public class Demo extends ProcessCene {
 //    add(new AllyzersSlide("all", analyzer, "hay hay hay hay needle hay hay hay hay"));
 //    add(new AllyzersSlide("Allyzers", analyzer, "Nike Air Jordans"));
 //    add(new AllyzersSlide("Allyzers", analyzer, "/search-fundamentals-nyclocal-20250917-new-york"));
+  }
+
+  @Override
+  public void setup() {
+    // These slides need loadImage, which needs the window; the ToC lists every slide, so it goes in last
+    slides.add(slides.indexOf(title_slide) + 1, new SplashSlide("Atlas Search", theme.color_by_name("lavender"),
+        loadImage(getFilePathFromResources("mongodb-assets/Search/Technical_ATLAS_Search10x.png"))).setShowOnTOC(false));
+
+    PImage toc_bullet = loadImage(getFilePathFromResources("Assets/normal/General_ACTION_Favorite_Inverted10x.png"));
+    toc_bullet.resize(50, 0);
+    slides.add(slides.indexOf(outline_slide) + 1, new TableOfContentsSlide(slides, toc_bullet));
+
+    super.setup();
+  }
+
+  /** Solr up on localhost:8983 (where SolrTagger looks)? A quick check, so a missing Solr costs ~1s, not a hang. */
+  private static boolean solrAnswers() {
+    try {
+      HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
+      HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:8983/solr/admin/info/health"))
+          .timeout(Duration.ofSeconds(2)).build();
+      return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
+    } catch (IOException | InterruptedException e) {
+      return false;
+    }
   }
 
   public static void main(String[] args) {
@@ -312,6 +396,9 @@ public class Demo extends ProcessCene {
 
     @Override
     public boolean incrementToken() throws IOException {
+      // Not in the copied OpenSearch code. Without it, the position increment of 0 that end() sets
+      // carries into the next analysis of this reused tokenizer, and every gram looks stacked at one position.
+      clearAttributes();
       charTermAttribute.setLength(NGRAM_SIZE);
       int c = input.read();
       c = c == -1 ? 0 : c;

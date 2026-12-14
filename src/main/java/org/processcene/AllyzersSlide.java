@@ -108,7 +108,7 @@ public class AllyzersSlide extends BaseSlide {
       int position = -1;
 
       for (Map<String, Object> token : tokens) {
-        String term = (String) token.get("term");
+        String term = visible((String) token.get("term"));
         int position_increment = (int) token.get("position_increment");
         position = (token.get("position") instanceof Integer) ? (Integer) token.get("position") : position + position_increment;
         float tw = p.textWidth(term) + 22;
@@ -167,6 +167,19 @@ public class AllyzersSlide extends BaseSlide {
     }
   }
 
+  /** Control characters as escapes (\0, \t, \n, \x1F): fonts have no glyph for them, so they'd draw as boxes. */
+  static String visible(String term) {
+    StringBuilder sb = new StringBuilder();
+    for (char c : term.toCharArray()) {
+      if (c >= 0x20) sb.append(c);
+      else if (c == 0) sb.append("\\0");
+      else if (c == '\t') sb.append("\\t");
+      else if (c == '\n') sb.append("\\n");
+      else sb.append(String.format("\\x%02X", (int) c));
+    }
+    return sb.toString();
+  }
+
   private static int intOf(Object o, int fallback) {
     return (o instanceof Number) ? ((Number) o).intValue() : fallback;
   }
@@ -209,7 +222,8 @@ public class AllyzersSlide extends BaseSlide {
     float value_w = 0;
     for (String[] r : rows) value_w = Math.max(value_w, p.textWidth(r[1]));
     p.theme.monoFont(p, 26);
-    float w = Math.max(label_w + value_w, p.textWidth(term)) + 2 * pad;
+    String shown = visible(term);
+    float w = Math.max(label_w + value_w, p.textWidth(shown)) + 2 * pad;
     w = Math.max(w, 320);
     float h = pad + 34 + 26 + rows.size() * row_h + pad;
 
@@ -230,7 +244,7 @@ public class AllyzersSlide extends BaseSlide {
     float y = by + pad + 26;
     p.theme.monoFont(p, 26);
     p.fill(p.theme.color_by_name("accent"));
-    p.text(term, bx + pad, y);
+    p.text(shown, bx + pad, y);
     y += 26;
     p.theme.monoFont(p, 13);
     p.fill(p.theme.color_by_name("muted"));
@@ -275,7 +289,7 @@ public class AllyzersSlide extends BaseSlide {
 
       Set<String> unique_terms = new HashSet<String>();
       for (Map<String, Object> token : tokens) {
-        String term = (String) token.get("term");// + "(" + token.get("type") + ")";
+        String term = visible((String) token.get("term"));// + "(" + token.get("type") + ")";
         unique_terms.add(term);
         int current_term_position = last_term_position + (int) token.get("position_increment");
 
