@@ -35,7 +35,11 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   e.g. `sample_mflix.movies: connected: 480ms, loaded 21349 docs: 327ms`.
 - Session transcripts exported to readable Markdown in `~/dev/ProcessCene-sessions/` (outside the
   repo; `python3 -I export.py` there regenerates them, credentials redacted), for a write-up of
-  the hackathon work.
+  the hackathon work. Raised Claude Code's `cleanupPeriodDays` to 365 (`~/.claude/settings.json`,
+  all projects) so the raw transcripts aren't deleted after the default 30 days.
+- `bin/processcene sayt "Testing" "keanu"` ran clean; the new timing showed `connected: 3504ms,
+  loaded 1 docs: 196ms`, so a slow start is the connection, which varies run to run (0.5-3.5 s).
+
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
   a search-deck tour against MongoDB. Tried PR #7 (`LuceneAnalyzer` accepting "Standard"/"English")
