@@ -373,7 +373,10 @@ public class SettingsMenu {
     Theme t = p.theme;
     boolean empty = label.isEmpty();
     String text = capturing ? "press key" : label;
-    t.monoFont(p, 17);
+    // Single punctuation marks (' , . - = [ ] \) are tiny at text size, so draw them larger
+    boolean mark = !capturing && label.length() == 1 && !Character.isLetterOrDigit(label.charAt(0));
+    float cap_font = mark ? 24 : 17;
+    t.monoFont(p, cap_font);
     float cw = empty && !capturing ? 46 : Math.max(46, p.textWidth(text) + 26);
     cw = Math.min(cw, 122);
 

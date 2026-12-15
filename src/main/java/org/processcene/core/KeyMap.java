@@ -137,6 +137,8 @@ public class KeyMap {
       case "PAGE_DOWN": return "Page Down";
       case "HOME": return "Home";
       case "END": return "End";
+      case "'": return "Apostrophe"; // a bare ' is a tiny tick and easy to miss
+      case "\"": return "Quote";
       default: return token;
     }
   }
