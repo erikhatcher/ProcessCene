@@ -131,10 +131,15 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
 
     List<Document> docs = new ArrayList<>();
     try {
+      // A client connects lazily, on its first command; ping first so connecting (DNS, TLS, auth)
+      // and loading the documents are timed separately.
       long start = System.currentTimeMillis();
+      database.runCommand(new Document("ping", 1));
+      long connected = System.currentTimeMillis();
       docs = collection.aggregate(ds).into(new ArrayList<>());
       long end = System.currentTimeMillis();
-      System.out.println("MongoDBSearchAdapter aggregate.into array: " + (end - start) + "ms");
+      System.out.println("MongoDBSearchAdapter " + collection.getNamespace().getFullName()
+          + ": connected: " + (connected - start) + "ms, loaded " + docs.size() + " docs: " + (end - connected) + "ms");
 
       //System.out.println(collection.aggregate(ds).explain());  // TODO: capture and report?
     } catch (Exception e) {
