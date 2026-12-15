@@ -45,30 +45,38 @@ usage() {
 usage: processcene <deck> [args...]
 
 decks:
-  hackathon <text>...                        analyze each text (HackathonPresentation)
-  lucene <text>...                           analysis, inverted index and field storage of the texts
-                                             in Lucene (LuceneTextPresentation)
-  mdb <uri> <database> <collection> [index]  collection and search index overview (OverviewPresentation);
-                                             no index: every search index on the collection
+  hackathon <text>...                          analyze each text (HackathonPresentation)
+
+  lucene <text>...                             analysis, inverted index and field storage of the texts
+                                               in Lucene (LuceneTextPresentation)
+
+  mdb <uri> <database> <collection> [index]    collection and search index overview (OverviewPresentation);
+                                               no index: every search index on the collection
+
   search [uri] [database] [collection] [index]
-                                             live $search visualization (AtlasDemo); defaults:
-                                             $MONGODB_URI, sample_mflix, movies, the "default" index
-  sayt <query>...                            as-you-type suggestions, typing each query a character per
-                                             step (AsYouTypePresentation); $MONGODB_URI, after
-                                             setup entities
-  solr <solr url> <collection> [facet field] Solr server and collection overview (SolrOverviewPresentation);
-                                             no facet field: the most common string field
-                                             e.g. solr http://localhost:8983/solr movies genres_ss
-  setup entities [uri] [--force]             not a deck: build sample_mflix.entities from movies and its
-                                             "entities_index" search index, for as-you-type suggestions
-                                             (default $MONGODB_URI; --force drops and rebuilds)
-  <class name> [args...]                     any other deck, by fully qualified class name
-                                             e.g. org.processcene.Demo
+                                               live $search visualization (AtlasDemo); defaults:
+                                               $MONGODB_URI, sample_mflix, movies, the "default" index
+
+  sayt <query>...                              as-you-type suggestions, typing each query a character per
+                                               step (AsYouTypePresentation); $MONGODB_URI, after
+                                               setup entities
+
+  solr <solr url> <collection> [facet field]   Solr server and collection overview (SolrOverviewPresentation);
+                                               no facet field: the most common string field
+                                               e.g. solr http://localhost:8983/solr movies genres_ss
+
+  setup entities [uri] [--force]               not a deck: build sample_mflix.entities from movies and its
+                                               "entities_index" search index, for as-you-type suggestions
+                                               (default $MONGODB_URI; --force drops and rebuilds)
+
+  <class name> [args...]                       any other deck, by fully qualified class name
+                                               e.g. org.processcene.Demo
 
 optional:
-  PROCESSCENE_CAPTURE=<dir>                  instead of presenting, screenshot every slide/step into
-                                             <dir>/<timestamp>/ and make tour.mp4 there (needs ffmpeg)
-  PROCESSCENE_CAPTURE_SECONDS=<n>            seconds each step is held in tour.mp4 (default 3)
+  PROCESSCENE_CAPTURE=<dir>                    instead of presenting, screenshot every slide/step into
+                                               <dir>/<timestamp>/ and make tour.mp4 there (needs ffmpeg)
+
+  PROCESSCENE_CAPTURE_SECONDS=<n>              seconds each step is held in tour.mp4 (default 3)
 
   e.g. PROCESSCENE_CAPTURE=~/Desktop/ProcessCene processcene hackathon "One"
 USAGE

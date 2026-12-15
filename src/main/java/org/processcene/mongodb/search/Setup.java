@@ -28,6 +28,8 @@ import java.util.List;
  * recreated. --force drops the entities collection first (with any search indexes on it) and rebuilds
  * both. The URI defaults to $MONGODB_URI.
  */
+// TODO: consider deck-ifying Setup, folding in bin/install's steps too (MongoDB Community + Search, Solr,
+//  the Solr tagger), so every setup step can run through a deck with pretty status and output.
 public class Setup {
   public static final String DATABASE = "sample_mflix";
   public static final String ENTITIES = "entities";

@@ -72,6 +72,10 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
    * what a local MongoDB Community + Search install (bin/install mdb-community) needs, e.g.
    * {@code mongodb://localhost:27017/?tls=true&directConnection=true&tlsCAFile=.../tls/ca.pem}
    */
+  // TODO: consider an export mode (e.g. PROCESSCENE_MONGODB_LOG=<file>) that writes out every MongoDB
+  //  pipeline a deck runs, and maybe every driver command too, with or without the responses. Every
+  //  client is made here, so a driver CommandListener (MongoClientSettings.addCommandListener) would see
+  //  them all, including the queries AsYouTypeSlide and Setup run themselves. Mind credentials in output.
   public static MongoClient createClient(String uri) {
     Matcher m = TLS_CA_FILE.matcher(uri);
     if (!m.find()) {
