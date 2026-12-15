@@ -270,50 +270,80 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   Desktop stopped responding. Parked in favor of the Atlas cluster.
 - Pulled the `context/` structure (PR #5).
 
-## Open items (sorted 2026-12-11)
+## Open items (sorted 2026-12-15)
 
-### Lucene slides (current focus)
-- `Demo` follow-ups from the consolidation (done 2026-12-14):
-  - De-dupe the `DUP-ISH` groups by hand: title slides (Galaxy title, "Atlas Search" splash,
-    outline), inverted indexes, "Analysis" vs "Analysis Overview".
-  - The splash still says "ATLAS SEARCH"; "Solr Tagger on Movies" needs a `tagger` collection that
-    `bin/install` doesn't create; the Table of Contents lists 18 of 24 sections with no "more" note.
-- `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
-  parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
-  abstraction like `TextAnalyzer` (TODO in the code).
-- As-you-type: `bin/processcene sayt` deck done, with compound vs. autocomplete side by side. Ideas:
-  more implementations (e.g. autocomplete with fuzzy, or Lucene/Solr suggesters), the `sayt` usage
-  line could mention the three slides per query, a light-theme check, and `setup` targets for other
-  missing data (e.g. the `tagger` collection `Demo` needs).
+The one place to look: everything open, including what's only a `TODO` comment in the code
+(listed by file at the end). Team-wide next steps stay in `context/status.md`.
 
-### Solr Tagger (parked)
-- GeoNames tags very short names ("to" matches Tô, To): population floor or stopwords at load.
-- Fold `bin/install solr.tagger` into `bin/install solr`; more robust error checks and
-  parameters in `bin/install`.
-- `src/main/solr/geonames_setup.sh` is superseded by `bin/install solr.tagger`: delete it or
-  point it there.
-- `SolrTagger` hard-codes `localhost:8983`.
+### As-you-type (current focus)
+- More implementations to compare: autocomplete with fuzzy, `edgeGram` vs. `rightEdgeGram`/`nGram`
+  tokenization, or Lucene/Solr suggesters (an adapter-agnostic `suggest()` would allow the latter).
+- The `sayt` usage line could mention the three slides per query (compound, autocomplete, side by side).
+- A light-theme check of `AsYouTypeSlide` (only seen in the dark theme so far).
+- `Setup`: deck-ify it, folding in `bin/install`'s steps (MongoDB Community + Search, Solr, the
+  tagger), with pretty status and output (TODO in `Setup.java`); add targets for other missing
+  data, e.g. the `tagger` collection `Demo`'s "Solr Tagger on Movies" needs.
 
-### Tooling
-- Choosing the launch display (`--display=N` / a `PROCESSCENE_DISPLAY`), since pixel density is
-  fixed at launch: offered, undecided.
+### Lucene slides
+- `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word`) and needs explicit
+  operators (`Doc one title` is a parse error; `Doc OR one OR title` works): show that on the slide,
+  or join words with OR for it. The parser `if` chain wants a parser abstraction like `TextAnalyzer`.
+- `LuceneAnalyzer`: analyzers as a `Map<name, Analyzer>` instead of parallel lists; a shared `Token`
+  class across analyzer implementations (also in `Demo`).
+- `InvertedIndexSlide`: analyzer-name variations; index the other fields too.
+- `VectorSearchSlide`: retrieve stored vectors by doc id instead of the current workaround.
+
+### Demo deck (follow-ups from the 2026-12-14 consolidation)
+- De-dupe the `DUP-ISH` groups by hand: title slides (Galaxy title, "Atlas Search" splash, outline),
+  inverted indexes, "Analysis" vs. "Analysis Overview".
+- The splash still says "ATLAS SEARCH"; the Table of Contents lists 18 of 24 sections with no "more"
+  note, and could jump to a section on click.
+
+### MongoDB
+- Export mode logging every pipeline/driver command, with or without responses (a CommandListener in
+  `MongoDBSearchAdapter.createClient`; keep credentials out of the output).
+- The `mdb` overview loads all 21,349 movies as avatars it never uses (~0.5 s): a `$limit: 1` adapter.
+- `FacetsSlide`: generic (any adapter, any facet fields/types).
+- `SearchResponse.explain`: fill it in for every engine (MongoDB explain, Solr debug, Lucene explain).
+- `TopDocsSlide`: cache results instead of searching every `draw()`; a key to toggle its debug info.
+- `MongoDBSearchOnSolrTagger`: several cleanups noted in the code (use the tagged value directly,
+  a term query instead of a phrase, remove tagged text from the query).
+
+### Solr (parked)
+- Solr Tagger: GeoNames tags very short names ("to" matches Tô, To), so a population floor or
+  stopwords at load; a "did you mean" fallback (fuzzy `name` search) when nothing is tagged, since
+  misspellings ("Charlotesville") get no tags.
+- `SolrTagger` hard-codes `localhost:8983`; `SolrAnalyzer` wants an env var for the Solr URL. The
+  `solr` deck could default to `http://localhost:8983/solr movies` like `search` does.
+- `bin/install`: fold `solr.tagger` into `solr`; more robust error checks and parameters.
+  `src/main/solr/geonames_setup.sh` is superseded by `bin/install solr.tagger`: delete it or point there.
+- `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
+
+### Tooling and themes
+- Pull `MongoDarkTheme`'s brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
+  grid) up into `Theme` so other themes render similarly; `Theme` named colors and generic bullet art.
+- Choosing the launch display (`--display=N` / `PROCESSCENE_DISPLAY`), since pixel density is fixed
+  at launch: offered, undecided.
 - Tours sometimes skip steps when keystrokes reach the window.
-- Pull MongoDarkTheme's brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
-  grid) up into `Theme` so other themes render similarly (TODO in MongoDarkTheme.java).
+- `bin/processcene` could warn when an argument starts or ends with a curly quote (the text got split).
+- Review Pavel's PR #10 (Export to HTML); it merges cleanly with `Hackathon`.
 
 ### For Diego
-- `notes/demo-analyzer-bug.md` still says "open, cause not yet found". Fixed in c59f3f2:
-  `InvertedIndexSlide` defaulted to analyzer name `"Standard"`; `LuceneAnalyzer` only has
-  `lucene.keyword`, `lucene.standard`, `StandardNGram`. (`status.md` and `project.md` are updated.)
+- `context/notes/demo-analyzer-bug.md` still says "open, cause not yet found". It was fixed in c59f3f2
+  (`InvertedIndexSlide` defaulted to analyzer name `"Standard"`, which `LuceneAnalyzer` doesn't have).
 
 ### For Pavel
-- Can the `PROCESSCENE_SHOTS` screenshot mode in `AtlasDemo` be removed? The global tour mode
-  (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE` via `bin/processcene`) covers every
-  slide/variation/step of any deck, and its hard-coded `shot_plan` slide numbers are off by one
-  when the missing-index warning slide is shown. See the `TODO(Pavel)` in `AtlasDemo.java`.
-- His open "Analyzer-name bug" item: fixed for `Demo` (c59f3f2); `ShowAndTellPresentation`,
-  the other deck with bad names, is deprecated.
+- Can `AtlasDemo`'s `PROCESSCENE_SHOTS` mode go? Tour mode (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE`
+  via `bin/processcene`) covers every slide/variation/step of any deck, and its hard-coded `shot_plan`
+  is off by one when the missing-index slide shows (`TODO(Pavel)` in `AtlasDemo.java`).
+- PR #7 (accepting "Standard"/"English" in `LuceneAnalyzer`) was closed 2026-12-15; nothing left there.
 
 ### For Afi
-- Quit from the menu by keyboard: today it's arrow down to Quit + Enter. TODO in
+- Quit from the menu by keyboard: today it's arrow down to Quit + Enter. `TODO(Afi?)` in
   `SettingsMenu.keyPressed` suggests "q" (main menu only; in capture mode "q" must stay bindable).
+
+### Code TODOs, by file (`grep -rn TODO src/main/java`)
+37 comments in 21 files; the ones above are summarized there. The rest are small: `DocumentsSlide`
+(id lookup loops over all docs), `MongoDBSearchAdapter` (report explain, error handling, note slow
+bulk loads), `MongoDBSearchToLuceneAdapter` (missing field weights, `defaultOperator`),
+`MongoDBSearchAnalyzer` (waiting on a MongoDB Search analysis API).
