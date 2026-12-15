@@ -68,6 +68,21 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   errors are its Query Parsing slide's deliberate bad queries (`"phrase query"~-1`, `(bad syntax`);
   Demo takes no command-line texts. Idea: the `mdb` overview loads all 21,349 movies as avatars it
   never uses (~0.5 s); a `$limit: 1` adapter, as in `sayt`, would skip that.
+- Open items re-sorted into one list, with the code TODOs by file, and the team's hackathon ideas
+  Google Doc merged in (grouped and deduped; what's already done is noted). Diego's
+  `context/notes/demo-analyzer-bug.md` now says fixed (c59f3f2), with the cause.
+- `SetupDeck` (`bin/processcene setup [target] [uri]`): setup as a deck. No target: an overview (Docker
+  running? `MONGODB_URI` set? each task's status) and a slide per task; a target (`mdb-community`,
+  `solr`, `solr.tagger`, `entities`) builds just that task's slide, one-off. Each task slide: status
+  chip, elapsed time, a progress bar, "step i of n", and the live output. Enter runs, x stops (child
+  processes too), r rechecks, F twice forces (entities only); nothing runs on its own, so tours are
+  safe. The `bin/install` targets are shelled out with output piped in; `bin/install` now prints
+  `[N/TOTAL] what` per step for the bar (curl/git meters fill in within a step), skips a clone or
+  download that's already there, waits for Solr to answer, and restarts a stopped `solr` container
+  (keeping its collections) instead of failing on the name. `Setup.entities` runs in-process through
+  a `Setup.Progress` listener; `org.processcene.mongodb.search.Setup entities [uri] [--force]` is
+  still the headless command. Restarted my stopped Solr with `bin/install solr`: movies and geonames
+  intact. Not yet seen: a task's progress bar and output during a real run from the deck.
 
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
@@ -273,16 +288,21 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 ## Open items (sorted 2026-12-15)
 
 The one place to look: everything open, including what's only a `TODO` comment in the code
-(listed by file at the end). Team-wide next steps stay in `context/status.md`.
+(listed by file at the end) and the ideas from the team's hackathon ideas Google Doc (merged in
+2026-12-15). Team-wide next steps stay in `context/status.md`.
+
+Done from the ideas doc: configurable key mappings (Afi, PR #9; GitHub issue #1 can be closed), an
+easy-run CLI (`bin/processcene`), the Galaxy/theme merge (PR #6), the MongoDB theme on every deck
+(`MongoDarkTheme` is the default), connection-string-driven decks (`MONGODB_URI`, `mdb`, `search`),
+and as-you-type with a drawn search box and typing animation (`sayt`).
 
 ### As-you-type (current focus)
 - More implementations to compare: autocomplete with fuzzy, `edgeGram` vs. `rightEdgeGram`/`nGram`
   tokenization, or Lucene/Solr suggesters (an adapter-agnostic `suggest()` would allow the latter).
 - The `sayt` usage line could mention the three slides per query (compound, autocomplete, side by side).
 - A light-theme check of `AsYouTypeSlide` (only seen in the dark theme so far).
-- `Setup`: deck-ify it, folding in `bin/install`'s steps (MongoDB Community + Search, Solr, the
-  tagger), with pretty status and output (TODO in `Setup.java`); add targets for other missing
-  data, e.g. the `tagger` collection `Demo`'s "Solr Tagger on Movies" needs.
+- `SetupDeck`: watch a real run of each task (progress bar, curl/git meters, output); add targets
+  for other missing data, e.g. the `tagger` collection `Demo`'s "Solr Tagger on Movies" needs.
 
 ### Lucene slides
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word`) and needs explicit
@@ -301,7 +321,7 @@ The one place to look: everything open, including what's only a `TODO` comment i
 
 ### MongoDB
 - Export mode logging every pipeline/driver command, with or without responses (a CommandListener in
-  `MongoDBSearchAdapter.createClient`; keep credentials out of the output).
+  `MongoDBSearchAdapter.createClient`; keep credentials out of the output). Also in the ideas doc.
 - The `mdb` overview loads all 21,349 movies as avatars it never uses (~0.5 s): a `$limit: 1` adapter.
 - `FacetsSlide`: generic (any adapter, any facet fields/types).
 - `SearchResponse.explain`: fill it in for every engine (MongoDB explain, Solr debug, Lucene explain).
@@ -322,15 +342,41 @@ The one place to look: everything open, including what's only a `TODO` comment i
 ### Tooling and themes
 - Pull `MongoDarkTheme`'s brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
   grid) up into `Theme` so other themes render similarly; `Theme` named colors and generic bullet art.
-- Choosing the launch display (`--display=N` / `PROCESSCENE_DISPLAY`), since pixel density is fixed
-  at launch: offered, undecided.
+- Screen resolution (Afi, ideas doc) and choosing the launch display (`--display=N` /
+  `PROCESSCENE_DISPLAY`), since pixel density is fixed at launch: offered, undecided.
 - Tours sometimes skip steps when keystrokes reach the window.
 - `bin/processcene` could warn when an argument starts or ends with a curly quote (the text got split).
 - Review Pavel's PR #10 (Export to HTML); it merges cleanly with `Hackathon`.
 
+### Ideas from the team doc (not started)
+- Relevancy and scoring:
+  - Similarity formulas: MongoDB Search now has options (BM25 and others); compare them side by side,
+    the way `sayt` compares suggestion implementations.
+  - Doc-to-index zoom: a typical JSON document in the center, with the queries that should match it
+    (exact, words, starts-with variations, ...) arranged by relevancy order.
+  - Matched clauses down to the terms involved (the as-you-type score formula is a start).
+- Indexing views:
+  - Index options: `store`, `storedSource`, `indexOptions` (docs/freqs/positions/offsets), norms; per
+    index and per term, with use cases. Show the index definition's JSON for a string field with a
+    graph and use cases below. `sample_mflix.movies` already has `strings_default`, `strings_pos_only`,
+    `strings_no_pos` and `strings_no_norms` for exactly this.
+  - Nested documents: how an `embeddedDocuments` mapping affects indexing, querying/faceting, updates.
+  - Address search, over several slides: an index configured cleverly (multis, token only where it
+    counts for faceting and equals, per-field synonyms); the doc mapped to its index structures (each
+    field to one or more, with analysis and per-term docs/positions/freqs/offsets); queries spread and
+    weighted across multis with context (current location); matched clauses down to terms.
+- A deck from just a connection string: introspect (the `mdb` overview), which fields are searchable
+  and how, which are facetable, charts of top facet values (pie, Venn), then search, facets and
+  autocomplete on any collection. GitHub issue #2 ("binary, config-file driven presentation mode")
+  belongs here too.
+- MongoDB Vector Search: a `$vectorSearch` slide alongside the Lucene KNN `VectorSearchSlide`.
+- Tight mongot integration: mongot Community as a real dependency, to parse an index definition and
+  report on it, index documents through it, show its analysis, and so on.
+- Exploring Lucene's scaling laws.
+- Team tooling (Diego): a container to run the app; a git skill so Claude doesn't attribute code to itself.
+
 ### For Diego
-- `context/notes/demo-analyzer-bug.md` still says "open, cause not yet found". It was fixed in c59f3f2
-  (`InvertedIndexSlide` defaulted to analyzer name `"Standard"`, which `LuceneAnalyzer` doesn't have).
+- FYI: `context/notes/demo-analyzer-bug.md` now says fixed (c59f3f2), with the cause.
 
 ### For Pavel
 - Can `AtlasDemo`'s `PROCESSCENE_SHOTS` mode go? Tour mode (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE`
