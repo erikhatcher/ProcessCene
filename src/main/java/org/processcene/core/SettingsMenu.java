@@ -99,7 +99,7 @@ public class SettingsMenu {
       if (enter) {
         switch (menu_index) {
           case 0: mode = Mode.KEYS; row = 0; slot = 0; message = ""; break;
-          case 1: close(); p.startHtmlExport(null, false); break;
+          case 1: p.chooseHtmlExportFolder(); break;
           case 2: close(); break;
           default: p.exit(); break;
         }

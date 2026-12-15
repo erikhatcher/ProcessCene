@@ -83,14 +83,16 @@ Bindings are saved to `~/.processcene/keys.properties` (set `-Dprocesscene.keys=
 
 ### Export to HTML (share a deck without Java)
 
-**Export to HTML** in the `Esc` menu walks the whole deck (every slide, variation and step) and records it
+Choose **Export to HTML** in the `Esc` menu, then pick a destination folder in Finder on macOS or
+the folder picker on other platforms. Canceling returns you to the menu. Once you choose a folder,
+ProcessCene walks the whole deck (every slide, variation and step) and records it
 as a self-contained HTML player for people who don't have Java or a live Lucene, MongoDB or Solr — for
 example sales and SAs. Each step's animation is captured as it plays, then a full-resolution still once
 the screen settles; slides that call a backend show the results they got at export time. Keep the window
 size steady while it runs; `Esc` cancels.
 
-It writes `~/ProcessCene Exports/<Deck>-<timestamp>/index.html` (plus a `frames/` folder) and a `.zip` of
-that folder next to it, ready to send, and opens the page in your browser. In the browser: `space`/`→`
+Your chosen folder receives a `<Deck>-<timestamp>/` folder containing `index.html` and `frames/`, plus
+a matching `.zip` ready to send. The page opens in your browser. In the browser: `space`/`→`
 next, `←` back, `s` slide list, `f` full screen, `p` autoplay; a link ending in `#12` opens at step 12.
 
 Without the menu: `PROCESSCENE_EXPORT=<dir> ./gradlew run -PmainClass=...` (or with `bin/processcene`)

@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -93,11 +94,26 @@ public class HtmlExporter {
     System.out.println("HtmlExporter: exporting " + p.getClass().getSimpleName() + " to " + dir);
   }
 
-  /** The default destination for an export started from the menu: ~/ProcessCene Exports/<Deck>-<timestamp>. */
-  public static File defaultDir(ProcessCene p) {
+  private static String exportName(ProcessCene p) {
     String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-    return new File(new File(System.getProperty("user.home"), "ProcessCene Exports"),
-        p.getClass().getSimpleName() + "-" + stamp);
+    return p.getClass().getSimpleName() + "-" + stamp;
+  }
+
+  public static File defaultDir(ProcessCene p) {
+    return new File(new File(System.getProperty("user.home"), "ProcessCene Exports"), exportName(p));
+  }
+
+  static File createExportDir(ProcessCene p, File parent) throws IOException {
+    String base = exportName(p);
+    for (int copy = 1; ; copy++) {
+      String name = copy == 1 ? base : base + "-" + copy;
+      if (new File(parent, name + ".zip").exists()) continue;
+      try {
+        return Files.createDirectory(parent.toPath().resolve(name)).toFile();
+      } catch (FileAlreadyExistsException e) {
+        // Another export already has this name. Keep its folder and ZIP together.
+      }
+    }
   }
 
   public boolean isDone() {

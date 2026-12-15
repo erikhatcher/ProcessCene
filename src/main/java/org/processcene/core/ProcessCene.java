@@ -8,6 +8,7 @@ import processing.core.PApplet;
 import processing.event.KeyEvent;
 import processing.event.MouseEvent;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 public class ProcessCene extends PApplet {
   public static int MAX_DOCS = 99;
@@ -111,11 +113,37 @@ public class ProcessCene extends PApplet {
 
   // ---- HTML export: Esc menu "Export to HTML", or PROCESSCENE_EXPORT=<dir> (exports, then exits) ----
   private HtmlExporter exporter;
+  private CompletableFuture<File> export_folder_choice;
   private String export_message;
   private int export_message_until = -1;
 
+  void chooseHtmlExportFolder() {
+    if (export_folder_choice != null) return;
+    export_folder_choice = new CompletableFuture<>();
+    selectFolder("Choose a folder for the HTML export and ZIP", "htmlExportFolderSelected");
+  }
+
+  // Processing calls this on the AWT thread. Start the export on the draw thread.
+  public void htmlExportFolderSelected(File folder) {
+    export_folder_choice.complete(folder);
+  }
+
+  private void startSelectedExport() {
+    if (export_folder_choice == null || !export_folder_choice.isDone()) return;
+    File parent = export_folder_choice.join();
+    export_folder_choice = null;
+    if (parent == null) return;
+
+    menu.close();
+    try {
+      startHtmlExport(HtmlExporter.createExportDir(this, parent), false);
+    } catch (IOException e) {
+      exportFinished(null, "Could not create the export folder: " + e.getMessage());
+    }
+  }
+
   /** Export the whole deck to a self-contained HTML player in `dir` (null: ~/ProcessCene Exports/...). */
-  public void startHtmlExport(java.io.File dir, boolean exit_when_done) {
+  public void startHtmlExport(File dir, boolean exit_when_done) {
     if (exporter != null && !exporter.isDone()) return;
     exporter = new HtmlExporter(this, dir != null ? dir : HtmlExporter.defaultDir(this), exit_when_done);
   }
@@ -125,7 +153,7 @@ public class ProcessCene extends PApplet {
   }
 
   /** Called by HtmlExporter when it is done (index == null: cancelled or failed). */
-  void exportFinished(java.io.File index, String message) {
+  void exportFinished(File index, String message) {
     export_message = message;
     export_message_until = millis() + 10000;
     if (index != null && System.getenv("PROCESSCENE_EXPORT") == null) {
@@ -258,7 +286,7 @@ public class ProcessCene extends PApplet {
     fill(theme.foreground);
 
     String export_dir = System.getenv("PROCESSCENE_EXPORT");
-    if (export_dir != null && !export_dir.isBlank()) startHtmlExport(new java.io.File(export_dir), true);
+    if (export_dir != null && !export_dir.isBlank()) startHtmlExport(new File(export_dir), true);
 
 //    org.processcene.core.TableOfContentsSlide toc_slide = new org.processcene.core.TableOfContentsSlide(slides, toc_bullet_image, this);
 //    slides.add(1, toc_slide);
@@ -283,6 +311,7 @@ public class ProcessCene extends PApplet {
 
   @Override
   public void draw() {
+    startSelectedExport();
     if (isExporting()) {
       // no hover effects in an export: park the mouse far off the slide
       mouseX = pmouseX = -10000;
