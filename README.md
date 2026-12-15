@@ -53,14 +53,31 @@ from that analyzer.
 
 Here are the useful key-bindings to navigate the dynamic ProcessCene presentation:
 
-| Key        | Action                                                       |
-|------------|--------------------------------------------------------------|
-| \          | Next slide                                                   |
-| `]`        | Previous slide                                               |
-| `[`        | Next step (if any)                                           |
-| `'`        | Previous step (if any)                                       |
-| `=`        | Next variation (if any)                                      |
-| `-`        | Previous variation (if any)                                  |
-| `1` to `9` | Jump to that main slide number from Table of Contents        |
-| `f`        | Toggle footer                                                |
+| Key                          | Action                                                |
+|------------------------------|-------------------------------------------------------|
+| `<spacebar>`, `→`, Page Down | Next (step, then variation, then slide)               |
+| `←`, Page Up                 | Back (step, then variation, then slide)               |
+| \                            | Next slide                                            |
+| `]`                          | Previous slide                                        |
+| `>`, `.`, `[`                | Next step (if any)                                    |
+| `<`, `,`, `'`                | Previous step (if any)                                |
+| `=`                          | Next variation (if any)                               |
+| `-`                          | Previous variation (if any)                           |
+| `1` to `9`                   | Jump to that main slide number from Table of Contents |
+| `0`                          | First slide                                           |
+| `t`                          | Table of contents                                     |
+| `f`                          | Toggle footer                                         |
+| `Esc` or `?`                 | Open the menu                                         |
+
+### Menu and key settings
+
+`Esc` (or `?`) opens a menu over the deck: **Key bindings**, **Resume presentation**, **Quit**.
+(`Esc` no longer quits straight away; use the menu's Quit.)
+Under **Key bindings** each action has up to three keys. Move with the arrow keys, press `Enter` on a key
+slot, then press the new key (arrows and Page Up/Down work too); `Backspace` clears a slot and the last
+row restores the defaults. A key can do only one thing, so binding a key that is already in use moves it.
+`Esc` itself and `1`–`9` can't be reassigned. Keys you bind are checked before a slide's own key handling,
+so a remapped key can shadow a slide-specific key.
+
+Bindings are saved to `~/.processcene/keys.properties` (set `-Dprocesscene.keys=/path/file` to use another file).
 
