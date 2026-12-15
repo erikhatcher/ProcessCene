@@ -64,6 +64,10 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   slow data load (3.7 s vs. the usual ~0.3 s), so a slow start can be either.
 - Pavel opened PR #10: Export to HTML (Esc menu, native folder picker, offline player + ZIP,
   `PROCESSCENE_EXPORT=<dir>`); merges cleanly with today's work, not yet reviewed.
+- Second round of deck runs (mdb, lucene, hackathon, search, solr, sayt, Demo): all clean. Demo's two
+  errors are its Query Parsing slide's deliberate bad queries (`"phrase query"~-1`, `(bad syntax`);
+  Demo takes no command-line texts. Idea: the `mdb` overview loads all 21,349 movies as avatars it
+  never uses (~0.5 s); a `$limit: 1` adapter, as in `sayt`, would skip that.
 
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
