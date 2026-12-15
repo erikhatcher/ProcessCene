@@ -9,6 +9,11 @@ import processing.core.PApplet;
 
 import java.util.List;
 
+// TODO: make FacetsSlide generic.
+//  - Adapter: take a SearchEngineAdapter (MongoDB, Solr, Lucene) instead of MongoDBSearchAdapter and a raw
+//    aggregation pipeline; facets would come back in SearchResponse in an engine-neutral shape.
+//  - Facet fields/types: draw whatever facets the response holds (string/terms, number and date ranges),
+//    instead of the hard-coded "year_facet" and "genre_facet" names and the movie-specific "MOVIES" count chip.
 public class FacetsSlide extends BaseSlide {
   private final List<Bson> facet_aggregation;
   private final MongoDBSearchAdapter mdb;
