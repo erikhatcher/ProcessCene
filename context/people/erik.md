@@ -82,7 +82,8 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   (keeping its collections) instead of failing on the name. `Setup.entities` runs in-process through
   a `Setup.Progress` listener; `org.processcene.mongodb.search.Setup entities [uri] [--force]` is
   still the headless command. Restarted my stopped Solr with `bin/install solr`: movies and geonames
-  intact. Not yet seen: a task's progress bar and output during a real run from the deck.
+  intact. A real run of `bin/processcene setup solr.tagger` (Enter) went cleanly: progress bar,
+  steps and output as designed.
 
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
@@ -301,7 +302,8 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   tokenization, or Lucene/Solr suggesters (an adapter-agnostic `suggest()` would allow the latter).
 - The `sayt` usage line could mention the three slides per query (compound, autocomplete, side by side).
 - A light-theme check of `AsYouTypeSlide` (only seen in the dark theme so far).
-- `SetupDeck`: watch a real run of each task (progress bar, curl/git meters, output); add targets
+- `SetupDeck`: watch a real run of the tasks not yet run from it (mdb-community, solr, entities;
+  solr.tagger ran cleanly), including curl/git meters on a fresh download; add targets
   for other missing data, e.g. the `tagger` collection `Demo`'s "Solr Tagger on Movies" needs.
 
 ### Lucene slides
