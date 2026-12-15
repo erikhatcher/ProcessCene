@@ -12,10 +12,10 @@
 #   bin/processcene solr http://localhost:8983/solr movies
 #   bin/processcene solr http://localhost:8983/solr movies genres_ss    # facet on genres_ss
 #   bin/processcene sayt matr "the matrix"                          # as-you-type suggestions ($MONGODB_URI)
-#   bin/processcene setup entities                                  # as-you-type data + index ($MONGODB_URI)
+#   bin/processcene setup entities                                  # setup deck, at the as-you-type data + index ($MONGODB_URI)
 #
 # Decks: hackathon (HackathonPresentation), lucene (LuceneTextPresentation), mdb (OverviewPresentation), search (AtlasDemo),
-# sayt (AsYouTypePresentation), solr (SolrOverviewPresentation). Any other name is taken as a fully qualified class name, so a
+# sayt (AsYouTypePresentation), setup (SetupDeck), solr (SolrOverviewPresentation). Any other name is taken as a fully qualified class name, so a
 # new deck runs without adding a case here:
 #
 #   bin/processcene org.processcene.Demo
@@ -65,9 +65,9 @@ decks:
                                                no facet field: the most common string field
                                                e.g. solr http://localhost:8983/solr movies genres_ss
 
-  setup entities [uri] [--force]               not a deck: build sample_mflix.entities from movies and its
-                                               "entities_index" search index, for as-you-type suggestions
-                                               (default $MONGODB_URI; --force drops and rebuilds)
+  setup [target] [uri]                         set up services and data (SetupDeck), each with a progress
+                                               bar and live output: mdb-community, solr, solr.tagger,
+                                               entities; a target shows just its slide; Enter runs it
 
   <class name> [args...]                       any other deck, by fully qualified class name
                                                e.g. org.processcene.Demo
@@ -93,7 +93,7 @@ deck_class() {
     search)    echo org.processcene.AtlasDemo ;;
     sayt)      echo org.processcene.mongodb.search.AsYouTypePresentation ;;
     solr)      echo org.processcene.solr.SolrOverviewPresentation ;;
-    setup)     echo org.processcene.mongodb.search.Setup ;;
+    setup)     echo org.processcene.SetupDeck ;;
     *)         echo "$1" ;;
   esac
 }
@@ -116,7 +116,7 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 # --enable-native-access quiets JDK 24+ warnings about Processing loading its native libraries.
 run_deck() {
   "$JAVA" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED \
-    -cp "$INSTALL/lib/*" "$DECK" "$@"
+    -Dprocesscene.root="$ROOT" -cp "$INSTALL/lib/*" "$DECK" "$@"
 }
 
 if [[ -z "${PROCESSCENE_CAPTURE:-}" ]]; then
