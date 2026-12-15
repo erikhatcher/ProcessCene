@@ -23,6 +23,8 @@ public class ProcessCene extends PApplet {
   public boolean show_footer = true;
   private int current_slide_index = 0;
   public Theme theme = resolveTheme(null);
+  private final KeyMap key_map = KeyMap.load();
+  private final SettingsMenu menu = new SettingsMenu(key_map);
 
   {
     // PApplet.args stays null unless arguments follow the class name, so default it to empty;
@@ -265,6 +267,10 @@ public class ProcessCene extends PApplet {
       }
     }
 
+    menu.draw(this);
+    if (current_slide_index == 0 && menu_shot_file == null && tour_dir == null) menu.drawHint(this);
+
+    menuShot();
     tour();
   }
 
@@ -288,6 +294,25 @@ public class ProcessCene extends PApplet {
     return true;
   }
 
+  // ---- menu shot: PROCESSCENE_MENU_SHOT=/some/file.png opens the key bindings screen, saves a PNG, then exits ----
+  private final String menu_shot_file = System.getenv("PROCESSCENE_MENU_SHOT");
+  private int menu_shot_due = -1;
+
+  private void menuShot() {
+    if (menu_shot_file == null) return;
+    if (menu_shot_due < 0) {
+      menu_shot_due = millis() + 2500; // let the first slide settle
+    } else if (millis() >= menu_shot_due) {
+      if (!menu.isOpen()) {
+        if ("menu".equals(System.getenv("PROCESSCENE_MENU_SHOT_SCREEN"))) menu.open(); else menu.openKeys();
+        menu_shot_due = millis() + 800; // one frame with the menu up, then capture
+      } else {
+        saveFrame(menu_shot_file);
+        exit();
+      }
+    }
+  }
+
   // ---- tour mode: PROCESSCENE_TOUR=/some/dir walks every slide/variation/step, saves a PNG of each, then exits ----
   private final String tour_dir = System.getenv("PROCESSCENE_TOUR");
   private int tour_shot = 0;
@@ -307,107 +332,162 @@ public class ProcessCene extends PApplet {
     if (!advance()) exit();
   }
 
-  @Override
-  public void keyTyped(KeyEvent event) {
+  /** Move back one step; at the start of a slide's steps go to the previous variation, then the previous slide. */
+  public boolean retreat() {
     Slide current_slide = slides.get(current_slide_index);
+    if (current_slide.getCurrentStep() > 0) {
+      current_slide.setStep(current_slide.getCurrentStep() - 1);
+    } else if (current_slide.getCurrentVariation() > 1) {
+      current_slide.setVariation(current_slide.getCurrentVariation() - 1);
+    } else if (current_slide_index > 0) {
+      setSlide(current_slide_index - 1);
+    } else {
+      return false;
+    }
+    return true;
+  }
 
-    char key = event.getKey();
-
-//    int modifiers = event.getModifiers();
-//    int keyCode = event.getKeyCode();
-//    boolean ctrl = event.isControlDown();
-//    boolean alt = event.isAltDown();
-//    boolean meta = event.isMetaDown();
-//
-//    System.out.print("keyTyped: " + modifiers + " " + keyCode + " ");
-//    System.out.print((ctrl) ? "Ctrl-" : "");
-//    System.out.print((alt) ? "Alt-" : "");
-//    System.out.print((meta) ? "Meta-" : "");
-//    System.out.println(key);
-
-    switch (key) {
+  /** What each navigation action does. Which keys trigger them is up to the KeyMap (Esc menu). */
+  private void perform(KeyMap.Action action) {
+    Slide current_slide = slides.get(current_slide_index);
+    switch (action) {
       // Move forward one step at a time, advance slide when at end
-      case ' ':
+      case NEXT:
         advance();
         break;
 
+      // Mirror of NEXT
+      case PREV:
+        retreat();
+        break;
+
       // Advance to next slide, skipping any remaining steps of current slide
-      case '\\':
+      case NEXT_SLIDE:
         if (current_slide_index < slides.size() - 1) {
           setSlide(current_slide_index + 1);
         }
         break;
 
       // move to initial step of previous slide
-      case ']':
+      case PREV_SLIDE:
         if (current_slide_index > 0) {
           setSlide(current_slide_index - 1);
         }
         break;
 
-      // next step
-      case '[':
+      case NEXT_STEP:
         if (current_slide.getCurrentStep() < current_slide.getNumberOfSteps()) {
           current_slide.setStep(current_slide.getCurrentStep() + 1);
         }
         break;
 
-      // previous step
-      case '\'':
+      case PREV_STEP:
         if (current_slide.getCurrentStep() > 0) {
           current_slide.setStep(current_slide.getCurrentStep() - 1);
         }
         break;
 
-      // next variation
-      case '=':
+      case NEXT_VARIATION:
         if (current_slide.getCurrentVariation() < current_slide.getNumberOfVariations()) {
           current_slide.setVariation(current_slide.getCurrentVariation() + 1);
         }
         break;
 
-      // previous variation
-      case '-':
+      case PREV_VARIATION:
         if (current_slide.getCurrentVariation() > 1) {
           current_slide.setVariation(current_slide.getCurrentVariation() - 1);
         }
         break;
 
-      case 'f':
+      case TOGGLE_FOOTER:
         show_footer = !show_footer;
         break;
 
-      case '0':
+      case FIRST_SLIDE:
         setSlide(0);
         break;
 
-      case 't':
-        setSlide(1);
+      case TOC:
+        // Wherever this deck put its table of contents; slide 1 only for decks that have none
+        int toc_index = 1;
+        for (int i = 0; i < slides.size(); i++) {
+          if (slides.get(i) instanceof TableOfContentsSlide) {
+            toc_index = i;
+            break;
+          }
+        }
+        if (toc_index < slides.size()) setSlide(toc_index);
         break;
 
-      default:
-        // Move to step 0 of Nth slide that isn't hidden
-        if (key >= '1' && key <= '9') {
-          int n = key - '0';  // 1-based among slides shown on the TOC; no such slide: stay put
-          int main_slides_encountered = 0;
-          for (int i = 0; i < slides.size(); i++) {
-            if (slides.get(i).getShowOnTOC()) {
-              main_slides_encountered++;
-              if (n == main_slides_encountered) {
-                setSlide(i);  // resets the slide we land on (variation 1, step 0)
-                break;
-              }
-            }
-          }
-        } else {
-          current_slide.keyTyped(event);
-        }
+      case MENU:
+        menu.open();
         break;
+    }
+  }
+
+  /**
+   * Non-character keys (arrows, Page Up/Down, Home/End) and Esc arrive here; ordinary characters come
+   * through keyTyped. Esc opens the menu, and is closed off from Processing's default of quitting.
+   */
+  @Override
+  public void keyPressed(KeyEvent event) {
+    char pressed = event.getKey();
+    if (menu_shot_file != null) { key = 0; return; }  // screenshot mode ignores the keyboard
+
+    if (pressed == ESC) {
+      key = 0;  // Processing exits on Esc unless the key is zeroed during keyPressed
+      if (menu.isOpen()) menu.back(); else menu.open();
+      return;
+    }
+
+    if (menu.isOpen()) {
+      menu.keyPressed(this, event);
+      return;
+    }
+
+    if (pressed == CODED) {
+      KeyMap.Action action = key_map.actionFor(KeyMap.tokenForCode(event.getKeyCode()));
+      if (action != null) perform(action);
+    }
+  }
+
+  @Override
+  public void keyTyped(KeyEvent event) {
+    char typed = event.getKey();
+    if (menu_shot_file != null) return;
+    if (typed == ESC) return;  // handled in keyPressed
+
+    if (menu.isOpen()) {
+      menu.keyTyped(event);
+      return;
+    }
+
+    Slide current_slide = slides.get(current_slide_index);
+
+    KeyMap.Action action = key_map.actionFor(KeyMap.tokenForChar(typed));
+    if (action != null) {
+      perform(action);
+    } else if (typed >= '1' && typed <= '9') {
+      // Move to step 0 of Nth slide that isn't hidden
+      int n = typed - '0';  // 1-based among slides shown on the TOC; no such slide: stay put
+      int main_slides_encountered = 0;
+      for (int i = 0; i < slides.size(); i++) {
+        if (slides.get(i).getShowOnTOC()) {
+          main_slides_encountered++;
+          if (n == main_slides_encountered) {
+            setSlide(i);  // resets the slide we land on (variation 1, step 0)
+            break;
+          }
+        }
+      }
+    } else {
+      current_slide.keyTyped(event);
     }
   }
 
   @Override
   public void mouseClicked(MouseEvent event) {
+    if (menu.isOpen()) return;
     Slide current_slide = slides.get(current_slide_index);
     try {
       current_slide.mouseClicked(event);
