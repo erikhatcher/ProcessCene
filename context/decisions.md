@@ -2,6 +2,17 @@
 
 Append-only. Newest first. Format: date, decision, reason.
 
+## 2026-12-15: Esc opens an in-app menu instead of quitting
+Esc opens a menu (Key bindings, Resume, Quit) and `?` does the same. Quit moved into the menu.
+Reason: one obvious place to find settings, and Esc is the key people try first. Cost: Esc no longer
+closes the window straight away.
+
+## 2026-12-15: Key bindings live in `KeyMap`, saved per user
+Each action has up to three keys, saved to `~/.processcene/keys.properties` (not in the repo, so
+presenters can differ). Esc and `1`-`9` can't be reassigned, so nobody gets locked out. Defaults keep
+every old key and add arrows, Page Up/Down, `<` `>` `,` `.`. A key can do only one thing: binding one
+that is in use moves it. Saved bindings win over new defaults until the user hits "Reset all to defaults".
+
 ## 2026-12-11: Connection string env var is `MONGODB_URI`
 Decks read `MONGODB_URI`, falling back to `ATLAS_URI` so existing shells keep working
 (`MongoDBSearchAdapter.uriFromEnv()`). We say "MongoDB" rather than "Atlas" in new code

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
 ## Current state
 - App builds and runs on JDK 21. `Demo` (the default deck) is the no-services smoke test: clean, no
@@ -46,13 +46,22 @@ What changed:
 - `AnalysisSlide` and `SearchTeamSolr` are deleted (2026-12-12); `ShowAndTellPresentation` and
   `FundamentalsCene` (2026-12-14), after their slides moved into `Demo`.
 
+## Key bindings menu (Afi, 2026-12-15, PR into `Hackathon`)
+- Esc (or `?`) opens a menu over any deck; "Key bindings" lets you change which keys move slides,
+  steps and variations. Saved to `~/.processcene/keys.properties`. Esc no longer quits; use the menu's Quit.
+- New defaults: arrows and Page Up/Down move through the deck; `>` `<` (also `.` `,`) move between steps.
+- `t` now jumps to the table of contents wherever the deck puts it (it assumed slide 1).
+- `PROCESSCENE_MENU_SHOT=<file.png>` saves a screenshot of the settings screen (add
+  `PROCESSCENE_MENU_SHOT_SCREEN=menu` for the top-level menu).
+- Not yet tried: Page Up/Down and Home/End on a real clicker.
+
 ## Who is doing what
 | Person | Focus |
 |---|---|
 | Erik | Lucene slides: `LuceneTextPresentation`, hover details on `AllyzersSlide` / `InvertedIndexSlide`, `FieldStorageSlide` |
 | Diego | _tbd_ |
 | Pavel | Galaxy theme rollout: done (PR #6); Solr slides left out (need Solr) |
-| Afi | _tbd_  |
+| Afi | Esc menu and key bindings settings screen (PR open) |
 
 ## Blockers
 - None. Everyone on the team now has write access to the repo (issue #3 resolved).
