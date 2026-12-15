@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class AllyzersSlide extends BaseSlide {
+public class AllAnalyzersSlide extends BaseSlide {
   private final String text;
 //  private final org.processcene.TextAnalyzer[] text_analyzers = new org.processcene.TextAnalyzer[] {
 //      new org.processcene.lucene.LuceneAnalyzer(), new org.processcene.solr.SolrAnalyzer()
@@ -27,7 +27,7 @@ public class AllyzersSlide extends BaseSlide {
   private String hovered_analyzer;
   private int hovered_position;
 
-  public AllyzersSlide(String title, TextAnalyzer text_analyzer, String text) {
+  public AllAnalyzersSlide(String title, TextAnalyzer text_analyzer, String text) {
     super(title);
 
     this.text_analyzer = text_analyzer;

@@ -107,8 +107,8 @@ public class Demo extends ProcessCene {
 
     // ---- DUP-ISH: analysis overviews ----
     LuceneAnalyzer lucene_analyzers = new LuceneAnalyzer();
-    add(new AllyzersSlide("Analysis", lucene_analyzers, "Here is a text string"));
-    add(new AllyzersSlide("Analysis Overview", lucene_analyzers, "Let's Analyze: AtlasSearch"));
+    add(new AllAnalyzersSlide("Analysis", lucene_analyzers, "Here is a text string"));
+    add(new AllAnalyzersSlide("Analysis Overview", lucene_analyzers, "Let's Analyze: AtlasSearch"));
 
     // ---- query parsing, scoring ----
     add(new QueryParsingSlide("Query Parsing"));
@@ -180,27 +180,27 @@ public class Demo extends ProcessCene {
 
     LinkedHashMap<String, Analyzer> a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("custom.ngramtokenizer", custom_ngramtokenizer);
-    add(new AllyzersSlide("custom.ngramtokenizer", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
+    add(new AllAnalyzersSlide("custom.ngramtokenizer", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
 
     a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("autocomplete.default", autocomplete_default);
-    add(new AllyzersSlide("autocomplete.default", new LuceneTextAnalyzers(a_config), "la amante me agarro de niñera"));
+    add(new AllAnalyzersSlide("autocomplete.default", new LuceneTextAnalyzers(a_config), "la amante me agarro de niñera"));
 
     a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("autocomplete.default", autocomplete_default);
-    add(new AllyzersSlide("autocomplete.default", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
+    add(new AllAnalyzersSlide("autocomplete.default", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
 
     a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("autocomplete.standardngrams", autocomplete_standardngrams);
-    add(new AllyzersSlide("autocomplete.standardngrams", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
+    add(new AllAnalyzersSlide("autocomplete.standardngrams", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
 
     a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("custom.standardngrams", custom_standardngrams);
-    add(new AllyzersSlide("custom.standardngrams", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
+    add(new AllAnalyzersSlide("custom.standardngrams", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
 
     a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("opensearch.wildcard", opensearch_wildcard);
-    add(new AllyzersSlide("opensearch.wildcard", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
+    add(new AllAnalyzersSlide("opensearch.wildcard", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
 
     a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("custom.magnet", new Analyzer() {
@@ -210,7 +210,7 @@ public class Demo extends ProcessCene {
         return new Analyzer.TokenStreamComponents(tokenizer);
       }
     });
-    add(new AllyzersSlide("custom.magnet", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
+    add(new AllAnalyzersSlide("custom.magnet", new LuceneTextAnalyzers(a_config), "hayneedlehay"));
 
     a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("custom.keyword_ngrams", new Analyzer() {
@@ -225,7 +225,7 @@ public class Demo extends ProcessCene {
         return new PatternReplaceCharFilter(Pattern.compile("(-)"), "", reader);
       }
     });
-    add(new AllyzersSlide("custom.keyword_ngrams", new LuceneTextAnalyzers(a_config), "PDQ-3655"));
+    add(new AllAnalyzersSlide("custom.keyword_ngrams", new LuceneTextAnalyzers(a_config), "PDQ-3655"));
 
     a_config = new LinkedHashMap<>(basic_analyzers);
     a_config.put("custom.right_edges", new Analyzer() {
@@ -243,7 +243,7 @@ public class Demo extends ProcessCene {
         return new PatternReplaceCharFilter(Pattern.compile("(-)"), "", reader);
       }
     });
-    add(new AllyzersSlide("custom.right_edges", new LuceneTextAnalyzers(a_config), "PDQ-3655"));
+    add(new AllAnalyzersSlide("custom.right_edges", new LuceneTextAnalyzers(a_config), "PDQ-3655"));
 
     // custom.right_edges as a MongoDB Search custom analyzer definition:
 //    {
@@ -279,20 +279,20 @@ public class Demo extends ProcessCene {
 
     // Scratch: more strings worth running through the analyzers
 //    LuceneAnalyzer analyzer = new LuceneAnalyzer();
-//    add(new AllyzersSlide("Allyzers", analyzer, "좋은 아침이에요"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "좋은 아침이에요"));
 //    // 友達と公園にアイスクリムを食べに行きます
 //    // And then: 友だちと公園にアイスクリムを食べに行きます
-//    add(new AllyzersSlide("Allyzers", analyzer, "友達と公園にアイスクリムを食べに行きます"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "友だちと公園にアイスクリムを食べに行きます"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "寿司とお水を食べたい"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "bob@examplecorp.com"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "電車の中ではあの知らない人はカーネルおじさんみたいです"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "牛乳"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "ぎゅうにゅう"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "寿司と水"));
-//    add(new AllyzersSlide("all", analyzer, "hay hay hay hay needle hay hay hay hay"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "Nike Air Jordans"));
-//    add(new AllyzersSlide("Allyzers", analyzer, "/search-fundamentals-nyclocal-20250917-new-york"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "友達と公園にアイスクリムを食べに行きます"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "友だちと公園にアイスクリムを食べに行きます"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "寿司とお水を食べたい"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "bob@examplecorp.com"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "電車の中ではあの知らない人はカーネルおじさんみたいです"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "牛乳"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "ぎゅうにゅう"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "寿司と水"));
+//    add(new AllAnalyzersSlide("all", analyzer, "hay hay hay hay needle hay hay hay hay"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "Nike Air Jordans"));
+//    add(new AllAnalyzersSlide("Allyzers", analyzer, "/search-fundamentals-nyclocal-20250917-new-york"));
   }
 
   @Override

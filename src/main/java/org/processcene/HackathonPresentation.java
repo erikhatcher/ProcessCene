@@ -7,9 +7,7 @@ import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.LuceneAnalyzer;
 import org.processcene.mongodb.search.FacetsSlide;
 import org.processcene.mongodb.search.MongoDBSearchAdapter;
-import org.processcene.mongodb.search.MongoTheme;
 import org.processcene.solr.SolrTaggerSlide;
-import processing.core.PImage;
 
 import java.util.Arrays;
 import java.util.List;
@@ -70,7 +68,7 @@ public class HackathonPresentation extends ProcessCene {
         if (texts_to_analyze.length > 1) {
           add(new BulletPointsSlide(s, new String[]{}));
         }
-        add(new AllyzersSlide("Analysis: " + s, lucene_analyzers, s));
+        add(new AllAnalyzersSlide("Analysis: " + s, lucene_analyzers, s));
         add(new FieldStorageSlide("Keyword", s, lucene_analyzers, "lucene.keyword"));
         add(new FieldStorageSlide("Standard", s, lucene_analyzers, "lucene.standard"));
         add(new FieldStorageSlide("StandardNGram", s, lucene_analyzers, "StandardNGram"));

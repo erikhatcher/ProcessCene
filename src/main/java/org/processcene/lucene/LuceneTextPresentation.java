@@ -1,6 +1,6 @@
 package org.processcene.lucene;
 
-import org.processcene.AllyzersSlide;
+import org.processcene.AllAnalyzersSlide;
 import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.ProcessCene;
@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Lucene-level look at a few strings: lists them, indexes them as one document each
- * (InvertedIndexSlide, lucene.standard), then analyzes each one (AllyzersSlide).
+ * (InvertedIndexSlide, lucene.standard), then analyzes each one (AllAnalyzersSlide).
  * <p>
  * bin/processcene org.processcene.lucene.LuceneTextPresentation "First string" "Second string"
  */
@@ -38,7 +38,7 @@ public class LuceneTextPresentation extends ProcessCene {
 
     add(new BulletPointsSlide("Strings", texts));
     for (String text : texts) {
-      add(new AllyzersSlide("Analysis: " + text, lucene_analyzers, text));
+      add(new AllAnalyzersSlide("Analysis: " + text, lucene_analyzers, text));
     }
     for (String analyzerName : lucene_analyzers.getAnalyzerNames()) {
       add(new InvertedIndexSlide("Inverted Index", documents, lucene_analyzers, analyzerName)
