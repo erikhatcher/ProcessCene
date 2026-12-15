@@ -54,6 +54,16 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - TODOs: deck-ify `Setup` and fold in `bin/install` (setup with pretty status and output); a MongoDB
   export mode logging every pipeline/driver command, with or without responses (CommandListener in
   `MongoDBSearchAdapter.createClient`). Reformatted the `bin/processcene` usage (blank lines between decks).
+- `HackathonPresentation` sets `MongoDarkTheme` explicitly (dc386b2).
+- Smoke runs of every deck (hackathon, lucene, search, mdb, solr, sayt): all clean. Gotchas found:
+  curly "smart" quotes on the command line split the text into words (retype with straight quotes);
+  Surround needs explicit operators (`Doc OR one`), so a plain multi-word string is a parse error on
+  the Query Parsing slide; the Solr Tagger only matches exact names, so "Charlotesville" got no tag
+  while "Charlottesville" does (Solr and the tagger were fine all along).
+- The split timing showed MongoDB connects of 0.7-3.7 s (likely DNS for the +srv lookup) and one
+  slow data load (3.7 s vs. the usual ~0.3 s), so a slow start can be either.
+- Pavel opened PR #10: Export to HTML (Esc menu, native folder picker, offline player + ZIP,
+  `PROCESSCENE_EXPORT=<dir>`); merges cleanly with today's work, not yet reviewed.
 
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
