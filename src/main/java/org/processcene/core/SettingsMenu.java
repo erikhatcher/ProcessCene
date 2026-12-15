@@ -92,6 +92,9 @@ public class SettingsMenu {
     int left_right = coded ? (code == KeyMap.VK_LEFT ? -1 : code == KeyMap.VK_RIGHT ? 1 : 0) : 0;
 
     if (mode == Mode.MENU) {
+      // TODO(Afi?): a keyboard shortcut to quit from the menu, e.g. "q" (and maybe a first letter for each
+      //  item: "k" Key bindings, "r" Resume). Today Quit is only reachable by arrowing down to it + Enter.
+      //  Only in MENU mode: in CAPTURE mode "q" must stay bindable.
       menu_index = Math.floorMod(menu_index + up_down, MENU_ITEMS.length);
       if (enter) {
         switch (menu_index) {

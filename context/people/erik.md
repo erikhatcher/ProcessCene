@@ -249,3 +249,7 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   when the missing-index warning slide is shown. See the `TODO(Pavel)` in `AtlasDemo.java`.
 - His open "Analyzer-name bug" item: fixed for `Demo` (c59f3f2); `ShowAndTellPresentation`,
   the other deck with bad names, is deprecated.
+
+### For Afi
+- Quit from the menu by keyboard: today it's arrow down to Quit + Enter. TODO in
+  `SettingsMenu.keyPressed` suggests "q" (main menu only; in capture mode "q" must stay bindable).
