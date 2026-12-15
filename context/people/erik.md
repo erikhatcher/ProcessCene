@@ -6,6 +6,25 @@
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
+### 2026-12-15
+- Renamed `AllyzersSlide` to `AllAnalyzersSlide` (ba3ff37).
+- QueryRunner's "documents" count was the number of docs returned, not matched. `SearchResponse`
+  now has `num_found` (+ `matches()`) from every adapter: Lucene `totalHits`, Solr `numFound`,
+  MongoDB `$$SEARCH_META` with `count: lowerBound` (exact up to 1000, shown as "1,000+" past it).
+  Checked against `$searchMeta`: purple rain 98, keanu reeves 54, prince 187 (8f7d9ab).
+- TODOs: make `FacetsSlide` generic (any adapter, any facet fields/types) (eb09ee4); a keyboard
+  Quit in `SettingsMenu`, noted for Afi below (d4b94ef).
+- `MongoDBSearchAdapter` handles `_id`s of any type (String or ObjectId): the avatar cross-ref is
+  keyed on the raw `_id`, and hits that aren't among the loaded avatars are skipped.
+- `AsYouTypeSlide` (still local, untracked) fleshed out: takes a `SearchEngineAdapter` (MongoDB for
+  now) and a query, one step per typed character. Queries are ported function for function from
+  `suggest.js` in mongodb-developer/mongodb-search-as-you-type-suggest (examples/movies) against
+  `sample_mflix.entities` on its "default" index (the repo's `entities_index_config.json`).
+  "matr" returns the same ten as the repo's README. Shows highlight hits, type chips, and the
+  article's score figure filled in from scoreDetails for the hovered (else top) suggestion:
+  ( exact ×10 + lowercased ×5 + shingled ×7 + edge + english ×0.7 + phonetic ×0.5 ) × weight.
+  "the matrix" → The Matrix: 5.00 + 35.39 + 8.38 + 2.41 + 3.63 = 54.81 × 17.4 = 953.77, the score.
+  `HackathonPresentation` has one per text (uncommitted, since it needs the slide).
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
   a search-deck tour against MongoDB. Tried PR #7 (`LuceneAnalyzer` accepting "Standard"/"English")
@@ -215,12 +234,12 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
     outline), inverted indexes, "Analysis" vs "Analysis Overview".
   - The splash still says "ATLAS SEARCH"; "Solr Tagger on Movies" needs a `tagger` collection that
     `bin/install` doesn't create; the Table of Contents lists 18 of 24 sections with no "more" note.
-  - Unused slides still to judge: `AsYouTypeSlide` (below).
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
   parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
   abstraction like `TextAnalyzer` (TODO in the code).
-- `AsYouTypeSlide` (local only, untracked): decide whether to keep it, wire it to real
-  suggestions, or drop it.
+- `AsYouTypeSlide` (local only, untracked): now real MongoDB suggestions with the score figure;
+  commit it (with the `HackathonPresentation` wiring) when ready. Startup: the two adapter
+  `aggregate.into array` loads take 3-6 s, worth checking which adapter is slow.
 
 ### Solr Tagger (parked)
 - GeoNames tags very short names ("to" matches Tô, To): population floor or stopwords at load.

@@ -11,7 +11,6 @@ import org.bson.BsonArray;
 import org.bson.BsonDocument;
 import org.bson.Document;
 import org.bson.conversions.Bson;
-import org.bson.types.ObjectId;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.ProcessCene;
 import org.processcene.core.ResponseDocument;
@@ -48,7 +47,7 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
   public final MongoDatabase database;
   public final MongoClient client;
   public final MongoCollection<Document> collection;
-  private final Map<ObjectId, Integer> doc_map = new HashMap<>();
+  private final Map<Object, Integer> doc_map = new HashMap<>();  // _id (ObjectId or String) -> avatar index
   public Document subset_filter = null;
   private List<Document> documents = new ArrayList<>();
   /** Run a second explain() aggregation per search to fill SearchResponse.explain. */
@@ -151,15 +150,16 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
         docs.subList(0, (docs.size() > ProcessCene.MAX_DOCS) ? ProcessCene.MAX_DOCS : docs.size());
 
     long start = System.currentTimeMillis();
-    List<ObjectId> obj_ids = new ArrayList<>();
+    List<Object> ids = new ArrayList<>();
     for (int i = 0; i < documents.size(); i++) {
       Document doc = documents.get(i);
       int index = i + 1; // cross-reference for each doc to know where in the list it is
       doc.put("index", index);
 
-      ObjectId obj_id = documents.get(i).getObjectId("_id");
-      obj_ids.add(obj_id);
-      doc_map.put(obj_id, index); // cross-ref to know where an _id is in the full list
+      // _id as is: an ObjectId, or a String like the entities collection's "title-The Matrix"
+      Object id = doc.get("_id");
+      ids.add(id);
+      doc_map.put(id, index); // cross-ref to know where an _id is in the full list
     }
     long end = System.currentTimeMillis();
     System.out.println("MongoDBSearchAdapter: building obj_id cross-ref: " + (end - start) + "ms");
@@ -170,7 +170,8 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
       //        "path": "_id",
       //            "value": [ObjectId("5ca4bbcea2dd94ee58162a72"), ObjectId("5ca4bbcea2dd94ee58162a91")]
       //      }
-      subset_filter = new Document("in", new Document("path", "_id").append("value", obj_ids));
+      // `in` needs _id indexed for it: ObjectIds are by default, string _ids need a "token" mapping
+      subset_filter = new Document("in", new Document("path", "_id").append("value", ids));
 //    System.out.println("subset_filter = " + subset_filter);
     }
   }
@@ -243,15 +244,16 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
     for (int i = 0; i < search_results.size(); i++) {
       Bson hit = search_results.get(i);
       BsonDocument atlas_doc = hit.toBsonDocument();
-      ObjectId obj_id = atlas_doc.getObjectId("_id").getValue();
+      Object id = ((Document) hit).get("_id");
+      Integer index = doc_map.get(id);
+      if (index == null) continue;  // not one of the loaded documents
 
       ResponseDocument rd = new ResponseDocument();
 
-      int index = doc_map.get(obj_id);
       Document document = documents.get(index - 1);
       rd.id = index;  //
 
-      rd.fields.put("_id", obj_id);
+      rd.fields.put("_id", id);
       rd.fields.put("title", document.getString("title"));
       float score = (float) atlas_doc.getDouble("score").getValue();
       if (score > response.max_score) response.max_score = score;
