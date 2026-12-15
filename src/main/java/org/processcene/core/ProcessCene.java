@@ -97,6 +97,61 @@ public class ProcessCene extends PApplet {
     }
   }
 
+  Slide currentSlide() {
+    return slides.get(current_slide_index);
+  }
+
+  int currentSlideIndex() {
+    return current_slide_index;
+  }
+
+  int slideCount() {
+    return slides.size();
+  }
+
+  // ---- HTML export: Esc menu "Export to HTML", or PROCESSCENE_EXPORT=<dir> (exports, then exits) ----
+  private HtmlExporter exporter;
+  private String export_message;
+  private int export_message_until = -1;
+
+  /** Export the whole deck to a self-contained HTML player in `dir` (null: ~/ProcessCene Exports/...). */
+  public void startHtmlExport(java.io.File dir, boolean exit_when_done) {
+    if (exporter != null && !exporter.isDone()) return;
+    exporter = new HtmlExporter(this, dir != null ? dir : HtmlExporter.defaultDir(this), exit_when_done);
+  }
+
+  boolean isExporting() {
+    return exporter != null && !exporter.isDone();
+  }
+
+  /** Called by HtmlExporter when it is done (index == null: cancelled or failed). */
+  void exportFinished(java.io.File index, String message) {
+    export_message = message;
+    export_message_until = millis() + 10000;
+    if (index != null && System.getenv("PROCESSCENE_EXPORT") == null) {
+      try {
+        if (java.awt.Desktop.isDesktopSupported()) java.awt.Desktop.getDesktop().browse(index.toURI());
+      } catch (Exception e) {
+        System.err.println("HtmlExporter: couldn't open a browser: " + e);
+      }
+    }
+  }
+
+  private void drawExportMessage() {
+    if (export_message == null || millis() > export_message_until) return;
+    push();
+    textAlign(LEFT, CENTER);
+    theme.bodyFont(this, 14);
+    float w = Math.min(width - 40, textWidth(export_message) + 40), h = 40;
+    float x = (width - w) / 2, y = height - h - 18;
+    noStroke();
+    fill(0, 200);
+    rect(x, y, w, h, 10);
+    fill(theme.color_by_name("accent"));
+    text(export_message, x + 20, y + h / 2 - 1, w - 40, h);
+    pop();
+  }
+
   public void setSlide(int i) {
     current_slide_index = i;
     Slide current_slide = slides.get(current_slide_index);
@@ -202,6 +257,9 @@ public class ProcessCene extends PApplet {
 
     fill(theme.foreground);
 
+    String export_dir = System.getenv("PROCESSCENE_EXPORT");
+    if (export_dir != null && !export_dir.isBlank()) startHtmlExport(new java.io.File(export_dir), true);
+
 //    org.processcene.core.TableOfContentsSlide toc_slide = new org.processcene.core.TableOfContentsSlide(slides, toc_bullet_image, this);
 //    slides.add(1, toc_slide);
 //
@@ -225,6 +283,11 @@ public class ProcessCene extends PApplet {
 
   @Override
   public void draw() {
+    if (isExporting()) {
+      // no hover effects in an export: park the mouse far off the slide
+      mouseX = pmouseX = -10000;
+      mouseY = pmouseY = -10000;
+    }
     background(theme.background);
     theme.drawBackdrop(this);
 
@@ -267,8 +330,15 @@ public class ProcessCene extends PApplet {
       }
     }
 
+    if (isExporting()) {
+      exporter.frame();          // capture the slide before anything is drawn over it
+      if (isExporting()) exporter.drawOverlay();
+      return;
+    }
+
     menu.draw(this);
     if (current_slide_index == 0 && menu_shot_file == null && tour_dir == null) menu.drawHint(this);
+    drawExportMessage();
 
     menuShot();
     tour();
@@ -434,6 +504,11 @@ public class ProcessCene extends PApplet {
     char pressed = event.getKey();
     if (menu_shot_file != null) { key = 0; return; }  // screenshot mode ignores the keyboard
 
+    if (isExporting()) {
+      if (pressed == ESC) { key = 0; exporter.cancel(); }
+      return;
+    }
+
     if (pressed == ESC) {
       key = 0;  // Processing exits on Esc unless the key is zeroed during keyPressed
       if (menu.isOpen()) menu.back(); else menu.open();
@@ -454,7 +529,7 @@ public class ProcessCene extends PApplet {
   @Override
   public void keyTyped(KeyEvent event) {
     char typed = event.getKey();
-    if (menu_shot_file != null) return;
+    if (menu_shot_file != null || isExporting()) return;
     if (typed == ESC) return;  // handled in keyPressed
 
     if (menu.isOpen()) {
@@ -487,7 +562,7 @@ public class ProcessCene extends PApplet {
 
   @Override
   public void mouseClicked(MouseEvent event) {
-    if (menu.isOpen()) return;
+    if (menu.isOpen() || isExporting()) return;
     Slide current_slide = slides.get(current_slide_index);
     try {
       current_slide.mouseClicked(event);

@@ -14,7 +14,7 @@ import processing.event.KeyEvent;
 public class SettingsMenu {
   private enum Mode { CLOSED, MENU, KEYS, CAPTURE }
 
-  private static final String[] MENU_ITEMS = {"Key bindings", "Resume presentation", "Quit"};
+  private static final String[] MENU_ITEMS = {"Key bindings", "Export to HTML", "Resume presentation", "Quit"};
 
   private final KeyMap keys;
   private Mode mode = Mode.CLOSED;
@@ -99,7 +99,8 @@ public class SettingsMenu {
       if (enter) {
         switch (menu_index) {
           case 0: mode = Mode.KEYS; row = 0; slot = 0; message = ""; break;
-          case 1: close(); break;
+          case 1: close(); p.startHtmlExport(null, false); break;
+          case 2: close(); break;
           default: p.exit(); break;
         }
       }
@@ -185,7 +186,7 @@ public class SettingsMenu {
   private static final int[] GROUP_STARTS = {0, 4, 8}; // indexes into KeyMap.Action.values()
 
   private static final float KEYS_W = 820, KEYS_H = 750;
-  private static final float MENU_W = 820, MENU_H = 430;
+  private static final float MENU_W = 820, MENU_H = 498;
   private static final float PAD = 40;
   private static final float ROW_H = 30, GROUP_H = 28, CAP_H = 24;
 

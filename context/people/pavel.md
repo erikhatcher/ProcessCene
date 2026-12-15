@@ -32,6 +32,13 @@ deck set looks consistent and good. Branch: `galaxy-theme-rollout`.
       `Demo` and `ShowAndTellPresentation`. Team item, not fixed on my branch.
 
 ## Log
+### 2026-12-15
+- Built **Export to HTML** (branch `html-export`, on top of Afi's `afi/settings-menu`, PR #9): an Esc menu
+  item (and `PROCESSCENE_EXPORT=<dir>`) that records every slide/variation/step, with animations, into a
+  self-contained HTML player plus a `.zip`, for sales/SAs without Java or a live backend. `core/HtmlExporter`
+  + `resources/export/player.html`. `Demo`: 64 steps, about 1m40s, 11 MB zip.
+- Closed PR #7 (superseded by Erik's 9305894).
+
 ### 2026-12-11
 - Rollout marked complete. Opened PR #6 (`galaxy-theme-rollout` -> `Hackathon`); verified `AtlasDemo` and
   Erik's `bin/processcene` launcher on the branch.

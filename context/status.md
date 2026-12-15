@@ -55,6 +55,12 @@ What changed:
   `PROCESSCENE_MENU_SHOT_SCREEN=menu` for the top-level menu).
 - Not yet tried: Page Up/Down and Home/End on a real clicker.
 
+## Export to HTML (Pavel, 2026-12-15, branch `html-export`, needs Afi's PR #9)
+- Esc menu -> **Export to HTML** (or `PROCESSCENE_EXPORT=<dir>`): walks the deck, records each step's animation
+  and a settled still, writes `~/ProcessCene Exports/<Deck>-<timestamp>/index.html` + `.zip`. The page needs no
+  Java and no backend (results are frozen at export time); space/arrows, slide list, full screen, autoplay.
+- Not captured: hover-only states (the mouse is parked off-screen) and anything a viewer would type.
+
 ## Who is doing what
 | Person | Focus |
 |---|---|

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --bg: __BACKGROUND__;
+    --fg: #e8eef0;
+    --muted: #8aa1ab;
+    --accent: #00ed64;
+    --chrome: rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0 0 46px 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  #frame { max-width: 100%; max-height: 100%; width: auto; height: auto; aspect-ratio: auto;
+    object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px;
+    padding: 8px 14px; background: var(--chrome); backdrop-filter: blur(6px); transition: opacity .3s;
+    font-size: 13px; }
+  body.idle #progress { opacity: 0; }
+  body.idle #bar { opacity: .35; }
+  #bar button { background: none; border: 1px solid rgba(255,255,255,.22); color: var(--fg); border-radius: 6px;
+    padding: 4px 10px; font: inherit; cursor: pointer; min-width: 36px; }
+  #bar button:hover { border-color: var(--accent); color: var(--accent); }
+  #bar button.on { border-color: var(--accent); color: var(--accent); }
+  #where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #where b { color: var(--accent); font-weight: 600; }
+  #where span { color: var(--muted); }
+  #keys { color: var(--muted); white-space: nowrap; }
+  #progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--accent); width: 0; transition: width .25s, opacity .3s; }
+  #slides { position: fixed; top: 0; right: 0; bottom: 46px; width: min(360px, 90vw); overflow-y: auto;
+    background: rgba(0,0,0,.82); backdrop-filter: blur(8px); padding: 14px 0; transform: translateX(100%);
+    transition: transform .25s; }
+  #slides.open { transform: none; }
+  #slides a { display: block; padding: 8px 18px; color: var(--fg); text-decoration: none; }
+  #slides a:hover { background: rgba(255,255,255,.07); }
+  #slides a.current { color: var(--accent); }
+  #slides a small { color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { #keys { display: none; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="stage"><img id="frame" alt=""></div>
+<nav id="slides" aria-label="Slides"></nav>
+<div id="bar">
+  <button id="prev" title="Back (←)">←</button>
+  <button id="next" title="Next (space / →)">→</button>
+  <button id="play" title="Autoplay (p)">▶</button>
+  <div id="where"></div>
+  <div id="keys">space/→ next · ← back · s slides · f full screen · p play</div>
+  <button id="list" title="Slides (s)">☰</button>
+  <button id="full" title="Full screen (f)">⛶</button>
+</div>
+<script>
+// Exported __EXPORTED__ by ProcessCene. Each step: a still (the settled frame) and an optional
+// animation, [frame, ms since the step began] pairs, played before the still.
+const STEPS = __STEPS__;
+const AUTOPLAY_HOLD_MS = 3500;
+
+const img = document.getElementById('frame');
+const where = document.getElementById('where');
+const progress = document.getElementById('progress');
+const slidesNav = document.getElementById('slides');
+const playBtn = document.getElementById('play');
+let index = 0, timers = [], autoplay = null;
+const cache = new Map();
+
+function src(name) { return 'frames/' + name; }
+function preload(i) {
+  if (i < 0 || i >= STEPS.length) return;
+  const s = STEPS[i];
+  for (const name of [...s.anim.map(a => a[0]), s.still]) {
+    if (!cache.has(name)) { const im = new Image(); im.src = src(name); cache.set(name, im); }
+  }
+}
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+function show(i, animate) {
+  index = Math.max(0, Math.min(STEPS.length - 1, i));
+  clearTimers();
+  const s = STEPS[index];
+  if (animate && s.anim.length > 1) {
+    img.src = src(s.anim[0][0]);
+    const t0 = s.anim[0][1];
+    for (let k = 1; k < s.anim.length; k++) {
+      timers.push(setTimeout(() => { img.src = src(s.anim[k][0]); }, s.anim[k][1] - t0));
+    }
+    const last = s.anim[s.anim.length - 1][1] - t0;
+    timers.push(setTimeout(() => { img.src = src(s.still); }, last + 150));
+  } else {
+    img.src = src(s.still);
+  }
+  const stepText = s.steps > 0 ? ` <span>· step ${s.step}/${s.steps}</span>` : '';
+  const varText = s.variations > 1 ? ` <span>· variation ${s.variation}/${s.variations}</span>` : '';
+  const slideCount = STEPS[STEPS.length - 1].slide + 1;
+  where.innerHTML = `<b>${s.slide + 1}/${slideCount}</b> ${escapeHtml(s.title)}${varText}${stepText}`;
+  progress.style.width = ((index + 1) / STEPS.length * 100) + '%';
+  document.querySelectorAll('#slides a').forEach(a => a.classList.toggle('current', +a.dataset.slide === s.slide));
+  if (location.hash !== '#' + (index + 1)) history.replaceState(null, '', '#' + (index + 1));
+  preload(index + 1); preload(index + 2);
+  if (autoplay) scheduleAutoplay();
+}
+function animLength(s) { return s.anim.length > 1 ? s.anim[s.anim.length - 1][1] - s.anim[0][1] : 0; }
+function next() { if (index < STEPS.length - 1) show(index + 1, true); else stopAutoplay(); }
+function prev() { show(index - 1, false); }
+function firstStepOfSlide(slide) { return STEPS.findIndex(s => s.slide === slide); }
+
+function scheduleAutoplay() {
+  clearTimeout(autoplay);
+  autoplay = setTimeout(next, animLength(STEPS[index]) + AUTOPLAY_HOLD_MS);
+}
+function stopAutoplay() { clearTimeout(autoplay); autoplay = null; playBtn.classList.remove('on'); playBtn.textContent = '▶'; }
+function toggleAutoplay() {
+  if (autoplay) { stopAutoplay(); return; }
+  playBtn.classList.add('on'); playBtn.textContent = '❚❚'; scheduleAutoplay();
+}
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
+}
+function escapeHtml(t) { return t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// slide list
+const seen = new Set();
+for (const s of STEPS) {
+  if (seen.has(s.slide)) continue;
+  seen.add(s.slide);
+  const a = document.createElement('a');
+  a.href = '#'; a.dataset.slide = s.slide;
+  a.innerHTML = `<small>${s.slide + 1}</small>${escapeHtml(s.title)}`;
+  a.onclick = e => { e.preventDefault(); show(firstStepOfSlide(s.slide), true); slidesNav.classList.remove('open'); };
+  slidesNav.appendChild(a);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  switch (e.key) {
+    case ' ': case 'ArrowRight': case 'ArrowDown': case 'PageDown': case 'Enter': next(); break;
+    case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace': prev(); break;
+    case 'Home': show(0, true); break;
+    case 'End': show(STEPS.length - 1, false); break;
+    case 'f': toggleFull(); break;
+    case 'p': toggleAutoplay(); break;
+    case 's': slidesNav.classList.toggle('open'); break;
+    case 'Escape': slidesNav.classList.remove('open'); break;
+    default: return;
+  }
+  e.preventDefault();
+});
+document.getElementById('stage').onclick = next;
+document.getElementById('next').onclick = next;
+document.getElementById('prev').onclick = prev;
+document.getElementById('play').onclick = toggleAutoplay;
+document.getElementById('full').onclick = toggleFull;
+document.getElementById('list').onclick = () => slidesNav.classList.toggle('open');
+
+// hide the controls when the mouse is still
+let idle;
+function wake() { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); }
+document.addEventListener('mousemove', wake); wake();
+
+const start = parseInt(location.hash.slice(1), 10);
+show(Number.isFinite(start) ? start - 1 : 0, true);
+</script>
+</body>
+</html>
