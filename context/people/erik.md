@@ -84,6 +84,9 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   still the headless command. Restarted my stopped Solr with `bin/install solr`: movies and geonames
   intact. A real run of `bin/processcene setup solr.tagger` (Enter) went cleanly: progress bar,
   steps and output as designed.
+- TODO (open items, MongoDB): ProcessCene for developers working with an AI tool against their own
+  MongoDB Search ("Hey Claude, analyze and display my collection and index..."), as an MCP server
+  and/or a skill.
 
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
@@ -322,6 +325,13 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   note, and could jump to a section on click.
 
 ### MongoDB
+- ProcessCene for developers building with an AI tool: "Hey Claude, analyze and display my
+  collection and index...", run against their own MongoDB Search. An MCP server (tools that open
+  the `mdb` overview, `search`, `sayt` or analysis slides for a given connection/collection/index,
+  maybe returning screenshots), a Claude Code skill wrapping `bin/processcene`, or both; goes with
+  the "deck from just a connection string" idea below. Questions: packaging (a jar/binary without
+  a clone), credentials (env, never in tool arguments or logs), and a headless/screenshot mode
+  (`PROCESSCENE_TOUR` is a start). (Added 2026-12-15.)
 - Export mode logging every pipeline/driver command, with or without responses (a CommandListener in
   `MongoDBSearchAdapter.createClient`; keep credentials out of the output). Also in the ideas doc.
 - The `mdb` overview loads all 21,349 movies as avatars it never uses (~0.5 s): a `$limit: 1` adapter.
