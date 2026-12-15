@@ -191,6 +191,8 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
     if (index_name != null) search_body.append("index", index_name);
     search_body.putAll(operator);
     search_body.append("scoreDetails", true);
+    // Total matches for SearchResponse.num_found: exact up to 1,000, a lower bound past that
+    search_body.append("count", new Document("type", "lowerBound"));
 
     Bson search_stage = new Document("$search", search_body);
 
@@ -204,6 +206,8 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
         metaSearchScore("score"),
         meta("scoreDetails", "searchScoreDetails")
     ));
+    // ...and the count, from $$SEARCH_META, on every hit
+    Bson search_meta_stage = new Document("$set", new Document("search_meta", "$$SEARCH_META"));
 
     List<Bson> search_results = new ArrayList<>();
     SearchResponse response = new SearchResponse();
@@ -211,13 +215,16 @@ public class MongoDBSearchAdapter implements SearchEngineAdapter {
 
 
       long start = System.currentTimeMillis();
-      AggregateIterable<Document> aggregate = collection.aggregate(Arrays.asList(search_stage, project_stage, limit_stage));
+      AggregateIterable<Document> aggregate = collection.aggregate(Arrays.asList(search_stage, project_stage, limit_stage, search_meta_stage));
       for (Document document : aggregate) {
         search_results.add(document);
       }
       long end = System.currentTimeMillis();
       long query_time = end - start;
       response.query_time = query_time;
+      response.num_found = search_results.isEmpty() ? 0 : ((Document) search_results.get(0)).get("search_meta", Document.class)
+          .get("count", Document.class).get("lowerBound", Number.class).longValue();
+      response.num_found_is_lower_bound = response.num_found >= 1000;
       System.out.println("MongoDBSearchAdapter: search aggregate: " + query_time + "ms");
 
     } catch (Exception e) {

@@ -14,6 +14,7 @@ import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.TopDocs;
+import org.apache.lucene.search.TotalHits;
 import org.apache.lucene.store.ByteBuffersDirectory;
 
 import java.io.IOException;
@@ -75,6 +76,8 @@ public class LuceneAdapter implements SearchEngineAdapter {
       IndexReader reader = DirectoryReader.open(index);
       IndexSearcher searcher = new IndexSearcher(reader);
       TopDocs top_docs = searcher.search(q, ProcessCene.MAX_DOCS);
+      response.num_found = top_docs.totalHits.value();
+      response.num_found_is_lower_bound = top_docs.totalHits.relation() == TotalHits.Relation.GREATER_THAN_OR_EQUAL_TO;
 
       for (ScoreDoc hit : top_docs.scoreDocs) {
         ResponseDocument rd = new ResponseDocument();

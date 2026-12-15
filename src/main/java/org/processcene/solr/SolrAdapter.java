@@ -42,7 +42,7 @@ public class SolrAdapter implements SearchEngineAdapter {
 
     JSONArray json_docs = null;
     try {
-      json_docs = solr_select(select_and_return_all);
+      json_docs = (JSONArray) solr_select(select_and_return_all).get("docs");
     } catch (Exception e) {
       // TODO: what to do with an exception here?
       throw new RuntimeException(e);
@@ -130,7 +130,8 @@ public class SolrAdapter implements SearchEngineAdapter {
     queries.add(new SolrSearchRequest(params));
   }
 
-  private JSONArray solr_select(Map<String, String> params) throws IOException, InterruptedException {
+  /** Solr's "response" object: "docs" plus "numFound" (total matches). */
+  private JSONObject solr_select(Map<String, String> params) throws IOException, InterruptedException {
     HttpClient client = HttpClient.newHttpClient();
     HttpRequest request = null;
     try {
@@ -145,7 +146,6 @@ public class SolrAdapter implements SearchEngineAdapter {
       throw new RuntimeException(e);
     }
 
-    JSONArray json_docs = new JSONArray();
     HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
     String response_body = response.body();
     if (response.statusCode() != 200) {
@@ -160,7 +160,7 @@ public class SolrAdapter implements SearchEngineAdapter {
     } catch (ParseException e) {
       throw new RuntimeException(e);
     }
-    json_docs = (JSONArray) ((JSONObject) json_response.get("response")).get("docs");
+    JSONObject solr_response = (JSONObject) json_response.get("response");
 
     // Solr pain point: get the explain and add to every doc, but can also get the debug / query parsed details / facets, etc.
     //json_response.get()
@@ -171,7 +171,7 @@ public class SolrAdapter implements SearchEngineAdapter {
 //    }
 
 
-    return json_docs;
+    return solr_response;
   }
 
   @Override
@@ -181,7 +181,9 @@ public class SolrAdapter implements SearchEngineAdapter {
 
     JSONArray search_results = new JSONArray();
     try {
-      search_results = solr_select(request.params);
+      JSONObject solr_response = solr_select(request.params);
+      search_results = (JSONArray) solr_response.get("docs");
+      response.num_found = (Long) solr_response.get("numFound");
     } catch (Exception e) {
       response.error = e.getMessage();
     }

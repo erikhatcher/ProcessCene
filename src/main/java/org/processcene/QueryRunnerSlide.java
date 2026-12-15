@@ -40,7 +40,7 @@ public class QueryRunnerSlide extends BaseSlide {
     SearchResponse response = engine.search(asr);
 
     p.text(query_string, 50, 50);
-    p.text(response.documents.size() + " found in " + response.query_time + "ms", 50, 100);
+    p.text(response.matches() + " in " + response.query_time + "ms", 50, 100);
 
     super.draw(p, step);
   }
@@ -75,7 +75,7 @@ public class QueryRunnerSlide extends BaseSlide {
         t.chip(p, "ERROR", left + 600, y + 96, MongoDarkTheme.RED);
       } else {
         float x = t.chip(p, r.query_time + " ms", left + 600, y + 96, MongoDarkTheme.LIME);
-        t.chip(p, r.documents.size() + " RESULTS", x - 10, y + 96, MongoDarkTheme.GREEN);
+        t.chip(p, r.matches().toUpperCase(), x - 10, y + 96, MongoDarkTheme.GREEN);
       }
     }
 
@@ -91,7 +91,7 @@ public class QueryRunnerSlide extends BaseSlide {
       p.fill(current ? p.theme.color_by_name("accent") : p.theme.foreground);
       p.text((current ? "\u25b8 " : "  ") + queries[i], left, y);
       p.fill(p.theme.color_by_name("muted"));
-      String stats = (ri == null) ? "\u2014" : (ri.error != null ? "error" : ri.documents.size() + " results  ·  " + ri.query_time + " ms");
+      String stats = (ri == null) ? "\u2014" : (ri.error != null ? "error" : ri.matches() + "  ·  " + ri.query_time + " ms");
       p.text(stats, left + 520, y);
       y += 38;
     }
