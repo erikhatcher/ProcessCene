@@ -16,15 +16,26 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   Quit in `SettingsMenu`, noted for Afi below (d4b94ef).
 - `MongoDBSearchAdapter` handles `_id`s of any type (String or ObjectId): the avatar cross-ref is
   keyed on the raw `_id`, and hits that aren't among the loaded avatars are skipped.
-- `AsYouTypeSlide` (still local, untracked) fleshed out: takes a `SearchEngineAdapter` (MongoDB for
+- `AsYouTypeSlide` (now in `mongodb.search`) fleshed out: takes a `SearchEngineAdapter` (MongoDB for
   now) and a query, one step per typed character. Queries are ported function for function from
-  `suggest.js` in mongodb-developer/mongodb-search-as-you-type-suggest (examples/movies) against
-  `sample_mflix.entities` on its "default" index (the repo's `entities_index_config.json`).
+  `suggest.js` in my mongodb-developer/mongodb-search-as-you-type-suggest (examples/movies) against
+  `sample_mflix.entities` on its "entities_index" (the repo's `entities_index_config.json`).
   "matr" returns the same ten as the repo's README. Shows highlight hits, type chips, and the
   article's score figure filled in from scoreDetails for the hovered (else top) suggestion:
   ( exact ×10 + lowercased ×5 + shingled ×7 + edge + english ×0.7 + phonetic ×0.5 ) × weight.
   "the matrix" → The Matrix: 5.00 + 35.39 + 8.38 + 2.41 + 3.63 = 54.81 × 17.4 = 953.77, the score.
-  `HackathonPresentation` has one per text (uncommitted, since it needs the slide).
+  Its own deck: `AsYouTypePresentation`, one slide per query: `bin/processcene sayt matr "the matrix"`.
+- `bin/processcene setup entities [uri] [--force]` (`Setup`, a Java port of the repo's `setup.js`):
+  `$merge`s the cast/genres/titles pipelines over `sample_mflix.movies` into `entities` (58,405, in
+  ~1.6 s), creates `entities_index`, and waits until it's queryable (~35 s). Pipelines and index
+  definition are resources (`entities_pipelines.json`, `entities_index_config.json`). Leaves what
+  exists alone; `--force` drops and rebuilds (it dropped my old "default" index on entities).
+- Startup timing: the 3-6 s "aggregate.into array" loads were the connection (DNS/TLS/auth, each
+  adapter has its own client, on purpose), not the data. The adapter now logs them separately,
+  e.g. `sample_mflix.movies: connected: 480ms, loaded 21349 docs: 327ms`.
+- Session transcripts exported to readable Markdown in `~/dev/ProcessCene-sessions/` (outside the
+  repo; `python3 -I export.py` there regenerates them, credentials redacted), for a write-up of
+  the hackathon work.
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
   a search-deck tour against MongoDB. Tried PR #7 (`LuceneAnalyzer` accepting "Standard"/"English")
@@ -237,9 +248,9 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
   parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
   abstraction like `TextAnalyzer` (TODO in the code).
-- `AsYouTypeSlide` (local only, untracked): now real MongoDB suggestions with the score figure;
-  commit it (with the `HackathonPresentation` wiring) when ready. Startup: the two adapter
-  `aggregate.into array` loads take 3-6 s, worth checking which adapter is slow.
+- As-you-type: `bin/processcene sayt` deck done. Ideas: show the shingled clause's role in the
+  figure (the article's image omits it), a light-theme check, and `setup` targets for other
+  missing data (e.g. the `tagger` collection `Demo` needs).
 
 ### Solr Tagger (parked)
 - GeoNames tags very short names ("to" matches Tô, To): population floor or stopwords at load.
