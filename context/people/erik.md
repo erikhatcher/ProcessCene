@@ -39,6 +39,21 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   all projects) so the raw transcripts aren't deleted after the default 30 days.
 - `bin/processcene sayt "Testing" "keanu"` ran clean; the new timing showed `connected: 3504ms,
   loaded 1 docs: 196ms`, so a slow start is the connection, which varies run to run (0.5-3.5 s).
+- As-you-type, side by side: `AsYouTypeSlide` implementations by name, "compound" (suggest.js) or
+  "autocomplete" (the operator alone on `name`, × weight). `(title, engine, implementation, query)` for
+  one; `(title, engine_a, impl_a, engine_b, impl_b, query)` types into two boxes together, the score
+  formula only on hover (over the other column), the same entity outlined in the other column. The
+  `sayt` deck: compound, autocomplete, then side by side, per query. "the matrix": after the three
+  Matrix films, compound has partial matches (Material, Martin), autocomplete heavy "The ..." titles.
+- Autocomplete's score didn't add up: `name` is also indexed as a string, so MongoDB Search ORs in a
+  lucene.standard match on it (`+$type:autocomplete/name:matrix $type:string/name:matrix` in
+  scoreDetails). The formula now shows any score part not covered by the implementation's clauses as
+  an amber "implicit" row: "matrix" → 7.15 + 4.72 implicit = 11.88 × 17.4 = 206.64.
+- `BulletPointsSlide` (branded) flows bullets into balanced columns when they'd overflow the footer,
+  with "..." for text too wide; the `mdb` overview's 9 index names now fit in two columns.
+- TODOs: deck-ify `Setup` and fold in `bin/install` (setup with pretty status and output); a MongoDB
+  export mode logging every pipeline/driver command, with or without responses (CommandListener in
+  `MongoDBSearchAdapter.createClient`). Reformatted the `bin/processcene` usage (blank lines between decks).
 
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
@@ -252,8 +267,9 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
   parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
   abstraction like `TextAnalyzer` (TODO in the code).
-- As-you-type: `bin/processcene sayt` deck done. Ideas: show the shingled clause's role in the
-  figure (the article's image omits it), a light-theme check, and `setup` targets for other
+- As-you-type: `bin/processcene sayt` deck done, with compound vs. autocomplete side by side. Ideas:
+  more implementations (e.g. autocomplete with fuzzy, or Lucene/Solr suggesters), the `sayt` usage
+  line could mention the three slides per query, a light-theme check, and `setup` targets for other
   missing data (e.g. the `tagger` collection `Demo` needs).
 
 ### Solr Tagger (parked)
