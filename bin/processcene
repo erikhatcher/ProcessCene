@@ -11,9 +11,11 @@
 #   bin/processcene search "$MONGODB_URI" sample_mflix movies fully_dynamic
 #   bin/processcene solr http://localhost:8983/solr movies
 #   bin/processcene solr http://localhost:8983/solr movies genres_ss    # facet on genres_ss
+#   bin/processcene sayt matr "the matrix"                          # as-you-type suggestions ($MONGODB_URI)
+#   bin/processcene setup entities                                  # as-you-type data + index ($MONGODB_URI)
 #
 # Decks: hackathon (HackathonPresentation), lucene (LuceneTextPresentation), mdb (OverviewPresentation), search (AtlasDemo),
-# solr (SolrOverviewPresentation). Any other name is taken as a fully qualified class name, so a
+# sayt (AsYouTypePresentation), solr (SolrOverviewPresentation). Any other name is taken as a fully qualified class name, so a
 # new deck runs without adding a case here:
 #
 #   bin/processcene org.processcene.Demo
@@ -51,9 +53,15 @@ decks:
   search [uri] [database] [collection] [index]
                                              live $search visualization (AtlasDemo); defaults:
                                              $MONGODB_URI, sample_mflix, movies, the "default" index
+  sayt <query>...                            as-you-type suggestions, typing each query a character per
+                                             step (AsYouTypePresentation); $MONGODB_URI, after
+                                             setup entities
   solr <solr url> <collection> [facet field] Solr server and collection overview (SolrOverviewPresentation);
                                              no facet field: the most common string field
                                              e.g. solr http://localhost:8983/solr movies genres_ss
+  setup entities [uri] [--force]             not a deck: build sample_mflix.entities from movies and its
+                                             "entities_index" search index, for as-you-type suggestions
+                                             (default $MONGODB_URI; --force drops and rebuilds)
   <class name> [args...]                     any other deck, by fully qualified class name
                                              e.g. org.processcene.Demo
 
@@ -75,7 +83,9 @@ deck_class() {
     lucene)    echo org.processcene.lucene.LuceneTextPresentation ;;
     mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
     search)    echo org.processcene.AtlasDemo ;;
+    sayt)      echo org.processcene.mongodb.search.AsYouTypePresentation ;;
     solr)      echo org.processcene.solr.SolrOverviewPresentation ;;
+    setup)     echo org.processcene.mongodb.search.Setup ;;
     *)         echo "$1" ;;
   esac
 }

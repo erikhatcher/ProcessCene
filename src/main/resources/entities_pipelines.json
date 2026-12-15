@@ -1,0 +1,57 @@
+{
+  "source": "examples/movies/setup.js in https://github.com/mongodb-developer/mongodb-search-as-you-type-suggest by Erik Hatcher. Each pipeline runs on sample_mflix.movies; Setup appends {$merge: {into: <entities collection>}}.",
+  "pipelines": {
+    "cast": [
+      { "$unwind": "$cast" },
+      { "$group": {
+          "_id": "$cast",
+          "avg_rating": { "$avg": "$imdb.rating" },
+          "num_movies": { "$count": {} },
+          "latest_year": { "$max": { "$toInt": { "$substr": ["$year", 0, 4] } } }
+      } },
+      { "$project": {
+          "_id": { "$concat": ["cast", "-", "$_id"] },
+          "type": "cast",
+          "name": "$_id",
+          "avg_rating": "$avg_rating",
+          "num_movies": "$num_movies",
+          "latest_year": "$latest_year",
+          "weight": "$avg_rating"
+      } }
+    ],
+    "genres": [
+      { "$unwind": "$genres" },
+      { "$group": {
+          "_id": "$genres",
+          "num_movies": { "$count": {} }
+      } },
+      { "$project": {
+          "_id": { "$concat": ["genre", "-", "$_id"] },
+          "type": "genre",
+          "name": "$_id",
+          "num_movies": "$num_movies",
+          "weight": "$num_movies"
+      } }
+    ],
+    "titles": [
+      { "$group": {
+          "_id": "$title",
+          "year": { "$max": { "$toInt": { "$substr": ["$year", 0, 4] } } },
+          "rating": { "$max": "$imdb.rating" },
+          "count": { "$count": {} }
+      } },
+      { "$project": {
+          "_id": { "$concat": ["title", "-", "$_id"] },
+          "type": "title",
+          "name": "$_id",
+          "year": "$year",
+          "count": "$count",
+          "rating": "$rating",
+          "weight": { "$multiply": [
+            { "$convert": { "input": "$rating", "to": "double", "onError": 1 } },
+            { "$cond": { "if": { "$gte": ["$year", 1990] }, "then": 2, "else": 1 } }
+          ] }
+      } }
+    ]
+  }
+}
