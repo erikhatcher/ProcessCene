@@ -97,9 +97,14 @@ if (mongotJar.isFile()) {
     tasks.named('compileMongotJava') {
         options.compilerArgs += ['-Xlint:-options']
     }
-    // ./gradlew run, like bin/processcene: mongot.jar first
+    // ./gradlew run, like bin/processcene: mongot.jar first for the mongot decks, left out for every other deck
+    // (its Lucene vector format, compiled with Java 21 preview features, breaks other decks' vector indexes)
     tasks.named('run') {
-        classpath = files(mongotJar) + classpath
+        if (application.mainClass.get().startsWith('org.processcene.mongodb.mongot.')) {
+            classpath = files(mongotJar) + classpath
+        } else {
+            classpath = classpath.filter { it != mongotJar }
+        }
     }
 }
 
