@@ -8,6 +8,11 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 
 ## Log
 ### 2026-12-16
+- Fixed Demo's Vectors slide crashing (`ServiceConfigurationError`) when `bin/install mongot` had been run:
+  mongot.jar was on every deck's classpath, and its Lucene vector format (Java 21 preview features) only
+  loads on Java 21 with `--enable-preview`. Now only `org.processcene.mongodb.mongot.*` decks get the jar,
+  in `bin/processcene` and `./gradlew run`. Not yet re-run: the mongot deck itself.
+- README rewritten as a short HOWTO: run, add services, pick a deck, present, share, make your own deck.
 - `AboutProcessCene` → `AboutProcessCeneSlide`, redesigned (flower gone): the Processing 2021 logo draws
   itself on (native strokes from the SVG), the Lucene wordmark assembles from ~2,000 scattered particles
   (they scatter from the mouse and spring back, a hit), then PROCESS + CENE slide in and meet, with a

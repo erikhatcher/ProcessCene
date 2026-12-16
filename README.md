@@ -1,125 +1,102 @@
 # ProcessCene
 
-ProcessCene = Lucene + Processing
+ProcessCene = **Process**ing + Lu**cene**: presentations that run the search engine, live.
 
-ProcessCene is a search-engine savvy interactive presentation tool.
+Each slide is a [Processing](https://processing.org) sketch that drives a real search engine and animates what
+it does: text analysis, the inverted index, relevancy scoring, vector search, facets, as-you-type suggestions.
+It works with Apache Lucene (in memory, no setup), MongoDB Search and Apache Solr. Step through a deck with
+the spacebar, or export it as a self-contained HTML page.
 
-ProcessCene adapts to several search engines and generically presents top
-documents from search results, abstracting requests and responses. In addition,
-adapted search engine has unique capabilities and presentation as detailed here:
+## HOWTO
 
-Adapts to:
- * Lucene:
-   * Inverted index introspection
-   * KNN vector search
-   * Query parsing
- * Solr: 
-   * Solr Tagger
- * Atlas Search:
-   * Facets
+### 1. Run it (Lucene only, no services)
 
-## Launching ProcessCene
-
-### Quick start with Docker (everything included)
-
-The easiest way to see every slide, including the MongoDB Search and Solr ones. Docker provides Java 21, MongoDB
-with Search, Solr and the sample movie data, and the presentation window opens in your browser. You only need Git
-and Docker (about 6 GB of disk and 6 GB of RAM for Docker):
+Needs Java 21 (the Gradle build pins it).
 
     git clone https://github.com/erikhatcher/ProcessCene
     cd ProcessCene
-    docker compose -f .devcontainer/docker-compose.yml up -d --build
+    bin/processcene org.processcene.Demo          # or: ./gradlew run
 
-The first start downloads images and data and takes several minutes. When it's done, open
-<http://localhost:6080/vnc.html?autoconnect=1&resize=scale> in a browser, then start the deck:
+`Demo` is the home deck: analyzers, the inverted index and KNN vector search. Its MongoDB and Solr slides
+appear only when those services are reachable.
 
-    docker compose -f .devcontainer/docker-compose.yml exec app bin/processcene org.processcene.Demo
+### 2. Add MongoDB Search and Solr
 
-Full step-by-step instructions, requirements, other decks, stopping/resetting and troubleshooting are in
-**[HOWTO-RUN.md](HOWTO-RUN.md)**. The container setup also works as a VS Code dev container (`.devcontainer/`).
+Pick one:
 
-### Without Docker
+- **Docker, everything included.** Java, MongoDB with Search, Solr and the sample data in containers; the
+  window shows in your browser. See **[HOWTO-RUN.md](HOWTO-RUN.md)** (also works as a VS Code dev container).
+- **On your machine.** `bin/processcene setup` opens a deck that installs and checks each service with a
+  progress bar: MongoDB Community + Search, Solr, the Solr Tagger's GeoNames data, the as-you-type
+  `entities` collection, and mongot in the JVM. Press `Enter` on a slide to run its step (uses Docker,
+  through `bin/install`).
+- **Your own MongoDB.** Point at any cluster with the `sample_mflix` sample data and search indexes:
 
-Java 21 is required (the Gradle build pins it with a toolchain).
+      export MONGODB_URI="mongodb+srv://<user>:<password>@<cluster>/"
 
-    git clone https://github.com/erikhatcher/ProcessCene
-    cd ProcessCene
-    ./gradlew run
+Solr is found at `SOLR_URL` (default `http://localhost:8983`). A slide whose service is down shows the
+error instead of crashing.
 
-Without the databases, the Lucene slides work and the MongoDB and Solr slides show an error message (see below).
+### 3. Pick a deck
 
-### External Dependencies
+    bin/processcene <deck> [args...]               # no arguments: usage for every deck
 
-Some slides depend on external systems, such as Solr or Atlas Search, being
-accessible.  If they aren't available or errors happen in communication,
-the slides will continue to run with error messages shown instead of actual content.
+| Deck | What it shows |
+|---|---|
+| `hackathon "text" ...` | The team's hackathon talk; analyzes each text (`HackathonPresentation`) |
+| `lucene "text" ...` | Analysis, inverted index and field storage of the texts in Lucene |
+| `search [uri] [db] [coll] [index]` | Live `$search` visualization (defaults: `$MONGODB_URI`, `sample_mflix.movies`, `default`) |
+| `mdb <uri> <db> <coll> [index]` | Overview of a collection and its search indexes |
+| `sayt "query" ...` | As-you-type suggestions, a character per step (after `setup entities`) |
+| `solr <url> <collection> [facet field]` | Solr server and collection overview |
+| `setup [target] [uri]` | Install and check services and data; a target shows just its slide |
+| `org.processcene.Demo` | Any deck, by class name |
 
-If you have a MongoDB Search collection set up and accessible to the sample movies
-data, setting `MONGODB_URI` to your MongoDB cluster will allow the slides that depend
-on that endpoint to work, rather than showing a connection error. (The older
-`ATLAS_URI` name is still read as a fallback.)
+### 4. Present
 
-Set this before `run`ning:
+The spacebar walks everything: each slide has *variations*, and each variation has *steps*.
 
-    export MONGODB_URI="mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority"
+| Key | Action |
+|---|---|
+| `space`, `→`, Page Down | Next (step, then variation, then slide) |
+| `←`, Page Up | Back |
+| `\` / `]` | Next / previous slide |
+| `>` `.` `[` / `<` `,` `'` | Next / previous step |
+| `=` / `-` | Next / previous variation |
+| `0`, `1`–`9`, `t` | First slide, a slide from the table of contents, the table of contents |
+| `F`, `F11` | Fullscreen (the slides scale to fit) |
+| `f` | Toggle the footer |
+| `Esc`, `?` | Menu: key bindings, Export to HTML, Quit |
 
-## Happy ProcessCene!
+Rebind keys from the menu (saved in `~/.processcene/keys.properties`). Decks can add their own keys; the
+hackathon deck jumps to its sections with `i` `p` `d` `a` `o`. The slides are designed at 1500×820; open
+the window on the display you'll present on.
 
-Keyboard navigation is key to stepping through the slides. Each slide contains one
-or more *variations*. Within each variation could be zero or more *steps*.
+### 5. Share it
 
-The simplest way to navigate through all materials is to use the `<spacebar>` to step through
-each slide, each variation within each slide, and each step within each variation.  For example, the
-`Analysis` slide has a variation for each analyzer, and within each analyzer are steps for each term emitted
-from that analyzer.
+- **HTML:** `Esc` → **Export to HTML** records every step into a folder with `index.html` and a `.zip`, which
+  plays in any browser, with no Java or services needed. Unattended: `PROCESSCENE_EXPORT=<dir> bin/processcene <deck>`.
+- **Video:** `PROCESSCENE_CAPTURE=<dir> bin/processcene <deck>` screenshots every step and stitches
+  `tour.mp4` (needs ffmpeg; `PROCESSCENE_CAPTURE_SECONDS` sets the time per step).
 
-Here are the useful key-bindings to navigate the dynamic ProcessCene presentation:
+### 6. Make your own deck
 
-| Key                          | Action                                                |
-|------------------------------|-------------------------------------------------------|
-| `<spacebar>`, `→`, Page Down | Next (step, then variation, then slide)               |
-| `←`, Page Up                 | Back (step, then variation, then slide)               |
-| \                            | Next slide                                            |
-| `]`                          | Previous slide                                        |
-| `>`, `.`, `[`                | Next step (if any)                                    |
-| `<`, `,`, `'`                | Previous step (if any)                                |
-| `=`                          | Next variation (if any)                               |
-| `-`                          | Previous variation (if any)                           |
-| `1` to `9`                   | Jump to that main slide number from Table of Contents |
-| `0`                          | First slide                                           |
-| `t`                          | Table of contents                                     |
-| `f`                          | Toggle footer                                         |
-| `Esc` or `?`                 | Open the menu                                         |
-| `F` (Shift+f), `F11`         | Toggle fullscreen                                     |
+A deck is a `ProcessCene` subclass whose constructor adds slides:
 
-### Menu and key settings
+```java
+public class MyDeck extends ProcessCene {
+  public MyDeck(String[] args) {
+    setTheme(new MongoDarkTheme());
+    add(new BulletPointsSlide("Why search?", new String[]{"Find things", "Rank them"}));
+    add(new AllAnalyzersSlide("Analysis", new LuceneAnalyzer(), "Searching High and Low"));
+  }
 
-`Esc` (or `?`) opens a menu over the deck: **Key bindings**, **Export to HTML**, **Resume presentation**, **Quit**.
-(`Esc` no longer quits straight away; use the menu's Quit.)
-Under **Key bindings** each action has up to three keys. Move with the arrow keys, press `Enter` on a key
-slot, then press the new key (arrows and Page Up/Down work too); `Backspace` clears a slot and the last
-row restores the defaults. A key can do only one thing, so binding a key that is already in use moves it.
-`Esc` itself and `1`–`9` can't be reassigned. Keys you bind are checked before a slide's own key handling,
-so a remapped key can shadow a slide-specific key.
+  public static void main(String[] args) {
+    ProcessCene.run(new MyDeck(args));
+  }
+}
+```
 
-Fullscreen scales the slides to fit the screen (bars on the sides or above and below if the shape differs). On macOS it uses native fullscreen, which needs `--add-exports java.desktop/com.apple.eawt=ALL-UNNAMED` (already set in `build.gradle` and `bin/processcene`); otherwise the window is maximized.
-
-Bindings are saved to `~/.processcene/keys.properties` (set `-Dprocesscene.keys=/path/file` to use another file).
-
-### Export to HTML (share a deck without Java)
-
-Choose **Export to HTML** in the `Esc` menu, then pick a destination folder in Finder on macOS or
-the folder picker on other platforms. Canceling returns you to the menu. Once you choose a folder,
-ProcessCene walks the whole deck (every slide, variation and step) and records it
-as a self-contained HTML player for people who don't have Java or a live Lucene, MongoDB or Solr — for
-example sales and SAs. Each step's animation is captured as it plays, then a full-resolution still once
-the screen settles; slides that call a backend show the results they got at export time. Keep the window
-size steady while it runs; `Esc` cancels.
-
-Your chosen folder receives a `<Deck>-<timestamp>/` folder containing `index.html` and `frames/`, plus
-a matching `.zip` ready to send. The page opens in your browser. In the browser: `space`/`→`
-next, `←` back, `s` slide list, `f` full screen, `p` autoplay; a link ending in `#12` opens at step 12.
-
-Without the menu: `PROCESSCENE_EXPORT=<dir> ./gradlew run -PmainClass=...` (or with `bin/processcene`)
-exports to `<dir>` and `<dir>.zip`, then exits.
-
+Run it with `bin/processcene org.processcene.MyDeck`. To write a slide, subclass `BaseSlide`, do expensive
+work in `init()` and draw in `draw(p, step)`. [CLAUDE.md](CLAUDE.md) explains the architecture: navigation,
+the search engine adapters and themes.
