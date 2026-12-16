@@ -4,6 +4,7 @@ import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.processcene.core.*;
 import org.processcene.hackathon.BranchStatsSlide;
+import org.processcene.hackathon.FinesseSlide;
 import org.processcene.hackathon.TeamSlide;
 import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.InvertedIndexSlide;
@@ -76,7 +77,7 @@ public class HackathonPresentation extends ProcessCene {
         new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
         new TeamSlide.Member("Pavel Duchovny", "Pavel's Preso", "The Galaxy theme across every deck, the $search query panel, HTML export."),
         new TeamSlide.Member("Diego Freniche", "Diego's Demo", "Set up the team's shared context and a demo of his choosing."),
-        new TeamSlide.Member("Afi Gbadago", "Afi's Finesse", "The Esc menu and key bindings, saved per presenter.")
+        new TeamSlide.Member("Afi Gbadago", "Afi's Finesse", "Fullscreen on any screen, and an Esc menu with key bindings saved per presenter.")
     )));
     add(new BulletPointsSlide("Our mission", new String[]{
         "Dust off ProcessCene, and vastly improve it",
@@ -151,9 +152,9 @@ public class HackathonPresentation extends ProcessCene {
   private void afi(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Afi's Finesse", 4, "SECTION 04  ·  AFI GBADAGO",
         "AFI'S\nFINESSE.", null, Style.WAVES));
-    add(new PlaceholderSlide("Afi's Finesse", "Afi", "HackathonPresentation.afi()",
-        "The Esc menu",
-        "Key bindings, saved per presenter"));
+    add(new FinesseSlide(FinesseSlide.Kind.FULLSCREEN));
+    add(new FinesseSlide(FinesseSlide.Kind.KEYS));
+    add(new FinesseSlide(FinesseSlide.Kind.ONE_CANVAS));
   }
 
   /** Erik: what we built, and goodbye. */
