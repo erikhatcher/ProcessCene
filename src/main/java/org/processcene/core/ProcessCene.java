@@ -199,7 +199,6 @@ public class ProcessCene extends PApplet {
 
     // Slides lay themselves out from width/height, and draw() shows them the design canvas, so
     // init() must see the same size or positions computed here would be off in a window of another size.
-    int real_w = width, real_h = height;
     width = DESIGN_W;
     height = DESIGN_H;
     try {
@@ -214,8 +213,8 @@ public class ProcessCene extends PApplet {
         System.out.println(" ===> " + name + " initialized: " + (end - start) + "ms");
       });
     } finally {
-      width = real_w;
-      height = real_h;
+      width = g.width;
+      height = g.height;
     }
 
     fill(theme.foreground);
@@ -241,6 +240,40 @@ public class ProcessCene extends PApplet {
 //    }
   }
 
+  /** One line of text, in design units. */
+  private static final float LINE = 30;
+  /** In fullscreen: lines of space above the slides, and how far the footer drops below them. */
+  private static final int TOP_LINES = 1, FOOTER_LINES = 5;
+
+  private float footer_drop = 0;
+
+  /** How far footers move down, in design units, so they sit below the slides when there is room. */
+  public float footerDrop() {
+    return footer_drop;
+  }
+
+  /**
+   * Where the canvas goes in a window of this size: {scale, x offset, y offset, footer drop}.
+   * When the window is taller than the slides' shape (fullscreen on most laptops) there is room for
+   * a line above the slides and a footer dropped five lines below them. If that is just short of fitting,
+   * the slides shrink a little (at most 8%) to make it fit; a normal window is left exactly as it was.
+   */
+  private static float[] layout(int w, int h) {
+    float fit = Math.min(w / (float) DESIGN_W, h / (float) DESIGN_H);
+    float scale = fit;
+    float room_wanted = DESIGN_H + (TOP_LINES + FOOTER_LINES) * LINE;
+    float shrunk = h / room_wanted;
+    if (shrunk < fit && shrunk >= 0.92f * fit) scale = shrunk;
+
+    float free = h - DESIGN_H * scale;                 // vertical space around the canvas, in pixels
+    float top = Math.min(TOP_LINES * LINE * scale, free / (TOP_LINES + FOOTER_LINES));
+    float drop = Math.min(FOOTER_LINES * LINE, Math.max(0, (free - top) / scale));
+    // centre the slides plus their footer drop in the window
+    float off_y = top + (free - top - drop * scale) / 2f;
+    float off_x = (w - DESIGN_W * scale) / 2f;
+    return new float[]{scale, off_x, off_y, drop};
+  }
+
   /** Draws the deck on the design canvas (DESIGN_W x DESIGN_H); draw() scales that to the window. */
   private void drawDeck() {
     Slide current_slide = slides.get(current_slide_index);
@@ -262,6 +295,8 @@ public class ProcessCene extends PApplet {
 
     // Draw the Footer
     if ((current_slide_index > 0) && show_footer && !current_slide.drawsOwnFooter() && !theme.drawFooter(this, current_slide, current_slide_index, slides.size())) {
+      push();
+      translate(0, footer_drop);
       String slide_counter = current_slide_index + 1 + "/" + slides.size();
       text(slide_counter, width - textWidth(slide_counter) - 10, height - textDescent());
       String slide_title = title;
@@ -280,6 +315,7 @@ public class ProcessCene extends PApplet {
       if (theme.footer_logo != null) {
         image(theme.footer_logo, 10, height - theme.footer_logo.height - 2);
       }
+      pop();
     }
 
     menu.draw(this);
@@ -292,10 +328,13 @@ public class ProcessCene extends PApplet {
 
     // Slides read width/height/mouseX/mouseY, so while the deck draws they see the design canvas and
     // the mouse in design coordinates. The real values are restored afterwards.
-    int real_w = width, real_h = height;
+    // The renderer's size is the truth: a resize (fullscreen) can land while a frame is drawing, and
+    // restoring a saved copy of width/height would then bring back the old size.
+    int real_w = g.width, real_h = g.height;
     int real_mx = mouseX, real_my = mouseY, real_pmx = pmouseX, real_pmy = pmouseY;
-    float scale = Math.min(real_w / (float) DESIGN_W, real_h / (float) DESIGN_H);
-    float off_x = (real_w - DESIGN_W * scale) / 2f, off_y = (real_h - DESIGN_H * scale) / 2f;
+    float[] fit = layout(real_w, real_h);
+    float scale = fit[0], off_x = fit[1], off_y = fit[2];
+    footer_drop = fit[3];
 
     // The grid (drawn by the title slides) runs past the canvas edges, so the bars keep the theme's look
     background(theme.background);
@@ -312,8 +351,8 @@ public class ProcessCene extends PApplet {
       theme.drawBackdrop(this);
       drawDeck();
     } finally {
-      width = real_w;
-      height = real_h;
+      width = g.width;
+      height = g.height;
       mouseX = real_mx;
       mouseY = real_my;
       pmouseX = real_pmx;
@@ -406,12 +445,22 @@ public class ProcessCene extends PApplet {
   // ---- menu shot: PROCESSCENE_MENU_SHOT=/some/file.png opens the key bindings screen, saves a PNG, then exits ----
   private final String menu_shot_file = System.getenv("PROCESSCENE_MENU_SHOT");
   private int menu_shot_due = -1;
+  private boolean menu_shot_fullscreen = false;
 
   private void menuShot() {
     if (menu_shot_file == null) return;
     if (menu_shot_due < 0) {
       menu_shot_due = millis() + 2500; // let the first slide settle
     } else if (millis() >= menu_shot_due) {
+      if (System.getenv("PROCESSCENE_SHOT_FULLSCREEN") != null && !menu_shot_fullscreen) {
+        // enter native fullscreen first (optionally on slide PROCESSCENE_SHOT_SLIDE), then capture after it settles
+        menu_shot_fullscreen = true;
+        String slide = System.getenv("PROCESSCENE_SHOT_SLIDE");
+        if (slide != null && slide.matches("\\d+") && Integer.parseInt(slide) < slides.size()) setSlide(Integer.parseInt(slide));
+        toggleFullscreen();
+        menu_shot_due = millis() + 7000;
+        return;
+      }
       if ("none".equals(System.getenv("PROCESSCENE_MENU_SHOT_SCREEN"))) {
         saveFrame(menu_shot_file); // plain slide, no menu
         exit();
@@ -606,8 +655,8 @@ public class ProcessCene extends PApplet {
     if (menu.isOpen()) return;
     Slide current_slide = slides.get(current_slide_index);
     // Slides work in design coordinates, so map the click out of the scaled/letterboxed window
-    float scale = Math.min(width / (float) DESIGN_W, height / (float) DESIGN_H);
-    float off_x = (width - DESIGN_W * scale) / 2f, off_y = (height - DESIGN_H * scale) / 2f;
+    float[] fit = layout(g.width, g.height);
+    float scale = fit[0], off_x = fit[1], off_y = fit[2];
     MouseEvent mapped = new MouseEvent(event.getNative(), event.getMillis(), event.getAction(),
         event.getModifiers(), Math.round((event.getX() - off_x) / scale),
         Math.round((event.getY() - off_y) / scale), event.getButton(), event.getCount());

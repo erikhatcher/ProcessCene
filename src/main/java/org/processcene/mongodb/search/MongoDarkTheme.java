@@ -128,7 +128,7 @@ public class MongoDarkTheme extends MongoTheme {
   public boolean drawFooter(ProcessCene p, Slide slide, int slide_index, int slide_count) {
     p.push();
     footer(p);
-    float y = p.height - 44;
+    float y = p.height - 44 + drop(p);
     String page = String.format("%02d / %02d", slide_index + 1, slide_count);
     p.textFont(mono, 13);
     p.fill(MUTED);
@@ -189,8 +189,13 @@ public class MongoDarkTheme extends MongoTheme {
   }
 
   /** Brand footer: logo + tagline on the left. */
+  /** How far footers move down, so they sit two lines below the slides when the deck is letterboxed. */
+  private static float drop(PApplet p) {
+    return (p instanceof ProcessCene) ? ((ProcessCene) p).footerDrop() : 0;
+  }
+
   public void footer(PApplet p) {
-    float y = p.height - 44;
+    float y = p.height - 44 + drop(p);
     float x = 60;
     if (footer_logo != null) {
       p.image(footer_logo, x, y);

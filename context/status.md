@@ -51,9 +51,10 @@ What changed:
   fullscreen; on macOS it is native fullscreen and needs the `--add-exports` flag in `build.gradle`
   and `bin/processcene`.
 - Slides are scaled to fit, with bars above and below (or at the sides) on a different shape. The title-slide
-  grid fills the bars.
+  grid fills the bars. In fullscreen there is a line of space above the slides and the footer sits five lines
+  below them (`TOP_LINES`, `FOOTER_LINES` in `ProcessCene`); the slides shrink up to 8% to make room.
 - `PROCESSCENE_SHOT_SIZE=WxH` opens the window at that size, for screenshots of other shapes.
-- Not done: true responsive layouts (no bars) and anchoring the footer to the window bottom.
+- Not done: true responsive layouts (no bars).
 
 ## Key bindings menu (Afi, 2026-12-15, PR into `Hackathon`)
 - Esc (or `?`) opens a menu over any deck; "Key bindings" lets you change which keys move slides,
