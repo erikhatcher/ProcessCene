@@ -10,6 +10,21 @@ _Last updated: 2026-12-16_
   (it has `lucene.keyword`, `lucene.standard`, `StandardNGram`); the default is now
   `"lucene.standard"` (c59f3f2). Background in `notes/demo-analyzer-bug.md`.
 
+## The team talk: `HackathonPresentation` (Erik, 2026-12-16)
+- `bin/processcene hackathon` is the 10-minute talk: title, agenda, then five sections, each its own method
+  (`intro`, `pavel`, `diego`, `afi`, `outro`) so everyone edits only theirs. Keys `i` `p` `d` `a` `o` jump
+  to the sections. Each section opens with a `SectionSplashSlide`; teammates start with a `PlaceholderSlide`
+  (Pavel's also has the movies galaxy and Top Docs "purple rain" to start from). MongoDB slides appear only
+  with `MONGODB_URI` set, so the deck runs anywhere. The deck's earlier slides are parked in `oldSlides()`.
+
+## Setup works with the devcontainer too (Erik, 2026-12-16)
+- `bin/processcene setup` checks the services themselves, so it reports correctly with `bin/install`'s
+  containers, Diego's devcontainer stack on the host, or inside its app container (through `MONGODB_URI` and
+  `SOLR_URL`). The GeoNames check works on standalone Solr cores and SolrCloud. When the stack provides a
+  service, Enter shows its `docker compose` command instead of running `bin/install` on top of it.
+- Next (TODO, with Diego): make `.devcontainer/docker-compose.yml` the one definition of the services and
+  `bin/install` a wrapper around it.
+
 ## Deck consolidation (Erik, 2026-12-14)
 - Old talks deleted: `SearchOffsitePresentation`, `RedMonkPresentation`, `Season1`/`S1E2`, the workshop
   `Demos`, and now `FundamentalsCene` and `ShowAndTellPresentation`. Their slides live in `Demo`
@@ -77,8 +92,8 @@ What changed:
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | Lucene slides: `LuceneTextPresentation`, hover details on `AllyzersSlide` / `InvertedIndexSlide`, `FieldStorageSlide` |
-| Diego | _tbd_ |
+| Erik | The team talk (`HackathonPresentation`): intro and outro; `SetupDeck` across environments |
+| Diego | Devcontainer stack merged (PR #12); Diego's Demo section of the talk |
 | Pavel | HTML export with a destination picker: merged ([PR #10](https://github.com/erikhatcher/ProcessCene/pull/10)) |
 | Afi | Screen resolution and fullscreen: merged (PR #11) |
 

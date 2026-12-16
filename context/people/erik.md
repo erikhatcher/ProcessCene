@@ -1,12 +1,18 @@
 # Erik
 
-**Current focus:** the Lucene slides: `LuceneTextPresentation`, with hover details on
-`AllyzersSlide` and `InvertedIndexSlide`, and `FieldStorageSlide`. Before that: the Solr Tagger
+**Current focus:** the team talk (`HackathonPresentation`, intro and outro) for 2026-12-17. Before
+that: the Lucene slides (`LuceneTextPresentation`, `AllAnalyzersSlide`, `InvertedIndexSlide`,
+`FieldStorageSlide`). Before that: the Solr Tagger
 (`bin/install solr.tagger`, `SolrTaggerSlide`), and local MongoDB Community + Search and Solr
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
 ### 2026-12-16
+- `SetupDeck` works in either environment (step 1; step 2 is a TODO): status checks go to the services
+  (Compose project label for Diego's stack, `MONGODB_URI`/`SOLR_URL` where there's no Docker), the GeoNames
+  check counts docs on a core or a collection, and Enter shows the `docker compose` command instead of
+  running `bin/install` over the stack. Toured with real Docker, no Docker, and a fake `docker` reporting
+  the stack. `pavel()`'s movies slides only with `MONGODB_URI` (the deck crashed without it).
 - `HackathonPresentation` razzle dazzle: Lucene analysis and an inverted index of movie titles in the
   intro (plus compound vs. autocomplete as you type, with `MONGODB_URI`); the movies galaxy and Top Docs
   "purple rain" moved to Pavel's section as his starting point; the live setup overview
@@ -400,6 +406,15 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
 
 ### Tooling and themes
+- One definition of the services (step 2 of making `SetupDeck` work in any environment; step 1, its
+  service-based status checks, is done): make `.devcontainer/docker-compose.yml` the only definition of
+  mongod, mongot, Solr and their data loaders, and `bin/install` a thin wrapper over it
+  (`mdb-community` = `docker compose up -d mongod mongot mongo-init sample-data`, `solr` = `up -d solr
+  solr-init`). Gains: the Solr `movies` core for free, no port clash between the two setups, no
+  mongot quick-start clone in `.install/mdb-community`; `bin/processcene` could default `MONGODB_URI` to
+  `mongodb://localhost:27017/?directConnection=true` when the stack is up. Inside the app container,
+  `SetupDeck` could run the compose commands if the Docker socket were mounted. Touches Diego's files:
+  pair with Diego. (Added 2026-12-16.)
 - One export mechanism: unify the HTML export (Esc menu / `PROCESSCENE_EXPORT`, `HtmlExporter`) with
   `PROCESSCENE_CAPTURE` (screenshots of every step + `tour.mp4`, built on the `PROCESSCENE_TOUR` walk).
   Both walk the deck step by step and grab frames; one walker with output formats (HTML player, PNGs,
