@@ -84,21 +84,6 @@ public class HackathonPresentation extends ProcessCene {
         "Live against Lucene, MongoDB Search (even mongot in the JVM), and Solr",
         "Point it at your own MongoDB, and see your data searched"
     }));
-    razzleDazzle(texts_to_analyze);
-  }
-
-  /**
-   * Erik's razzle dazzle: sample_mflix.movies searched live (only when MONGODB_URI is set, so the deck
-   * still runs without it), down into the Lucene internals, and bin/processcene setup driving it all.
-   */
-  private void razzleDazzle(String[] texts_to_analyze) {
-    // sample_mflix.movies, live: 21,349 movies as a galaxy, then $search lighting them up
-    if (MongoDBSearchAdapter.uriFromEnv() != null) {
-      // As you type, over the "entities" collection that bin/processcene setup entities builds
-      MongoDBSearchAdapter entities = new MongoDBSearchAdapter("sample_mflix", "entities",
-          List.of(new Document("$limit", 1)));
-      add(new AsYouTypeSlide("compound vs. autocomplete", entities, "compound", entities, "autocomplete", "keanu"));
-    }
 
     // Down into the Lucene internals: analysis, then the inverted index it builds
     LuceneAnalyzer analyzers = new LuceneAnalyzer();
@@ -106,8 +91,20 @@ public class HackathonPresentation extends ProcessCene {
     add(new AllAnalyzersSlide("Analysis: " + text, analyzers, text));
 
     add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
-        "Searching High and Low", "Rainy Day", "Raining and Pouring", "The Purple Rose of Cairo"), "lucene.english"));
+        "Searching High and Low", "Searched and Found", "The Search Continues", "Searches the Index"), "lucene.standard").stepPerDocument(false));
+    add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
+        "Searching High and Low", "Searched and Found", "The Search Continues", "Searches the Index"), "lucene.english"));
+
+    if (MongoDBSearchAdapter.uriFromEnv() != null) {
+      // As you type, over the "entities" collection that bin/processcene setup entities builds
+      MongoDBSearchAdapter entities = new MongoDBSearchAdapter("sample_mflix", "entities",
+          List.of(new Document("$limit", 1)));
+      String query = "keanu";
+      if (texts_to_analyze.length > 0) query = texts_to_analyze[0];
+      add(new AsYouTypeSlide("compound vs. autocomplete", entities, "compound", entities, "autocomplete", query));
+    }
   }
+
 
   private static List<DocumentAvatar> movieTitles(String... titles) {
     List<DocumentAvatar> docs = new java.util.ArrayList<>();
@@ -132,6 +129,7 @@ public class HackathonPresentation extends ProcessCene {
 
     // Pavel - I put these here as a starting point, since you really brought the TopDocs slides to life!
     // (only with MONGODB_URI set, so the deck still runs without MongoDB)
+    // sample_mflix.movies, live: 21,349 movies as a galaxy, then $search lighting them up
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
       MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies");
       movies.fetch_explain = false;  // these slides use per-doc scoreDetails, not explain()
