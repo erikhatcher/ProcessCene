@@ -1,0 +1,10 @@
+<!-- Logging when mongot.jar is in the build: it bundles logback, which takes over SLF4J and, unconfigured,
+     logs everything at DEBUG (the MongoDB driver's cluster monitoring included). Warnings and up only. -->
+<configuration>
+  <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder><pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern></encoder>
+  </appender>
+  <logger name="com.xgen.mongot.featureflag" level="ERROR"/>
+  <root level="WARN"><appender-ref ref="STDERR"/></root>
+</configuration>

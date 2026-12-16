@@ -8,6 +8,10 @@
 #   bin/install solr.tagger      A "geonames" collection for the Solr Tagger in the Solr above (run
 #                                bin/install solr first), loaded with GeoNames cities1000 (CC BY 4.0), following
 #                                https://solr.apache.org/guide/solr/latest/query-guide/tagger-handler.html#tutorial-with-geonames
+#   bin/install mongot           mongot (MongoDB Search's Java server) as a jar for in-JVM use (the MongoT* decks):
+#                                built with Bazel (bazelisk) from github.com/mongodb/mongot into
+#                                .install/mongot/mongot.jar, which build.gradle picks up when it's there. SSPL
+#                                licensed: kept out of git, never part of ProcessCene's own sources.
 #
 # Artifacts are kept under .install/<component>/ (git-ignored). Each install prints "[N/TOTAL] what"
 # as it starts each step; SetupDeck (bin/processcene setup) turns those into its progress bar.
@@ -155,9 +159,42 @@ ATTRIBUTION
   echo "GeoNames data: see $dir/ATTRIBUTION.txt (CC BY 4.0)."
 }
 
+install_mongot() {
+  local dir="$ROOT/.install/mongot"
+  # The mdb-community install's clone, when there is one, else our own
+  local src="$ROOT/.install/mdb-community/mongot"
+  [ -d "$src" ] || src="$dir/mongot"
+  step 1 4 "Checking for bazelisk"
+  command -v bazelisk > /dev/null ||
+    { echo "bazelisk isn't installed: brew install bazelisk" >&2; exit 1; }
+  step 2 4 "Getting mongodb/mongot"
+  mkdir -p "$dir"
+  [ -d "$src" ] || git clone --progress https://github.com/mongodb/mongot.git "$src"
+  echo "source: $src ($(git -C "$src" log -1 --format='%h %s'))"
+  # The root //:mongot_community target needs //scripts/deploy, which isn't in the public repo, so build
+  # mongot's code through a package of our own (untracked in the clone)
+  step 3 4 "Building mongot with Bazel (first build: several minutes)"
+  mkdir -p "$src/processcene"
+  cat > "$src/processcene/BUILD" <<'BUILD'
+# Written by ProcessCene's bin/install mongot: mongot's code as one jar for in-JVM use. The root
+# //:mongot_community target needs //scripts/deploy, which isn't in the public repo.
+java_binary(
+    name = "mongot_lib",
+    main_class = "com.xgen.mongot.community.MongotCommunity",
+    runtime_deps = ["//src/main/java/com/xgen/mongot/community"],
+)
+BUILD
+  (cd "$src" && bazelisk build --noshow_progress //processcene:mongot_lib_deploy.jar)
+  step 4 4 "Copying the jar to .install/mongot/mongot.jar"
+  cp -f "$src/bazel-bin/processcene/mongot_lib_deploy.jar" "$dir/mongot.jar"
+  git -C "$src" log -1 --format="github.com/mongodb/mongot %h (%cs) %s" > "$dir/VERSION"
+  ls -l "$dir/mongot.jar"
+}
+
 case "${1:-}" in
   mdb-community) install_mdb_community ;;
   solr) install_solr ;;
   solr.tagger) install_solr_tagger ;;
-  *) echo "usage: bin/install mdb-community|solr|solr.tagger" >&2; exit 1 ;;
+  mongot) install_mongot ;;
+  *) echo "usage: bin/install mdb-community|solr|solr.tagger|mongot" >&2; exit 1 ;;
 esac
