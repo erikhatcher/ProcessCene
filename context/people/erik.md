@@ -8,6 +8,11 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 
 ## Log
 ### 2026-12-16
+- Merged Afi's PR #14: "Afi's Finesse" (`FinesseSlide`: fullscreen, key bindings, one canvas) replaces
+  the placeholder, plus a `ProcessCene.draw()` fix that pops matrices/styles a crashed slide left pushed
+  (the 32-push limit otherwise took down every slide). Review nits for @AfiMaameDufie: the new block had
+  orphaned the "Log a slide exception once" comment from `reportSlideError` (fixed in the merge), and
+  `FinesseSlide` hardcodes a few colors (window fill, grid green, window buttons) instead of the theme's.
 - Fixed Demo's Vectors slide crashing (`ServiceConfigurationError`) when `bin/install mongot` had been run:
   mongot.jar was on every deck's classpath, and its Lucene vector format (Java 21 preview features) only
   loads on Java 21 with `--enable-preview`. Now only `org.processcene.mongodb.mongot.*` decks get the jar,
@@ -479,6 +484,8 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 ### For Afi
 - Quit from the menu by keyboard: today it's arrow down to Quit + Enter. `TODO(Afi?)` in
   `SettingsMenu.keyPressed` suggests "q" (main menu only; in capture mode "q" must stay bindable).
+- `FinesseSlide`: take the hardcoded colors (`0xFF011520` window fill, `0xFF00ED64` grid, the window
+  buttons) from `p.theme.color_by_name(...)`, so the slides follow the theme. (PR #14 review, 2026-12-16.)
 
 ### Code TODOs, by file (`grep -rn TODO src/main/java`)
 37 comments in 21 files; the ones above are summarized there. The rest are small: `DocumentsSlide`

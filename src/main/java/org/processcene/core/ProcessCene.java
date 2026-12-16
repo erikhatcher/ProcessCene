@@ -109,7 +109,6 @@ public class ProcessCene extends PApplet {
 
   private String last_slide_error = null;
 
-  // Log a slide exception once (draw() runs at 20fps, so don't repeat the same trace every frame)
   /**
    * A slide that throws part way through draw() leaves its push()/pushMatrix() calls unpopped, and they pile up
    * frame after frame until every slide, even a healthy one, fails with "pushMatrix() cannot use push more than
@@ -133,6 +132,7 @@ public class ProcessCene extends PApplet {
     resetMatrix();
   }
 
+  // Log a slide exception once (draw() runs at 20fps, so don't repeat the same trace every frame)
   private void reportSlideError(String where, Slide slide, Exception e) {
     String signature = where + ":" + slide.getTitle() + ":" + e;
     if (!signature.equals(last_slide_error)) {
