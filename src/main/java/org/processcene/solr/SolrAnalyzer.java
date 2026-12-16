@@ -27,7 +27,7 @@ public class SolrAnalyzer extends TextAnalyzer {
     // NOTE: /analysis/field can take a comma-separated analysis.fieldtype value of multiple field types
     JSONObject analysis_response;
     try {
-      URL solr_url = new URL("http://localhost:8983/solr/stc/analysis/field?analysis.fieldtype=" + field_type + "&analysis.fieldvalue=" + java.net.URLEncoder.encode(text) + "&verbose_output=1&wt=json&json.nl=arrarr");
+      URL solr_url = new URL(SolrConfig.baseUrl() + "/solr/stc/analysis/field?analysis.fieldtype=" + field_type + "&analysis.fieldvalue=" + java.net.URLEncoder.encode(text) + "&verbose_output=1&wt=json&json.nl=arrarr");
       BufferedReader in = new BufferedReader(
           new InputStreamReader(solr_url.openStream()));
       analysis_response = new JSONObject(in);

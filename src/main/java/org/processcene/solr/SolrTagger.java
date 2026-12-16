@@ -19,7 +19,7 @@ import java.time.Duration;
  * render the message instead of crashing.
  */
 public class SolrTagger implements Tagger {
-  private static final String SOLR = "localhost:8983";
+  private static final String SOLR = SolrConfig.hostPort();
 
   private final String tagger_collection;
 
