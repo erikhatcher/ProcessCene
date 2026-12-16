@@ -26,6 +26,8 @@ import java.util.concurrent.Callable;
  *   <li>A bullet slide naming the search indexes covered.</li>
  *   <li>A console slide with each of those search indexes' status and definition.</li>
  * </ol>
+ * Then how index mappings shape a document: a slide per typeSet playground of mdb.link/typeset and a
+ * summary (see IndexOptionsPresentation; static, the same for any collection).
  * Usage: {@code OverviewPresentation <uri> <database> <collection> [index]}
  * <p>
  * With an index name, the last two slides cover just that index. Without one, they cover every
@@ -77,6 +79,10 @@ public class OverviewPresentation extends ProcessCene {
     add(new CollectionSlide());
     add(new BulletPointsSlide("Search indexes on " + database_name + "." + collection_name, bullets));
     add(new SearchIndexSlide());
+
+    // How index mappings shape a document: the typeSet playgrounds of mdb.link/typeset, a slide each and a
+    // summary. Static definitions and sample document (typeset_playgrounds.json, see IndexOptionsPresentation).
+    IndexOptionsPresentation.addSlides(this, new IndexOptions(IndexOptionsPresentation.RESOURCE, List.of()));
   }
 
   /**
