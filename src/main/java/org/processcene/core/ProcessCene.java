@@ -94,6 +94,17 @@ public class ProcessCene extends PApplet {
     return this;
   }
 
+  private final Map<Character, Slide> jump_keys = new HashMap<>();
+
+  /**
+   * A deck's own shortcut: typing {@code key} jumps to {@code slide}, like 1-9 do (variation 1, step 0).
+   * Keys bound in the KeyMap win, so a presenter's own bindings are never shadowed; jump keys win over
+   * the current slide's own keyTyped.
+   */
+  protected void jumpKey(char key, Slide slide) {
+    jump_keys.put(key, slide);
+  }
+
   private String last_slide_error = null;
 
   // Log a slide exception once (draw() runs at 20fps, so don't repeat the same trace every frame)
@@ -476,6 +487,8 @@ public class ProcessCene extends PApplet {
     KeyMap.Action action = key_map.actionFor(KeyMap.tokenForChar(typed));
     if (action != null) {
       perform(action);
+    } else if (jump_keys.containsKey(typed) && slides.contains(jump_keys.get(typed))) {
+      setSlide(slides.indexOf(jump_keys.get(typed)));
     } else if (typed >= '1' && typed <= '9') {
       // Move to step 0 of Nth slide that isn't hidden
       int n = typed - '0';  // 1-based among slides shown on the TOC; no such slide: stay put

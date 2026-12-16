@@ -3,18 +3,29 @@ package org.processcene;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.processcene.core.*;
+import org.processcene.hackathon.BranchStatsSlide;
+import org.processcene.hackathon.TeamSlide;
 import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.LuceneAnalyzer;
 import org.processcene.mongodb.search.FacetsSlide;
 import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.GalaxyTitleSlide;
 import org.processcene.mongodb.search.MongoDarkTheme;
+import org.processcene.mongodb.search.SectionSplashSlide;
+import org.processcene.mongodb.search.SectionSplashSlide.Style;
 import org.processcene.solr.SolrTaggerSlide;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
- * An uber collection of all cool slides to present at the end
+ * The team's hackathon demo (a ten minute slot): a splash, the agenda, then five sections, each opening
+ * with its own animated SectionSplashSlide. Each section is its own method, so everyone edits only theirs:
+ * intro() and outro() are Erik's, pavel(), diego() and afi() start as placeholders. Each gets the
+ * command-line texts (bin/processcene hackathon "text"...) to analyze. Keys jump to each section's first
+ * slide: i intro, p Pavel, d Diego, a Afi, o outro. The deck's earlier slides are parked in oldSlides(),
+ * after the talk, to pull from (or move to Demo).
  */
 public class HackathonPresentation extends ProcessCene {
 
@@ -23,6 +34,98 @@ public class HackathonPresentation extends ProcessCene {
 
     setTheme(new MongoDarkTheme());
 
+    add(new GalaxyTitleSlide("ProcessCene", "MONGODB E&L HACKATHON  ·  DECEMBER 2026  ·  TEAM SEARCHVIZ",
+        "PROCESS", "CENE.",
+        "Search, visualized: Lucene, MongoDB Search etc, running live.",
+        "Erik Hatcher  ·  Pavel Duchovny  ·  Diego Freniche  ·  Afi Gbadago", 1600));
+    add(new BulletPointsSlide("Agenda", new String[]{
+        "Introduction: ProcessCene, the team and our mission",
+        "Pavel's Preso",
+        "Diego's Demo",
+        "Afi's Finesse",
+        "Outro"
+    }));
+
+    // Each section's first slide gets a key: i, p, d, a, o
+    section('i', () -> intro(texts_to_analyze));
+    section('p', () -> pavel(texts_to_analyze));
+    section('d', () -> diego(texts_to_analyze));
+    section('a', () -> afi(texts_to_analyze));
+    section('o', () -> outro(texts_to_analyze));
+
+    //oldSlides(texts_to_analyze);
+  }
+
+  /** Adds a section's slides, and binds key to jump to its first slide. */
+  private void section(char key, Runnable add_slides) {
+    int first = slides.size();
+    add_slides.run();
+    if (slides.size() > first) jumpKey(key, slides.get(first));
+  }
+
+  /** Erik: ProcessCene, the team, the mission, and a few razzle dazzle slides. */
+  private void intro(String[] texts_to_analyze) {
+    add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
+        "INTRODUCING\nPROCESSCENE.", "Presentations that run the search engine, live.", Style.WARP));
+    add(new TeamSlide("The team", "TEAM SEARCHVIZ  ·  TM-106", List.of(
+        new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
+        new TeamSlide.Member("Pavel Duchovny", "Pavel's Preso", "The Galaxy theme across every deck, the $search query panel, HTML export."),
+        new TeamSlide.Member("Diego Freniche", "Diego's Demo", "Set up the team's shared context and a demo of his choosing."),
+        new TeamSlide.Member("Afi Gbadago", "Afi's Finesse", "The Esc menu and key bindings, saved per presenter.")
+    )));
+    add(new BulletPointsSlide("Our mission", new String[]{
+        "Dust off ProcessCene, and vastly improve it",
+        "Show how search works: analysis, the inverted index, relevancy",
+        "Live against Lucene, MongoDB Search (even mongot in the JVM), and Solr",
+        "Point it at your own MongoDB, and see your data searched"
+    }));
+    add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
+        Map.of("AfiMaameDufie", "Afi Gbadago")));
+    add(new PlaceholderSlide("Razzle dazzle", "Erik", "HackathonPresentation.intro()",
+        "sample_mflix.movies, searched every cool way we can",
+        "Down into the Lucene internals",
+        "bin/processcene setup, driving it all"));
+  }
+
+  /** Pavel's section. */
+  private void pavel(String[] texts_to_analyze) {
+    add(new SectionSplashSlide("Pavel's Preso", 2, "SECTION 02  ·  PAVEL DUCHOVNY",
+        "PAVEL'S\nPRESO.", null, Style.RAIN));
+    add(new PlaceholderSlide("Pavel's Preso", "Pavel", "HackathonPresentation.pavel()",
+        "The Galaxy theme rollout",
+        "The mongosh-style $search query panel",
+        "Export a deck to HTML (PR #10)"));
+  }
+
+  /** Diego's section. */
+  private void diego(String[] texts_to_analyze) {
+    add(new SectionSplashSlide("Diego's Demo", 3, "SECTION 03  ·  DIEGO FRENICHE",
+        "DIEGO'S\nDEMO.", null, Style.CONSTELLATION));
+    add(new PlaceholderSlide("Diego's Demo", "Diego", "HackathonPresentation.diego()"));
+  }
+
+  /** Afi's section. */
+  private void afi(String[] texts_to_analyze) {
+    add(new SectionSplashSlide("Afi's Finesse", 4, "SECTION 04  ·  AFI GBADAGO",
+        "AFI'S\nFINESSE.", null, Style.WAVES));
+    add(new PlaceholderSlide("Afi's Finesse", "Afi", "HackathonPresentation.afi()",
+        "The Esc menu",
+        "Key bindings, saved per presenter"));
+  }
+
+  /** Erik: what we built, and goodbye. */
+  private void outro(String[] texts_to_analyze) {
+    add(new SectionSplashSlide("Outro", 5, "SECTION 05  ·  ERIK HATCHER",
+        "THAT'S A\nWRAP.", "What a week.", Style.GALAXY));
+    add(new PlaceholderSlide("What we built", "Erik", "HackathonPresentation.outro()",
+        "A summary of the week on the Hackathon branch",
+        "Setup as a deck; mongot in the JVM; index options, side by side"));
+    add(new GalaxyTitleSlide("Thank you", "TEAM SEARCHVIZ  ·  TM-106", "THANK", "YOU.",
+        "github.com/erikhatcher/ProcessCene", "Questions?", 1600));
+  }
+
+  /** The deck's earlier slides, parked: pull the best into the sections above, or move them to Demo. */
+  private void oldSlides(String[] texts_to_analyze) {
     MongoDBSearchAdapter movies_adapter = new MongoDBSearchAdapter("sample_mflix", "movies");
     List<Bson> facet_query = Arrays.asList(new Document("$search",
               new Document("index", "movies_index")
