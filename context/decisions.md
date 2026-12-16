@@ -24,6 +24,23 @@ identical. Reason: mongot is SSPL and ProcessCene is Apache-2.0, so we don't red
 `MongoTAdapter` stays separate from `MongoDBSearchAdapter` to keep the in-JVM and over-the-wire
 capabilities distinct.
 
+## 2026-12-15: Dev environment as a devcontainer, all files in `.devcontainer/` (Diego)
+Compose stack: `app` (JDK 21 + Xvfb/openbox/x11vnc/noVNC, window at http://localhost:6080/vnc.html),
+`mongod` + `mongot` (MongoDB Community with Search, single-node replica set), `solr`. Mongo and Solr are
+separate services, not inside the Java container. Display is our own entrypoint, not the `desktop-lite`
+feature, so plain `docker compose -f .devcontainer/docker-compose.yml up` works too. Solr URL is now
+configurable through `SOLR_URL` (`SolrConfig`), default unchanged. Reason: one reproducible setup for the
+team without installing a JDK, Mongo or Solr, and a desktop UI that works on any host. Native
+`./gradlew run` is unchanged.
+Data loads automatically on `up`, for Mongo and Solr: a one-shot `sample-data` service downloads MongoDB's official
+`sampledata.archive` (398 MB, cached in git-ignored `.devcontainer/sample-data/`), restores `sample_mflix` with
+`mongorestore`, creates the `default` and `movies_index` search indexes, exports the movies as Solr JSON and downloads
+GeoNames cities1000 (CC BY 4.0); a one-shot `solr-init` then loads the Solr `movies`, `tagger` and `geonames` cores
+(tagger names come from `src/main/solr/*-tagger.json`). Both skip work already done, so later starts are quick. Chosen
+over an opt-in command because a fresh clone should show real slides with no extra step; cost: the first start
+downloads about 400 MB and takes a few minutes, and without network both databases stay empty. `app` does not wait for
+the loaders.
+
 ## 2026-12-15: Esc opens an in-app menu instead of quitting
 Esc opens a menu (Key bindings, Resume, Quit) and `?` does the same. Quit moved into the menu.
 Reason: one obvious place to find settings, and Esc is the key people try first. Cost: Esc no longer

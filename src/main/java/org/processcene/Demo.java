@@ -308,11 +308,11 @@ public class Demo extends ProcessCene {
     super.setup();
   }
 
-  /** Solr up on localhost:8983 (where SolrTagger looks)? A quick check, so a missing Solr costs ~1s, not a hang. */
+  /** Solr up on localhost:8983, or SOLR_URL (where SolrTagger looks)? A quick check, so a missing Solr costs ~1s, not a hang. */
   private static boolean solrAnswers() {
     try {
       HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
-      HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:8983/solr/admin/info/health"))
+      HttpRequest request = HttpRequest.newBuilder(URI.create(org.processcene.solr.SolrConfig.baseUrl() + "/solr/admin/info/health"))
           .timeout(Duration.ofSeconds(2)).build();
       return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
     } catch (IOException | InterruptedException e) {
