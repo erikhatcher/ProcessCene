@@ -132,12 +132,15 @@ public class HackathonPresentation extends ProcessCene {
         "Export a deck to HTML (PR #10)"));
 
     // Pavel - I put these here as a starting point, since you really brought the TopDocs slides to life!
-    MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies");
-    movies.fetch_explain = false;  // these slides use per-doc scoreDetails, not explain()
-    add(new AtlasTitleSlide("Search, Visualized", movies, "sample_mflix.movies"));
-    Map<String, List<SearchRequest>> relevancy = load_search_request_sets("relevancy_evolution.json");
-    add(new AtlasTopDocsSlide("Top Docs: purple rain", movies, relevancy.get("purple rain"), "purple rain",
-        "sample_mflix.movies"));
+    // (only with MONGODB_URI set, so the deck still runs without MongoDB)
+    if (MongoDBSearchAdapter.uriFromEnv() != null) {
+      MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies");
+      movies.fetch_explain = false;  // these slides use per-doc scoreDetails, not explain()
+      add(new AtlasTitleSlide("Search, Visualized", movies, "sample_mflix.movies"));
+      Map<String, List<SearchRequest>> relevancy = load_search_request_sets("relevancy_evolution.json");
+      add(new AtlasTopDocsSlide("Top Docs: purple rain", movies, relevancy.get("purple rain"), "purple rain",
+          "sample_mflix.movies"));
+    }
   }
 
   /** Diego's section. */
