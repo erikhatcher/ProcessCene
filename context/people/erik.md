@@ -7,6 +7,18 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 
 ## Log
 ### 2026-12-16
+- `HackathonPresentation` razzle dazzle: Lucene analysis and an inverted index of movie titles in the
+  intro (plus compound vs. autocomplete as you type, with `MONGODB_URI`); the movies galaxy and Top Docs
+  "purple rain" moved to Pavel's section as his starting point; the live setup overview
+  (`SetupDeck.overviewSlide()`, new; it now checks every task itself and fits its rows) in the outro.
+- Merged Pavel's PR #10 (Export to HTML: Esc menu with a folder picker, or `PROCESSCENE_EXPORT=<dir>`)
+  into `Hackathon` after #11 (Afi: scaled canvas, fullscreen) and #12 (Diego: devcontainer, `SOLR_URL`)
+  landed. Conflicts in `ProcessCene.draw()` (export hooks moved into the scaled draw) and
+  `SettingsMenu` (both panel heights kept). Checked with a real export, menu screenshots and a tour.
+- Dropped the local `solr` container and its volume, then reran setup from scratch: Solr and the
+  geonames tagger came back cleanly. Setup doesn't create a Solr `movies` collection, so the Solr
+  overview on movies has no data until something loads it.
+- TODO added: one export mechanism for the HTML export and `PROCESSCENE_CAPTURE`.
 - `HackathonPresentation` is now the team's 10-minute talk for tomorrow: a galaxy title, an agenda,
   then five sections (Introduction, Pavel's Preso, Diego's Demo, Afi's Finesse, Outro), each its own
   method taking `texts_to_analyze` and opening with a `SectionSplashSlide` (new; five animations:
@@ -388,6 +400,10 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
 
 ### Tooling and themes
+- One export mechanism: unify the HTML export (Esc menu / `PROCESSCENE_EXPORT`, `HtmlExporter`) with
+  `PROCESSCENE_CAPTURE` (screenshots of every step + `tour.mp4`, built on the `PROCESSCENE_TOUR` walk).
+  Both walk the deck step by step and grab frames; one walker with output formats (HTML player, PNGs,
+  MP4, ZIP) would replace two. (Added 2026-12-16.)
 - Components: pull drawing patterns repeated across slides into reusable pieces, e.g. a "chip"
   (text in a rounded rectangle; `MongoDarkTheme.chip` is a start), a titled panel, a code/JSON
   block with wrapping and clipping, a hover popup, a token row, a legend. Every slide hand-places
