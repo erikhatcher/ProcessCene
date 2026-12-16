@@ -110,6 +110,29 @@ public class ProcessCene extends PApplet {
   private String last_slide_error = null;
 
   // Log a slide exception once (draw() runs at 20fps, so don't repeat the same trace every frame)
+  /**
+   * A slide that throws part way through draw() leaves its push()/pushMatrix() calls unpopped, and they pile up
+   * frame after frame until every slide, even a healthy one, fails with "pushMatrix() cannot use push more than
+   * 32 times". After an error, pop everything at the start of the next frame.
+   */
+  private boolean matrix_leaked = false;
+
+  private void drainLeakedMatrices() {
+    if (!matrix_leaked) return;
+    matrix_leaked = false;
+    try {
+      while (true) popMatrix();
+    } catch (RuntimeException empty) {
+      // the stack is empty now
+    }
+    try {
+      while (true) popStyle();
+    } catch (RuntimeException empty) {
+      // and the style stack
+    }
+    resetMatrix();
+  }
+
   private void reportSlideError(String where, Slide slide, Exception e) {
     String signature = where + ":" + slide.getTitle() + ":" + e;
     if (!signature.equals(last_slide_error)) {
@@ -393,6 +416,7 @@ public class ProcessCene extends PApplet {
     try {
       current_slide.draw(this, step);
     } catch (Exception e) {
+      matrix_leaked = true;   // the slide may have pushed without popping; cleared at the start of the next frame
       reportSlideError("draw", current_slide, e);
       fill(theme.error_color);
       text("Slide error: " + e, 50, 50);
@@ -452,6 +476,7 @@ public class ProcessCene extends PApplet {
 
     // The grid (drawn by the title slides) runs past the canvas edges, so the bars keep the theme's look
     background(theme.background);
+    drainLeakedMatrices();
     push();
     try {
       translate(off_x, off_y);
