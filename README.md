@@ -94,7 +94,7 @@ Here are the useful key-bindings to navigate the dynamic ProcessCene presentatio
 
 ### Menu and key settings
 
-`Esc` (or `?`) opens a menu over the deck: **Key bindings**, **Resume presentation**, **Quit**.
+`Esc` (or `?`) opens a menu over the deck: **Key bindings**, **Export to HTML**, **Resume presentation**, **Quit**.
 (`Esc` no longer quits straight away; use the menu's Quit.)
 Under **Key bindings** each action has up to three keys. Move with the arrow keys, press `Enter` on a key
 slot, then press the new key (arrows and Page Up/Down work too); `Backspace` clears a slot and the last
@@ -105,4 +105,21 @@ so a remapped key can shadow a slide-specific key.
 Fullscreen scales the slides to fit the screen (bars on the sides or above and below if the shape differs). On macOS it uses native fullscreen, which needs `--add-exports java.desktop/com.apple.eawt=ALL-UNNAMED` (already set in `build.gradle` and `bin/processcene`); otherwise the window is maximized.
 
 Bindings are saved to `~/.processcene/keys.properties` (set `-Dprocesscene.keys=/path/file` to use another file).
+
+### Export to HTML (share a deck without Java)
+
+Choose **Export to HTML** in the `Esc` menu, then pick a destination folder in Finder on macOS or
+the folder picker on other platforms. Canceling returns you to the menu. Once you choose a folder,
+ProcessCene walks the whole deck (every slide, variation and step) and records it
+as a self-contained HTML player for people who don't have Java or a live Lucene, MongoDB or Solr — for
+example sales and SAs. Each step's animation is captured as it plays, then a full-resolution still once
+the screen settles; slides that call a backend show the results they got at export time. Keep the window
+size steady while it runs; `Esc` cancels.
+
+Your chosen folder receives a `<Deck>-<timestamp>/` folder containing `index.html` and `frames/`, plus
+a matching `.zip` ready to send. The page opens in your browser. In the browser: `space`/`→`
+next, `←` back, `s` slide list, `f` full screen, `p` autoplay; a link ending in `#12` opens at step 12.
+
+Without the menu: `PROCESSCENE_EXPORT=<dir> ./gradlew run -PmainClass=...` (or with `bin/processcene`)
+exports to `<dir>` and `<dir>.zip`, then exits.
 

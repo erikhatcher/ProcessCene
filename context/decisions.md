@@ -41,6 +41,10 @@ over an opt-in command because a fresh clone should show real slides with no ext
 downloads about 400 MB and takes a few minutes, and without network both databases stay empty. `app` does not wait for
 the loaders.
 
+## 2026-12-15 — Choose the parent folder for HTML exports
+The Esc menu opens a folder picker. The selected folder holds both the timestamped player folder
+and its matching ZIP, so presenters can find both together.
+
 ## 2026-12-15: Esc opens an in-app menu instead of quitting
 Esc opens a menu (Key bindings, Resume, Quit) and `?` does the same. Quit moved into the menu.
 Reason: one obvious place to find settings, and Esc is the key people try first. Cost: Esc no longer

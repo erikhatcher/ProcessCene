@@ -78,6 +78,10 @@ optional:
 
   PROCESSCENE_CAPTURE_SECONDS=<n>              seconds each step is held in tour.mp4 (default 3)
 
+  PROCESSCENE_EXPORT=<dir>                     instead of presenting, export the deck as an HTML player
+                                               (<dir>/index.html and <dir>.zip) that needs no Java; also
+                                               in the Esc menu as "Export to HTML"
+
   e.g. PROCESSCENE_CAPTURE=~/Desktop/ProcessCene processcene hackathon "One"
 USAGE
   exit 1

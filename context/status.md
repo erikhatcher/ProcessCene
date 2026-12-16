@@ -65,13 +65,22 @@ What changed:
   `PROCESSCENE_MENU_SHOT_SCREEN=menu` for the top-level menu).
 - Not yet tried: Page Up/Down and Home/End on a real clicker.
 
+## HTML export (Pavel, 2026-12-15)
+- Choose **Export to HTML** in the Esc menu, then select a destination folder. On macOS this opens
+  the Finder picker. The player folder (`<Deck>-<timestamp>/`) and its ZIP appear together in the
+  selected folder. Cancel returns to the menu before recording starts.
+- For unattended exports, `PROCESSCENE_EXPORT=<dir>` writes the player to `<dir>` and the ZIP next to it.
+  Both modes capture each step's animation and a settled still, including the results of live queries.
+  The exported page runs offline and supports keyboard navigation, a slide list, full screen and autoplay.
+- Not captured: hover-only states (the mouse is parked off-screen) and anything a viewer would type.
+
 ## Who is doing what
 | Person | Focus |
 |---|---|
 | Erik | Lucene slides: `LuceneTextPresentation`, hover details on `AllyzersSlide` / `InvertedIndexSlide`, `FieldStorageSlide` |
 | Diego | _tbd_ |
-| Pavel | Galaxy theme rollout: done (PR #6); Solr slides left out (need Solr) |
-| Afi | Screen resolution and fullscreen (PR open) |
+| Pavel | HTML export with a destination picker: merged ([PR #10](https://github.com/erikhatcher/ProcessCene/pull/10)) |
+| Afi | Screen resolution and fullscreen: merged (PR #11) |
 
 ## Blockers
 - None. Everyone on the team now has write access to the repo (issue #3 resolved).
