@@ -177,9 +177,17 @@ public class ProcessCene extends PApplet {
     });
   }
 
+  /** Slides are drawn on a canvas of this size, then scaled to fit the window or fullscreen. */
+  public static final int DESIGN_W = 1500, DESIGN_H = 820;
+
   @Override
   public void settings() {
-    size(1500, 820);
+    // Largest window of the design shape that fits the screen (leaving room for the menu bar and title bar)
+    float fit = (displayWidth > 0 && displayHeight > 0)
+        ? Math.min(displayWidth * 0.98f / DESIGN_W, displayHeight * 0.90f / DESIGN_H)
+        : 1f;
+    fit = Math.max(0.5f, Math.min(fit, 2f));
+    size(Math.round(DESIGN_W * fit), Math.round(DESIGN_H * fit));
     // Processing 4.4.8+ already defaults to this (2 on Retina screens: crisp text, screenshots at
     // twice the window size), but warns at startup unless a sketch chooses explicitly.
     pixelDensity(displayDensity());
@@ -189,16 +197,26 @@ public class ProcessCene extends PApplet {
   public void setup() {
     frameRate(20);
 
-    theme.init(this);
-    slides.forEach(s -> {
-      // Untitled slides (e.g. LoveLuceneSlide) log their class name instead of "null"
-      String name = (s.getTitle() != null) ? s.getTitle() : s.getClass().getSimpleName();
-      System.out.println(" ===> " + name + " initializing...  ");
-      long start = System.currentTimeMillis();
-      s.init(this);
-      long end = System.currentTimeMillis();
-      System.out.println(" ===> " + name + " initialized: " + (end - start) + "ms");
-    });
+    // Slides lay themselves out from width/height, and draw() shows them the design canvas, so
+    // init() must see the same size or positions computed here would be off in a window of another size.
+    int real_w = width, real_h = height;
+    width = DESIGN_W;
+    height = DESIGN_H;
+    try {
+      theme.init(this);
+      slides.forEach(s -> {
+        // Untitled slides (e.g. LoveLuceneSlide) log their class name instead of "null"
+        String name = (s.getTitle() != null) ? s.getTitle() : s.getClass().getSimpleName();
+        System.out.println(" ===> " + name + " initializing...  ");
+        long start = System.currentTimeMillis();
+        s.init(this);
+        long end = System.currentTimeMillis();
+        System.out.println(" ===> " + name + " initialized: " + (end - start) + "ms");
+      });
+    } finally {
+      width = real_w;
+      height = real_h;
+    }
 
     fill(theme.foreground);
 
@@ -223,11 +241,8 @@ public class ProcessCene extends PApplet {
 //    }
   }
 
-  @Override
-  public void draw() {
-    background(theme.background);
-    theme.drawBackdrop(this);
-
+  /** Draws the deck on the design canvas (DESIGN_W x DESIGN_H); draw() scales that to the window. */
+  private void drawDeck() {
     Slide current_slide = slides.get(current_slide_index);
     int step = current_slide.getCurrentStep();
     int number_of_steps = current_slide.getNumberOfSteps();
@@ -269,9 +284,103 @@ public class ProcessCene extends PApplet {
 
     menu.draw(this);
     if (current_slide_index == 0 && menu_shot_file == null && tour_dir == null) menu.drawHint(this);
+  }
+
+  @Override
+  public void draw() {
+    prepareWindow();
+
+    // Slides read width/height/mouseX/mouseY, so while the deck draws they see the design canvas and
+    // the mouse in design coordinates. The real values are restored afterwards.
+    int real_w = width, real_h = height;
+    int real_mx = mouseX, real_my = mouseY, real_pmx = pmouseX, real_pmy = pmouseY;
+    float scale = Math.min(real_w / (float) DESIGN_W, real_h / (float) DESIGN_H);
+    float off_x = (real_w - DESIGN_W * scale) / 2f, off_y = (real_h - DESIGN_H * scale) / 2f;
+
+    // The grid (drawn by the title slides) runs past the canvas edges, so the bars keep the theme's look
+    background(theme.background);
+    push();
+    try {
+      translate(off_x, off_y);
+      scale(scale);
+      width = DESIGN_W;
+      height = DESIGN_H;
+      mouseX = Math.round((real_mx - off_x) / scale);
+      mouseY = Math.round((real_my - off_y) / scale);
+      pmouseX = Math.round((real_pmx - off_x) / scale);
+      pmouseY = Math.round((real_pmy - off_y) / scale);
+      theme.drawBackdrop(this);
+      drawDeck();
+    } finally {
+      width = real_w;
+      height = real_h;
+      mouseX = real_mx;
+      mouseY = real_my;
+      pmouseX = real_pmx;
+      pmouseY = real_pmy;
+      pop();
+    }
 
     menuShot();
     tour();
+  }
+
+  // ---- window: resizable, fullscreen toggle ----
+
+  private boolean window_prepared = false;
+
+  private java.awt.Frame awtFrame() {
+    if (surface instanceof processing.awt.PSurfaceAWT) {
+      Object nat = surface.getNative();
+      if (nat instanceof processing.awt.PSurfaceAWT.SmoothCanvas) {
+        return ((processing.awt.PSurfaceAWT.SmoothCanvas) nat).getFrame();
+      }
+    }
+    return null;
+  }
+
+  /** Make the window resizable once it exists (macOS then shows a green zoom button). */
+  private void prepareWindow() {
+    if (window_prepared || frameCount < 2) return;
+    window_prepared = true;
+    try {
+      surface.setResizable(true);
+      try { // lets the green window button enter native fullscreen on macOS (needs the --add-exports flag)
+        Class.forName("com.apple.eawt.FullScreenUtilities").getMethod("setWindowCanFullScreen", java.awt.Window.class, boolean.class).invoke(null, awtFrame(), true);
+      } catch (ReflectiveOperationException | RuntimeException e) {
+        // optional
+      }
+      String size = System.getenv("PROCESSCENE_SHOT_SIZE"); // e.g. 1200x900, for screenshots of other window shapes
+      if (size != null && size.matches("\\d+x\\d+")) {
+        String[] wh = size.split("x");
+        surface.setSize(Integer.parseInt(wh[0]), Integer.parseInt(wh[1]));
+      }
+    } catch (Exception e) {
+      System.err.println("Couldn't make the window resizable: " + e);
+    }
+  }
+
+  /**
+   * Toggle fullscreen. On macOS this is the native fullscreen (its own Space, no menu bar or dock),
+   * reached through com.apple.eawt, which needs --add-exports java.desktop/com.apple.eawt=ALL-UNNAMED
+   * (set in build.gradle and bin/processcene). Without it, or elsewhere, the window is maximized instead.
+   * The deck is scaled to fit either way, with bars if the screen is a different shape.
+   */
+  public void toggleFullscreen() {
+    java.awt.Frame frame = awtFrame();
+    if (frame == null) return;
+    try {
+      Class<?> fullscreen_utils = Class.forName("com.apple.eawt.FullScreenUtilities");
+      fullscreen_utils.getMethod("setWindowCanFullScreen", java.awt.Window.class, boolean.class).invoke(null, frame, true);
+      Class<?> application = Class.forName("com.apple.eawt.Application");
+      Object app = application.getMethod("getApplication").invoke(null);
+      application.getMethod("requestToggleFullScreen", java.awt.Window.class).invoke(app, frame);
+      return;
+    } catch (ReflectiveOperationException | RuntimeException e) {
+      // not macOS, or the --add-exports flag is missing: fall back to maximizing
+    }
+    boolean maximized = (frame.getExtendedState() & java.awt.Frame.MAXIMIZED_BOTH) == java.awt.Frame.MAXIMIZED_BOTH;
+    frame.setExtendedState(maximized ? java.awt.Frame.NORMAL : java.awt.Frame.MAXIMIZED_BOTH);
   }
 
   /**
@@ -303,7 +412,10 @@ public class ProcessCene extends PApplet {
     if (menu_shot_due < 0) {
       menu_shot_due = millis() + 2500; // let the first slide settle
     } else if (millis() >= menu_shot_due) {
-      if (!menu.isOpen()) {
+      if ("none".equals(System.getenv("PROCESSCENE_MENU_SHOT_SCREEN"))) {
+        saveFrame(menu_shot_file); // plain slide, no menu
+        exit();
+      } else if (!menu.isOpen()) {
         if ("menu".equals(System.getenv("PROCESSCENE_MENU_SHOT_SCREEN"))) menu.open(); else menu.openKeys();
         menu_shot_due = millis() + 800; // one frame with the menu up, then capture
       } else {
@@ -422,6 +534,10 @@ public class ProcessCene extends PApplet {
       case MENU:
         menu.open();
         break;
+
+      case FULLSCREEN:
+        toggleFullscreen();
+        break;
     }
   }
 
@@ -489,8 +605,14 @@ public class ProcessCene extends PApplet {
   public void mouseClicked(MouseEvent event) {
     if (menu.isOpen()) return;
     Slide current_slide = slides.get(current_slide_index);
+    // Slides work in design coordinates, so map the click out of the scaled/letterboxed window
+    float scale = Math.min(width / (float) DESIGN_W, height / (float) DESIGN_H);
+    float off_x = (width - DESIGN_W * scale) / 2f, off_y = (height - DESIGN_H * scale) / 2f;
+    MouseEvent mapped = new MouseEvent(event.getNative(), event.getMillis(), event.getAction(),
+        event.getModifiers(), Math.round((event.getX() - off_x) / scale),
+        Math.round((event.getY() - off_y) / scale), event.getButton(), event.getCount());
     try {
-      current_slide.mouseClicked(event);
+      current_slide.mouseClicked(mapped);
     } catch (Exception e) {
       reportSlideError("mouseClicked", current_slide, e);
     }

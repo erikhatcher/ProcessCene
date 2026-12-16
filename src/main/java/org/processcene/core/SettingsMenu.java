@@ -184,7 +184,7 @@ public class SettingsMenu {
   private static final String[] GROUP_TITLES = {"Moving through the deck", "Within a slide", "Shortcuts"};
   private static final int[] GROUP_STARTS = {0, 4, 8}; // indexes into KeyMap.Action.values()
 
-  private static final float KEYS_W = 820, KEYS_H = 750;
+  private static final float KEYS_W = 820, KEYS_H = 780;
   private static final float MENU_W = 820, MENU_H = 430;
   private static final float PAD = 40;
   private static final float ROW_H = 30, GROUP_H = 28, CAP_H = 24;

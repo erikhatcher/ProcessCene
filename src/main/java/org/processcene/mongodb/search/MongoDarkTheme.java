@@ -206,8 +206,12 @@ public class MongoDarkTheme extends MongoTheme {
   public static void grid(PApplet p, float spacing) {
     p.stroke(LINE, 90);
     p.strokeWeight(1);
-    for (float x = 0; x < p.width; x += spacing) p.line(x, 0, x, p.height);
-    for (float y = 0; y < p.height; y += spacing) p.line(0, y, p.width, y);
+    // Runs well past the canvas edges, so when the deck is scaled to a window of another shape the grid
+    // still fills the bars around it. Lines stay aligned to the canvas origin.
+    float pad = 1600;
+    float start = -spacing * (float) Math.ceil(pad / spacing);
+    for (float x = start; x < p.width + pad; x += spacing) p.line(x, -pad, x, p.height + pad);
+    for (float y = start; y < p.height + pad; y += spacing) p.line(-pad, y, p.width + pad, y);
     p.noStroke();
   }
 }

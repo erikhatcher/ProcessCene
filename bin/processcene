@@ -115,7 +115,7 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 # --add-modules matches applicationDefaultJvmArgs in build.gradle (Lucene's SIMD vector path).
 # --enable-native-access quiets JDK 24+ warnings about Processing loading its native libraries.
 run_deck() {
-  "$JAVA" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED \
+  "$JAVA" --add-modules jdk.incubator.vector --add-exports java.desktop/com.apple.eawt=ALL-UNNAMED --enable-native-access=ALL-UNNAMED \
     -Dprocesscene.root="$ROOT" -cp "$INSTALL/lib/*" "$DECK" "$@"
 }
 

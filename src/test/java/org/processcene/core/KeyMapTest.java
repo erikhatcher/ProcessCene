@@ -29,6 +29,16 @@ class KeyMapTest {
   }
 
   @Test
+  void fullscreenIsBoundToF11AndShiftF() {
+    KeyMap m = KeyMap.defaults();
+    assertEquals(KeyMap.Action.FULLSCREEN, m.actionFor("F11"));
+    assertEquals(KeyMap.Action.FULLSCREEN, m.actionFor("F"));
+    assertEquals(KeyMap.Action.TOGGLE_FOOTER, m.actionFor("f")); // lowercase f still toggles the footer
+    assertEquals("F11", KeyMap.tokenForCode(KeyMap.VK_F11));
+    assertEquals("F", KeyMap.tokenForChar('F'));
+  }
+
+  @Test
   void arrowsAndPageKeysAreBoundByDefault() {
     KeyMap m = KeyMap.defaults();
     assertEquals(KeyMap.Action.NEXT, m.actionFor("RIGHT"));
