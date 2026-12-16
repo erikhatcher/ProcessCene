@@ -2,6 +2,7 @@ package org.processcene;
 
 import org.processcene.core.BaseSlide;
 import org.processcene.core.ProcessCene;
+import org.processcene.core.Slide;
 import org.processcene.mongodb.search.MongoDBSearchAdapter;
 import org.processcene.mongodb.search.MongoDarkTheme;
 import org.processcene.mongodb.search.Setup;
@@ -114,6 +115,11 @@ public class SetupDeck extends ProcessCene {
 
     // Closing the window shouldn't leave a bin/install running on its own
     Runtime.getRuntime().addShutdownHook(new Thread(() -> tasks.forEach(Task::stop)));
+  }
+
+  /** The overview slide, for another deck to show live; its tasks belong to a SetupDeck built just for it. */
+  public static Slide overviewSlide() {
+    return new SetupDeck(new String[0]).slides.get(0);
   }
 
   // ---------- tasks ----------
@@ -478,6 +484,7 @@ public class SetupDeck extends ProcessCene {
     public void init(ProcessCene p) {
       super.init(p);
       checkAll();
+      tasks.forEach(Task::refresh);  // shown on its own (SetupDeck.overviewSlide()), no TaskSlide does it
     }
 
     private void checkAll() {
@@ -510,7 +517,7 @@ public class SetupDeck extends ProcessCene {
       p.text("Docker: " + docker_status + "      MONGODB_URI: "
           + (MongoDBSearchAdapter.uriFromEnv() != null ? "set" : "not set (needed for entities)"), margin, top);
 
-      float row_h = 96, y = top + 30;
+      float row_h = Math.min(96, (p.height - top - 150) / Math.max(1, tasks.size())), y = top + 30;
       float w = p.width - 2 * margin;
       for (int i = 0; i < tasks.size(); i++) {
         Task t = tasks.get(i);

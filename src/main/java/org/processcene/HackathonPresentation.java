@@ -6,7 +6,11 @@ import org.processcene.core.*;
 import org.processcene.hackathon.BranchStatsSlide;
 import org.processcene.hackathon.TeamSlide;
 import org.processcene.lucene.FieldStorageSlide;
+import org.processcene.lucene.InvertedIndexSlide;
 import org.processcene.lucene.LuceneAnalyzer;
+import org.processcene.mongodb.search.AsYouTypeSlide;
+import org.processcene.mongodb.search.AtlasTitleSlide;
+import org.processcene.mongodb.search.AtlasTopDocsSlide;
 import org.processcene.mongodb.search.FacetsSlide;
 import org.processcene.mongodb.search.MongoDBSearchAdapter;
 import org.processcene.mongodb.search.GalaxyTitleSlide;
@@ -81,10 +85,49 @@ public class HackathonPresentation extends ProcessCene {
     }));
     add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
         Map.of("AfiMaameDufie", "Afi Gbadago")));
-    add(new PlaceholderSlide("Razzle dazzle", "Erik", "HackathonPresentation.intro()",
-        "sample_mflix.movies, searched every cool way we can",
-        "Down into the Lucene internals",
-        "bin/processcene setup, driving it all"));
+    razzleDazzle(texts_to_analyze);
+  }
+
+  /**
+   * Erik's razzle dazzle: sample_mflix.movies searched live (only when MONGODB_URI is set, so the deck
+   * still runs without it), down into the Lucene internals, and bin/processcene setup driving it all.
+   */
+  private void razzleDazzle(String[] texts_to_analyze) {
+    // sample_mflix.movies, live: 21,349 movies as a galaxy, then $search lighting them up
+    if (MongoDBSearchAdapter.uriFromEnv() != null) {
+      MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies");
+      movies.fetch_explain = false;  // these slides use per-doc scoreDetails, not explain()
+      add(new AtlasTitleSlide("Search, Visualized", movies, "sample_mflix.movies"));
+      Map<String, List<SearchRequest>> relevancy = load_search_request_sets("relevancy_evolution.json");
+      add(new AtlasTopDocsSlide("Top Docs: purple rain", movies, relevancy.get("purple rain"), "purple rain",
+          "sample_mflix.movies"));
+      // As you type, over the "entities" collection that bin/processcene setup entities builds
+      MongoDBSearchAdapter entities = new MongoDBSearchAdapter("sample_mflix", "entities",
+          List.of(new Document("$limit", 1)));
+      add(new AsYouTypeSlide("compound vs. autocomplete", entities, "compound", entities, "autocomplete", "keanu"));
+    }
+
+    // Down into the Lucene internals: analysis, then the inverted index it builds
+    LuceneAnalyzer analyzers = new LuceneAnalyzer();
+    String text = texts_to_analyze.length > 0 ? texts_to_analyze[0] : "Singin' in the Rain";
+    add(new AllAnalyzersSlide("Analysis: " + text, analyzers, text));
+    add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
+        "Purple Rain", "Singin' in the Rain", "Rain Man", "The Purple Rose of Cairo"), "lucene.english"));
+
+    // bin/processcene setup, driving it all: the live status of every service and data set
+    add(SetupDeck.overviewSlide());
+  }
+
+  private static List<DocumentAvatar> movieTitles(String... titles) {
+    List<DocumentAvatar> docs = new java.util.ArrayList<>();
+    for (int i = 0; i < titles.length; i++) {
+      Map<String, Object> doc = new java.util.HashMap<>();
+      doc.put("id", i + 1);
+      doc.put("title", titles[i]);
+      doc.put("type", "doc");
+      docs.add(new DocumentAvatar(doc));
+    }
+    return docs;
   }
 
   /** Pavel's section. */
