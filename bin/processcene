@@ -120,7 +120,7 @@ CLASSPATH_="$INSTALL/lib/*"
 [[ -f "$INSTALL/lib/mongot.jar" ]] && CLASSPATH_="$INSTALL/lib/mongot.jar:$CLASSPATH_"
 
 run_deck() {
-  "$JAVA" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED \
+  "$JAVA" --add-modules jdk.incubator.vector --add-exports java.desktop/com.apple.eawt=ALL-UNNAMED --enable-native-access=ALL-UNNAMED \
     -Dprocesscene.root="$ROOT" -cp "$CLASSPATH_" "$DECK" "$@"
 }
 

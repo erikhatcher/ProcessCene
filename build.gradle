@@ -108,7 +108,8 @@ application {
     mainClass = project.findProperty('mainClass') ?: 'org.processcene.Demo'
     // Lucene's SIMD-accelerated vector scoring needs the incubating Vector API; without it
     // Lucene logs a warning at startup and falls back to the scalar path (KNN slides are slower).
-    applicationDefaultJvmArgs = ['--add-modules', 'jdk.incubator.vector']
+    // --add-exports lets toggleFullscreen() reach macOS native fullscreen (com.apple.eawt); harmless elsewhere.
+    applicationDefaultJvmArgs = ['--add-modules', 'jdk.incubator.vector', '--add-exports', 'java.desktop/com.apple.eawt=ALL-UNNAMED']
 }
 
 // Theme for every deck:  ./gradlew run -Ptheme=dark|light|deck   (default dark; see ProcessCene.themeChoice)

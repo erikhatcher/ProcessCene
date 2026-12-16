@@ -34,7 +34,8 @@ public class KeyMap {
     FIRST_SLIDE("First slide"),
     TOC("Table of contents"),
     TOGGLE_FOOTER("Toggle footer"),
-    MENU("Open menu");
+    MENU("Open menu"),
+    FULLSCREEN("Toggle fullscreen");
 
     public final String label;
 
@@ -52,6 +53,7 @@ public class KeyMap {
   public static final int VK_UP = 38;
   public static final int VK_RIGHT = 39;
   public static final int VK_DOWN = 40;
+  public static final int VK_F11 = 122;
 
   private final Map<Action, String[]> bindings = new EnumMap<>(Action.class);
   private final Path file;
@@ -93,6 +95,7 @@ public class KeyMap {
     set(Action.TOC, "t");
     set(Action.TOGGLE_FOOTER, "f");
     set(Action.MENU, "?");
+    set(Action.FULLSCREEN, "F11", "F");
   }
 
   private void set(Action a, String... keys) {
@@ -116,6 +119,7 @@ public class KeyMap {
       case VK_RIGHT: return "RIGHT";
       case VK_UP: return "UP";
       case VK_DOWN: return "DOWN";
+      case VK_F11: return "F11";
       case VK_PAGE_UP: return "PAGE_UP";
       case VK_PAGE_DOWN: return "PAGE_DOWN";
       case VK_HOME: return "HOME";

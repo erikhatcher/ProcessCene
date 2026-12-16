@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-16_
 
 ## Current state
 - App builds and runs on JDK 21. `Demo` (the default deck) is the no-services smoke test: clean, no
@@ -46,6 +46,16 @@ What changed:
 - `AnalysisSlide` and `SearchTeamSolr` are deleted (2026-12-12); `ShowAndTellPresentation` and
   `FundamentalsCene` (2026-12-14), after their slides moved into `Demo`.
 
+## Screen resolution and fullscreen (Afi, 2026-12-16, PR into `Hackathon`)
+- The window opens as large as the screen allows and can be resized. `F` (Shift+f) or `F11` toggles
+  fullscreen; on macOS it is native fullscreen and needs the `--add-exports` flag in `build.gradle`
+  and `bin/processcene`.
+- Slides are scaled to fit, with bars above and below (or at the sides) on a different shape. The title-slide
+  grid fills the bars. In fullscreen there is a line of space above the slides and the footer sits five lines
+  below them (`TOP_LINES`, `FOOTER_LINES` in `ProcessCene`); the slides shrink up to 8% to make room.
+- `PROCESSCENE_SHOT_SIZE=WxH` opens the window at that size, for screenshots of other shapes.
+- Not done: true responsive layouts (no bars).
+
 ## Key bindings menu (Afi, 2026-12-15, PR into `Hackathon`)
 - Esc (or `?`) opens a menu over any deck; "Key bindings" lets you change which keys move slides,
   steps and variations. Saved to `~/.processcene/keys.properties`. Esc no longer quits; use the menu's Quit.
@@ -61,7 +71,7 @@ What changed:
 | Erik | Lucene slides: `LuceneTextPresentation`, hover details on `AllyzersSlide` / `InvertedIndexSlide`, `FieldStorageSlide` |
 | Diego | _tbd_ |
 | Pavel | Galaxy theme rollout: done (PR #6); Solr slides left out (need Solr) |
-| Afi | Esc menu and key bindings settings screen (PR open) |
+| Afi | Screen resolution and fullscreen (PR open) |
 
 ## Blockers
 - None. Everyone on the team now has write access to the repo (issue #3 resolved).

@@ -131,7 +131,7 @@ public class MongoDarkTheme extends MongoTheme {
   public boolean drawFooter(ProcessCene p, Slide slide, int slide_index, int slide_count) {
     p.push();
     footer(p);
-    float y = p.height - 44;
+    float y = p.height - 44 + drop(p);
     String page = String.format("%02d / %02d", slide_index + 1, slide_count);
     p.textFont(mono, 13);
     p.fill(MUTED);
@@ -192,8 +192,13 @@ public class MongoDarkTheme extends MongoTheme {
   }
 
   /** Brand footer: logo + tagline on the left. */
+  /** How far footers move down, so they sit two lines below the slides when the deck is letterboxed. */
+  private static float drop(PApplet p) {
+    return (p instanceof ProcessCene) ? ((ProcessCene) p).footerDrop() : 0;
+  }
+
   public void footer(PApplet p) {
-    float y = p.height - 44;
+    float y = p.height - 44 + drop(p);
     float x = 60;
     if (footer_logo != null) {
       p.image(footer_logo, x, y);
@@ -209,8 +214,12 @@ public class MongoDarkTheme extends MongoTheme {
   public static void grid(PApplet p, float spacing) {
     p.stroke(LINE, 90);
     p.strokeWeight(1);
-    for (float x = 0; x < p.width; x += spacing) p.line(x, 0, x, p.height);
-    for (float y = 0; y < p.height; y += spacing) p.line(0, y, p.width, y);
+    // Runs well past the canvas edges, so when the deck is scaled to a window of another shape the grid
+    // still fills the bars around it. Lines stay aligned to the canvas origin.
+    float pad = 1600;
+    float start = -spacing * (float) Math.ceil(pad / spacing);
+    for (float x = start; x < p.width + pad; x += spacing) p.line(x, -pad, x, p.height + pad);
+    for (float y = start; y < p.height + pad; y += spacing) p.line(-pad, y, p.width + pad, y);
     p.noStroke();
   }
 }

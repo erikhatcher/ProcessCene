@@ -2,6 +2,12 @@
 
 Append-only. Newest first. Format: date, decision, reason.
 
+## 2026-12-16: Scale a fixed 1500x820 canvas to the window instead of re-laying out every slide
+`ProcessCene.draw()` scales the deck to fit, with bars if the window is another shape. While a slide draws
+it sees `width`/`height`/`mouseX`/`mouseY` of the canvas, so no slide needed changes. Reason: 24 files read
+the window size and some use fixed positions; re-laying out each one is a big, risky job. Cost: bars on
+screens that are not the same shape. A true responsive layout can come later, slide by slide.
+
 ## 2026-12-16: Dark theme code font is Source Code Pro Medium, labels brighter
 `MongoDarkTheme` loads `fonts/SourceCodePro-Medium.ttf` and `MUTED`/`"axis"` are brighter. Reason: the
 bundled `SourceCodePro.ttf` is a variable font and Java renders its default instance, ExtraLight, so

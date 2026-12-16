@@ -68,6 +68,7 @@ Here are the useful key-bindings to navigate the dynamic ProcessCene presentatio
 | `t`                          | Table of contents                                     |
 | `f`                          | Toggle footer                                         |
 | `Esc` or `?`                 | Open the menu                                         |
+| `F` (Shift+f), `F11`         | Toggle fullscreen                                     |
 
 ### Menu and key settings
 
@@ -78,6 +79,8 @@ slot, then press the new key (arrows and Page Up/Down work too); `Backspace` cle
 row restores the defaults. A key can do only one thing, so binding a key that is already in use moves it.
 `Esc` itself and `1`–`9` can't be reassigned. Keys you bind are checked before a slide's own key handling,
 so a remapped key can shadow a slide-specific key.
+
+Fullscreen scales the slides to fit the screen (bars on the sides or above and below if the shape differs). On macOS it uses native fullscreen, which needs `--add-exports java.desktop/com.apple.eawt=ALL-UNNAMED` (already set in `build.gradle` and `bin/processcene`); otherwise the window is maximized.
 
 Bindings are saved to `~/.processcene/keys.properties` (set `-Dprocesscene.keys=/path/file` to use another file).
 
