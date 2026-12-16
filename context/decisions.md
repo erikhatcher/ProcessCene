@@ -2,6 +2,22 @@
 
 Append-only. Newest first. Format: date, decision, reason.
 
+## 2026-12-16: Dark theme code font is Source Code Pro Medium, labels brighter
+`MongoDarkTheme` loads `fonts/SourceCodePro-Medium.ttf` and `MUTED`/`"axis"` are brighter. Reason: the
+bundled `SourceCodePro.ttf` is a variable font and Java renders its default instance, ExtraLight, so
+code and labels were hard to read. Text sizes stay as they were: scaling them up would mean re-fitting
+every hand-placed slide.
+
+## 2026-12-15: mongot runs in the JVM, but stays optional and out of git
+`bin/install mongot` builds mongot from github.com/mongodb/mongot with Bazel into
+`.install/mongot/mongot.jar` (git-ignored); `build.gradle` compiles `src/mongot/java`
+(`org.processcene.mongodb.mongot`: `MongoT`, `MongoTAdapter`, `MongoTOverviewPresentation`) only when
+the jar is there. When it is, Lucene is pinned to mongot's 10.4.0 (MongoDB's fork, 10.4.0-5, for core,
+codecs, backward-codecs, join) and the driver to 5.8.0, so the classes duplicated in the jar are
+identical. Reason: mongot is SSPL and ProcessCene is Apache-2.0, so we don't redistribute it; and
+`MongoTAdapter` stays separate from `MongoDBSearchAdapter` to keep the in-JVM and over-the-wire
+capabilities distinct.
+
 ## 2026-12-15: Esc opens an in-app menu instead of quitting
 Esc opens a menu (Key bindings, Resume, Quit) and `?` does the same. Quit moved into the menu.
 Reason: one obvious place to find settings, and Esc is the key people try first. Cost: Esc no longer
