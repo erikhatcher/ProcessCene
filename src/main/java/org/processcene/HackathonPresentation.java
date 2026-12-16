@@ -95,12 +95,6 @@ public class HackathonPresentation extends ProcessCene {
   private void razzleDazzle(String[] texts_to_analyze) {
     // sample_mflix.movies, live: 21,349 movies as a galaxy, then $search lighting them up
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
-      MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies");
-      movies.fetch_explain = false;  // these slides use per-doc scoreDetails, not explain()
-      add(new AtlasTitleSlide("Search, Visualized", movies, "sample_mflix.movies"));
-      Map<String, List<SearchRequest>> relevancy = load_search_request_sets("relevancy_evolution.json");
-      add(new AtlasTopDocsSlide("Top Docs: purple rain", movies, relevancy.get("purple rain"), "purple rain",
-          "sample_mflix.movies"));
       // As you type, over the "entities" collection that bin/processcene setup entities builds
       MongoDBSearchAdapter entities = new MongoDBSearchAdapter("sample_mflix", "entities",
           List.of(new Document("$limit", 1)));
@@ -111,11 +105,9 @@ public class HackathonPresentation extends ProcessCene {
     LuceneAnalyzer analyzers = new LuceneAnalyzer();
     String text = texts_to_analyze.length > 0 ? texts_to_analyze[0] : "Singin' in the Rain";
     add(new AllAnalyzersSlide("Analysis: " + text, analyzers, text));
+
     add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
         "Purple Rain", "Singin' in the Rain", "Rain Man", "The Purple Rose of Cairo"), "lucene.english"));
-
-    // bin/processcene setup, driving it all: the live status of every service and data set
-    add(SetupDeck.overviewSlide());
   }
 
   private static List<DocumentAvatar> movieTitles(String... titles) {
@@ -138,6 +130,14 @@ public class HackathonPresentation extends ProcessCene {
         "The Galaxy theme rollout",
         "The mongosh-style $search query panel",
         "Export a deck to HTML (PR #10)"));
+
+    // Pavel - I put these here as a starting point, since you really brought the TopDocs slides to life!
+    MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies");
+    movies.fetch_explain = false;  // these slides use per-doc scoreDetails, not explain()
+    add(new AtlasTitleSlide("Search, Visualized", movies, "sample_mflix.movies"));
+    Map<String, List<SearchRequest>> relevancy = load_search_request_sets("relevancy_evolution.json");
+    add(new AtlasTopDocsSlide("Top Docs: purple rain", movies, relevancy.get("purple rain"), "purple rain",
+        "sample_mflix.movies"));
   }
 
   /** Diego's section. */
@@ -163,6 +163,10 @@ public class HackathonPresentation extends ProcessCene {
     add(new PlaceholderSlide("What we built", "Erik", "HackathonPresentation.outro()",
         "A summary of the week on the Hackathon branch",
         "Setup as a deck; mongot in the JVM; index options, side by side"));
+
+    // bin/processcene setup, driving it all: the live status of every service and data set
+    add(SetupDeck.overviewSlide());
+
     add(new GalaxyTitleSlide("Thank you", "TEAM SEARCHVIZ  ·  TM-106", "THANK", "YOU.",
         "github.com/erikhatcher/ProcessCene", "Questions?", 1600));
   }
