@@ -3,6 +3,21 @@
 **Current focus:** Docker/Compose devcontainer to run ProcessCene with MongoDB Search and Solr. Built and tested; `docker compose up` loads the sample data into Mongo and Solr by itself.
 
 ## Log
+### 2026-12-16: committed, merged `Hackathon`
+- Four commits on `container` (Solr URL via `SOLR_URL`; devcontainer with data loaders; HOWTO-RUN.md and README quick
+  start; this log). Author only me, no co-author trailer. Not pushed yet.
+- Merged `Hackathon` into `container`: one conflict, in `context/decisions.md`, because both branches added a new entry at
+  the top of the newest-first log. Kept both sides (2026-12-16 font, 2026-12-15 mongot, then my devcontainer entry).
+  Everything else merged cleanly; `build.gradle`'s new mongot block only applies when `.install/mongot/mongot.jar` exists,
+  so it doesn't touch the container build. After the merge: `./gradlew build` OK and the `Demo` tour in the container has 86
+  PNGs, 0 exceptions.
+- `SetupDeck` (new on `Hackathon`) hardcoded `http://localhost:8983/solr`; it now uses `SolrConfig` like the rest. In the
+  container its Solr row shows READY at `http://solr:8983/solr`.
+- Still wrong in the `setup` deck when run inside the container (not fixed, not ours to decide): the "Solr Tagger: GeoNames"
+  row says "not answering" even though the core exists, because it asks the collections API (SolrCloud) and the container's
+  Solr is standalone; "Docker: not answering" and the MongoDB Community row are about `bin/install`, which needs the Docker
+  CLI that isn't inside the container.
+
 ### 2026-12-15 (late night): run instructions written
 - New `HOWTO-RUN.md` (requirements, clone, start, open the window, other decks, day-to-day commands, VS Code, troubleshooting)
   and a "Quick start with Docker" section at the top of the README's "Launching ProcessCene", linking to it.
