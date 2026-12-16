@@ -1,0 +1,149 @@
+# ProcessCene dev stack: the app (JDK 21 + browser-visible desktop), MongoDB with Search, and Solr, with their data.
+# Used by the devcontainer, or on its own:  docker compose -f .devcontainer/docker-compose.yml up -d
+# then open http://localhost:6080/vnc.html and run `docker compose -f .devcontainer/docker-compose.yml exec app bin/processcene org.processcene.Demo`.
+# The first `up` also downloads and loads the data (see sample-data and solr-init); watch it with
+#   docker compose -f .devcontainer/docker-compose.yml logs -f sample-data solr-init
+name: processcene
+
+services:
+  app:
+    build: .
+    volumes:
+      - ..:/workspace:cached
+      # Keep Linux build output and the Gradle cache off the host checkout (its build/ is macOS output).
+      - build:/workspace/build
+      - gradle-project:/workspace/.gradle
+      - gradle-home:/home/vscode/.gradle
+    environment:
+      MONGODB_URI: mongodb://mongod:27017/?directConnection=true
+      SOLR_URL: http://solr:8983
+    ports:
+      - "6080:6080"   # noVNC: the app window
+    # Deliberately not waiting for the data loaders: the first load takes minutes. Decks that start before it
+    # finishes show empty Mongo/Solr slides; restart the deck once the loaders have exited.
+    depends_on:
+      - mongod
+      - solr
+
+  mongod:
+    image: mongodb/mongodb-community-server:9.0.4-ubuntu2204
+    hostname: mongod
+    command: ["--config", "/etc/mongod.conf"]
+    volumes:
+      - ./mongod.conf:/etc/mongod.conf:ro
+      - mongod-data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping: 1}).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: rs.initiate() and the user mongot syncs with.
+  mongo-init:
+    image: mongodb/mongodb-community-server:9.0.4-ubuntu2204
+    depends_on:
+      mongod:
+        condition: service_healthy
+    entrypoint: ["bash", "/mongo-init.sh"]
+    volumes:
+      - ./mongo-init.sh:/mongo-init.sh:ro
+    secrets:
+      - mongot_password
+    restart: "no"
+
+  mongot:
+    image: mongodb/mongodb-community-search:0.60.1
+    hostname: mongot
+    depends_on:
+      mongod:
+        condition: service_healthy
+    # mongot refuses a password file that others can read, and Compose mounts file secrets world-readable,
+    # so copy it to a 0400 file first. Same command as the image's own entrypoint after that.
+    entrypoint:
+      - sh
+      - -c
+      - install -m 400 /run/secrets/mongot_password /tmp/mongot_password && exec /mongot-community/mongot --config /mongot-community/config.default.yml
+    volumes:
+      - ./mongot.conf:/mongot-community/config.default.yml:ro
+      - mongot-data:/data/mongot
+    secrets:
+      - mongot_password
+    ports:
+      - "8080:8080"   # health: curl localhost:8080/health
+    healthcheck:
+      # "NOT_SERVING" contains "SERVING", so match the JSON exactly.
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health | grep -q '\"status\":\"SERVING\"'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    # mongot can't sync until mongo-init has created its user, so let it retry.
+    restart: on-failure
+
+  # One-shot, runs on every `up` and skips whatever is already done. First run downloads ~400 MB (MongoDB's sample
+  # dataset) plus GeoNames, restores sample_mflix, creates its search indexes and writes the files solr-init loads.
+  # Reload from scratch:  FORCE=1 docker compose -f .devcontainer/docker-compose.yml run --rm sample-data
+  sample-data:
+    image: mongodb/mongodb-community-server:9.0.4-ubuntu2204
+    depends_on:
+      mongod:
+        condition: service_healthy
+      mongo-init:
+        condition: service_completed_successfully
+      mongot:
+        condition: service_healthy
+    entrypoint: ["bash", "/load-sample-data.sh"]
+    environment:
+      FORCE: ${FORCE:-0}
+    volumes:
+      - ./load-sample-data.sh:/load-sample-data.sh:ro
+      - ./export-movies-for-solr.js:/export-movies-for-solr.js:ro
+      - ./sample-data:/data/sample   # downloads and generated files, git-ignored
+    restart: "no"
+
+  solr:
+    image: solr:9.11.0
+    # Creates the three empty cores (the image's precreate-core copies the _default configset; a no-op if the core
+    # already exists), then runs Solr in the foreground. solr-init fills them.
+    command:
+      - bash
+      - -c
+      - precreate-core movies && precreate-core tagger && precreate-core geonames && exec solr-fg
+    volumes:
+      - solr-data:/var/solr
+    ports:
+      - "8983:8983"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8983/solr/admin/info/health >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # One-shot: creates the Solr cores (movies, tagger, geonames) and loads them from sample-data's files.
+  solr-init:
+    image: solr:9.11.0
+    depends_on:
+      solr:
+        condition: service_healthy
+      sample-data:
+        condition: service_completed_successfully
+    entrypoint: ["bash", "/solr-init.sh"]
+    volumes:
+      - ./solr-init.sh:/solr-init.sh:ro
+      - ./sample-data:/data/sample:ro
+      - ../src/main/solr:/tagger-data:ro
+    restart: "no"
+
+# Dev-only throwaway password for the mongot sync user. Not a secret; the stack has no auth and isn't exposed.
+secrets:
+  mongot_password:
+    file: ./mongot_password
+
+volumes:
+  build:
+  gradle-project:
+  gradle-home:
+  mongod-data:
+  mongot-data:
+  solr-data:

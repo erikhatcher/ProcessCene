@@ -1,0 +1,21 @@
+{
+  "name": "ProcessCene",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "runServices": ["app", "mongod", "mongo-init", "mongot", "sample-data", "solr", "solr-init"],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "vscode",
+  "shutdownAction": "stopCompose",
+  "postCreateCommand": "./gradlew build -x test",
+  "portsAttributes": {
+    "6080": { "label": "ProcessCene window (noVNC): open /vnc.html" },
+    "8983": { "label": "Solr admin" },
+    "27017": { "label": "MongoDB" },
+    "8080": { "label": "mongot health" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["vscjava.vscode-java-pack", "vscjava.vscode-gradle"]
+    }
+  }
+}
