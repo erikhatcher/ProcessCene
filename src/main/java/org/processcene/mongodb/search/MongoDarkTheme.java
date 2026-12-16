@@ -27,7 +27,8 @@ public class MongoDarkTheme extends MongoTheme {
   public static final int GREEN_D = 0xFF00A35C;
   public static final int LIME = 0xFFC6F432;
   public static final int WHITE = 0xFFFFFFFF;
-  public static final int MUTED = 0xFF8AA1AB;
+  public static final int MUTED = 0xFFB8C9D0;    // secondary text; was 0xFF8AA1AB, too dim to read at small sizes
+  public static final int AXIS = 0xFF56808F;     // dim text and axes ("axis"); brighter than LINE2, which stays for strokes
   public static final int RED = 0xFFFF6960;
   public static final int AMBER = 0xFFFFC010;
   public static final int BLUE = 0xFF9DD7FF;
@@ -59,7 +60,7 @@ public class MongoDarkTheme extends MongoTheme {
 
     // Semantic names (see MongoTheme): legible on Slate
     color_map.put("accent", GREEN);
-    color_map.put("axis", LINE2);
+    color_map.put("axis", AXIS);
     color_map.put("token_fill", PANEL2);
     color_map.put("token_stroke", GREEN_D);
     color_map.put("token_text", WHITE);
@@ -81,7 +82,9 @@ public class MongoDarkTheme extends MongoTheme {
     super.init(p);
     headline = p.createFont(ProcessCene.getFilePathFromResources("fonts/SpecialGothicCondensedOne-Regular.ttf"), 64, true);
     body = p.createFont(ProcessCene.getFilePathFromResources("fonts/Inter.ttf"), 22, true);
-    mono = p.createFont(ProcessCene.getFilePathFromResources("fonts/SourceCodePro.ttf"), 16, true);
+    // SourceCodePro.ttf is a variable font, and Java renders its default instance, ExtraLight (weight 200).
+    // SourceCodePro-Medium.ttf is weight 500, cut from it with: fonttools varLib.instancer SourceCodePro.ttf wght=500
+    mono = p.createFont(ProcessCene.getFilePathFromResources("fonts/SourceCodePro-Medium.ttf"), 16, true);
     p.textFont(body, 22);
     if (backdrop_galaxy) {
       backdrop = new Galaxy(p, 1100, p.width - 230, p.height - 260, 330, 270, 11);

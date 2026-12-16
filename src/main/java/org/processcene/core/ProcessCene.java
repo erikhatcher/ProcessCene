@@ -26,6 +26,15 @@ public class ProcessCene extends PApplet {
   private final KeyMap key_map = KeyMap.load();
   private final SettingsMenu menu = new SettingsMenu(key_map);
 
+  // Lucene logs "Java vector incubator API enabled" through java.util.logging at INFO on first use; keep
+  // a strong reference, since JUL only holds loggers weakly and a collected one forgets its level.
+  private static final java.util.logging.Logger LUCENE_VECTOR_LOG =
+      java.util.logging.Logger.getLogger("org.apache.lucene.internal.vectorization");
+
+  static {
+    LUCENE_VECTOR_LOG.setLevel(java.util.logging.Level.WARNING);
+  }
+
   {
     // PApplet.args stays null unless arguments follow the class name, so default it to empty;
     // decks can then read args (including in their constructors) without a null check.

@@ -43,6 +43,66 @@ test {
     useJUnitPlatform()
 }
 
+// mongot in the JVM, optional: bin/install mongot (or bin/processcene setup mongot) builds mongot, MongoDB
+// Search's Java server, into .install/mongot/mongot.jar. When it's there, src/mongot/java (MongoTAdapter and
+// the MongoT* decks) compiles against it and both go into the build; when it isn't, they're simply left out.
+// mongot is SSPL licensed, so the jar stays in .install/ (git-ignored) and is never committed.
+// The jar bundles its own Lucene (MongoDB's 10.4.0 fork), MongoDB driver and logback; our versions are pinned
+// to match below, and it goes first on the classpath anyway (bin/processcene, run). Its logback takes over
+// SLF4J, configured by src/mongot/resources/logback.xml.
+def mongotJar = file('.install/mongot/mongot.jar')
+if (mongotJar.isFile()) {
+    // Pin our Lucene and MongoDB driver to the versions inside mongot.jar, so the classes duplicated between it
+    // and our own jars are identical and classpath order can't matter: four Lucene modules come from MongoDB's
+    // fork (github.com/mongodb-forks/lucene-mongot, see mongot's bazel/java/maven_search_query.MODULE.bazel),
+    // the rest of Lucene is stock 10.4.0, and the driver is 5.8.0 (mongot's bazel/java/maven.MODULE.bazel).
+    repositories {
+        maven {
+            url = 'https://downloads.mongodb.com/lucene-mongot/maven'
+            content { includeGroup 'org.apache.lucene' }
+        }
+    }
+    def luceneFork = ['lucene-core', 'lucene-codecs', 'lucene-backward-codecs', 'lucene-join']
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            def r = details.requested
+            if (r.group == 'org.apache.lucene' && r.name in luceneFork) {
+                details.useVersion '10.4.0-5'
+                details.because "mongot.jar bundles MongoDB's Lucene fork"
+            } else if (r.group == 'org.mongodb' && (r.name.startsWith('mongodb-driver') || r.name.startsWith('bson'))) {
+                details.useVersion '5.8.0'
+                details.because 'mongot.jar bundles MongoDB driver 5.8.0'
+            }
+        }
+    }
+    sourceSets {
+        mongot {
+            java.srcDir 'src/mongot/java'
+        }
+    }
+    // Wired through configurations, not by assigning the sourceSet's classpaths, so IDEs importing the Gradle
+    // model (IntelliJ) see mongot.jar and main's classes as dependencies of the mongot module.
+    configurations {
+        mongotImplementation.extendsFrom implementation
+        mongotRuntimeOnly.extendsFrom runtimeOnly
+    }
+    dependencies {
+        mongotImplementation files(mongotJar)
+        mongotImplementation sourceSets.main.output
+        runtimeOnly files(mongotJar)
+    }
+    tasks.named('jar') {
+        from sourceSets.mongot.output
+    }
+    tasks.named('compileMongotJava') {
+        options.compilerArgs += ['-Xlint:-options']
+    }
+    // ./gradlew run, like bin/processcene: mongot.jar first
+    tasks.named('run') {
+        classpath = files(mongotJar) + classpath
+    }
+}
+
 application {
     // Override the deck to run without editing this file:  ./gradlew run -PmainClass=org.processcene.LuceneTextPresentation
     mainClass = project.findProperty('mainClass') ?: 'org.processcene.Demo'

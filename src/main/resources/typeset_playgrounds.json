@@ -1,0 +1,326 @@
+{
+  "source": "mdb.link/typeset (MongoDB Search Playground snapshots)",
+  "document": {
+    "_id": 101,
+    "name": "Wireless Widget",
+    "description": "Our popular Widget,...",
+    "price": 29.99,
+    "in_stock": true,
+    "tags": [
+      "Electronics",
+      "Wireless"
+    ],
+    "specs": {
+      "color": "Midnight Black",
+      "type": "Rechargeable"
+    }
+  },
+  "indexes": [
+    {
+      "name": "dynamic: true explicit typeSet",
+      "title": "Everything, automatically",
+      "subtitle": "dynamic: true indexes each field by its type, new fields included",
+      "playground": "https://search-playground.mongodb.com/tools/code-sandbox/snapshots/69f3ba04169f5cd8f62bfaf9",
+      "notes": [
+        "The `default_mappings` typeSet is effectively,",
+        "and explicitly the same as a fully `dynamic: true` configuration",
+        "",
+        "Strings are analyzed (by `lucene.standard`)",
+        "",
+        "Fields are available in these ways:",
+        "",
+        "   text*: name, description, tags, specs.color, specs.type",
+        "   sort/equals/in: _id, price, in_stock",
+        "   facet: _id, price",
+        "",
+        "   A new string field would only be text searchable",
+        "",
+        "* analyzed term searchable with `text`, `phrase`, `wildcard`, and `regex`"
+      ],
+      "query": "[\n  {\n    $search: {\n      exists: {\n        path: \"_id\"\n      }\n    }\n  }\n]",
+      "definition": {
+        "mappings": {
+          "dynamic": {
+            "typeSet": "default_mappings"
+          }
+        },
+        "typeSets": [
+          {
+            "name": "default_mappings",
+            "types": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "date"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "objectId"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "uuid"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "typeSet: \"exact_values\"",
+      "title": "Every field, by exact value",
+      "subtitle": "Strings as tokens beside numbers, dates and the rest, all in storedSource",
+      "playground": "https://search-playground.mongodb.com/tools/code-sandbox/snapshots/69f3bc30169f5cd8f62bfafb",
+      "notes": [
+        "The `exact_values` typeSet indexes all supported fields as",
+        "scalar values for sorting and equals/in matching. All fields are in",
+        "storedSource to cover projections without an _idLookup stage.",
+        "",
+        "Strings are indexed as `token`'s, and not full-text searchable",
+        "",
+        "Fields are available in these ways:",
+        "",
+        "   text*: NONE",
+        "   sort/equals/in: _id, price, in_stock, name, description, tags,",
+        "                  specs.color, specs.type",
+        "   facet: _id, price, name, description, tags, specs.color, specs.type",
+        "",
+        "   A new string field would available for sorting, equals/in, and faceting.",
+        "",
+        "* analyzed term searchable with `text`, `phrase`, `wildcard`, and `regex`"
+      ],
+      "query": "[\n  {\n    $search: {\n      exists: {\n        path: \"_id\"\n      }\n    }\n  }\n]",
+      "definition": {
+        "mappings": {
+          "dynamic": {
+            "typeSet": "exact_values"
+          }
+        },
+        "typeSets": [
+          {
+            "name": "exact_values",
+            "types": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "token"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "date"
+              },
+              {
+                "type": "uuid"
+              },
+              {
+                "type": "objectId"
+              }
+            ]
+          }
+        ],
+        "storedSource": true
+      }
+    },
+    {
+      "name": "typeSet: \"strings_and_tokens\"",
+      "title": "Two indexes for every string",
+      "subtitle": "A token to facet, sort and match exactly; an analyzed string to search by word",
+      "playground": "https://search-playground.mongodb.com/tools/code-sandbox/snapshots/6a2af266e20c01477d064257",
+      "notes": [
+        "The `strings_and_tokens` typeSet indexes strings for both exact and full-text",
+        "queries",
+        "",
+        "Fields are available in these ways:",
+        "",
+        "   text*: name, description, tags, specs.color, specs.type",
+        "   sort/equals/in: name, description, tags, specs.color, specs.type",
+        "   facet: name, description, tags, specs.color, specs.type",
+        "",
+        "   A new string field would available for full text search, sorting,",
+        "   equals/in, and faceting.",
+        "",
+        "* analyzed term searchable with `text`, `phrase`, `wildcard`, and `regex`"
+      ],
+      "query": "[\n  {\n    $search: {\n      exists: {\n        path: \"_id\"\n      }\n    }\n  }\n]",
+      "definition": {
+        "mappings": {
+          "dynamic": {
+            "typeSet": "strings_and_tokens"
+          }
+        },
+        "typeSets": [
+          {
+            "name": "strings_and_tokens",
+            "types": [
+              {
+                "type": "token"
+              },
+              {
+                "type": "string",
+                "store": false,
+                "indexOptions": "positions"
+              }
+            ]
+          }
+        ],
+        "storedSource": true
+      }
+    },
+    {
+      "name": "static, dynamic, and typeSet tuned config",
+      "title": "Explicit first, then dynamic",
+      "subtitle": "Root fields dynamic, tags a token, specs by exact value",
+      "playground": "https://search-playground.mongodb.com/tools/code-sandbox/snapshots/69f3c899169f5cd8f62bfafd",
+      "notes": [
+        "This config is use-case driven, with root-level fields dynamically",
+        "mapped with two static overrides. The `tags` field is statically defined",
+        "as token, and the `specs` nested document leverages the `exact_values`",
+        "typeSet.",
+        "",
+        "Fields are available in these ways:",
+        "",
+        "   text*: name, description",
+        "   sort/equals/in: tags, in_stock, specs.color, specs.type",
+        "   facet: price, tags, specs.color, specs.type",
+        "",
+        "A new root-level string would be (only) text searchable. A new` specs` string",
+        "sub-field would be sortable, equals/in, and facetable but not full-text",
+        "searchable.",
+        "",
+        "* analyzed term searchable with `text`, `phrase`, `wildcard`, and `regex`"
+      ],
+      "query": "[\n  {\n    $search: {\n      exists: {\n        path: \"_id\"\n      }\n    }\n  }\n]",
+      "definition": {
+        "mappings": {
+          "dynamic": true,
+          "fields": {
+            "tags": {
+              "type": "token"
+            },
+            "specs": {
+              "type": "document",
+              "dynamic": {
+                "typeSet": "exact_values"
+              }
+            }
+          }
+        },
+        "typeSets": [
+          {
+            "name": "exact_values",
+            "types": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "token"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "date"
+              },
+              {
+                "type": "uuid"
+              },
+              {
+                "type": "objectId"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "typeSet: lean strings",
+      "title": "Keep the terms, drop the copies",
+      "subtitle": "store: false and indexOptions: \"positions\" trim what only highlighting uses",
+      "playground": "https://search-playground.mongodb.com/tools/code-sandbox/snapshots/6a2af48fe20c01477d064259",
+      "notes": [
+        "Lean strings",
+        "",
+        "This configuraiton turns off string storage (only required for highlighting)",
+        "and drops the indexOptions to \"positions\" which avoids storing term offsets",
+        "which are only used for faster highlighting anyway.",
+        "",
+        "indexOptions:",
+        "   * \"offsets\" are only used for faster highlighting",
+        "     disabling this does not affect highlightability, only when offsets",
+        "     are computed",
+        "   * \"positions\" is needed for phrase queries",
+        "   * \"freqs\" factors term frequencies into relevancy computations",
+        "   * \"docs\" only indexes terms but not their frequency"
+      ],
+      "query": "[\n  {\n    $search: {\n      // **********\n      //   Phrase queries are supported with\n      //     `indexOptions: \"positions` (or \"offsets\")\n      // **********\n      phrase: {\n        path: \"description\",\n        query: \"popular widget\"\n      },\n\n      // **********\n      //   This is only supported with:\n      //     `store: true`\n      // **********\n      // highlight: {\n      //   path: \"description\"\n      // }\n    }\n  }\n  // ,\n  // {\n  //   $addFields: {\n  //     highlights: { \"$meta\": \"searchHighlights\" }\n  //   }\n  // }\n]",
+      "definition": {
+        "mappings": {
+          "dynamic": {
+            "typeSet": "lean_strings"
+          }
+        },
+        "typeSets": [
+          {
+            "name": "lean_strings",
+            "types": [
+              {
+                "type": "string",
+                "store": false,
+                "indexOptions": "positions"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "typeSet: leaner strings",
+      "title": "Leaner strings",
+      "subtitle": "indexOptions: \"docs\" keeps only which documents have each term",
+      "playground": "https://search-playground.mongodb.com/tools/code-sandbox/snapshots/69f5043b169f5cd8f62bfb05",
+      "notes": [
+        "Leaner strings",
+        "",
+        "This configuraiton turns off string storage (only required for highlighting)",
+        "and drops the indexOptions to \"docs\" which avoids storing term offsets,",
+        "positions, and frequencies in the index.",
+        "",
+        "indexOptions:",
+        "   * \"offsets\" are only used for faster highlighting",
+        "     disabling this does not affect highlightability, only when offsets",
+        "     are computed",
+        "   * \"positions\" is needed for phrase queries",
+        "   * \"freqs\" factors term frequencies into relevancy computations",
+        "   * \"docs\" only indexes terms but not their frequency"
+      ],
+      "query": "[\n  {\n    $search: {\n      text: {\n        path: \"description\",\n        query: \"popular widget\"\n      },\n\n      // **********\n      //   This is only supported with:\n      //     `indexOptions: \"positions` (or \"offsets\")\n      // **********\n      // phrase: {\n      //   path: \"description\",\n      //   query: \"popular widget\"\n      // },\n\n      // **********\n      //   This is only supported with:\n      //     `store: true`\n      // **********\n      // highlight: {\n      //   path: \"description\"\n      // }\n    }\n  },\n  {\n    $addFields: {\n      highlights: { \"$meta\": \"searchHighlights\" }\n    }\n  }\n]",
+      "definition": {
+        "mappings": {
+          "dynamic": {
+            "typeSet": "only_strings"
+          }
+        },
+        "typeSets": [
+          {
+            "name": "only_strings",
+            "types": [
+              {
+                "type": "string",
+                "store": false,
+                "indexOptions": "docs"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

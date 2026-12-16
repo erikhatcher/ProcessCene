@@ -6,6 +6,20 @@
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
+### 2026-12-16
+- Dark theme legibility, for every deck: the code font was Source Code Pro *ExtraLight* (the
+  variable font's default instance), now `SourceCodePro-Medium.ttf` (cut with fonttools
+  `varLib.instancer`); `MUTED` and `"axis"` brighter. Tried a larger text size too and backed it out
+  (re-fitting every slide); `IndexOptionsPresentation` keeps its two-line captions and auto-fit headers.
+- `MongoTOverviewPresentation` matrix: hover a query name for its `$search` JSON, an error cell for
+  mongot's full message. The compound row's errors: `equals` on `specs.color` needs it indexed as
+  `token`, and three of the typeset mappings only index it as `string`.
+- Quieted Lucene's "Java vector incubator API enabled" INFO line (JUL, in `ProcessCene`).
+- IntelliJ now sees `mongot.jar`: the `mongot` sourceSet is wired through `mongotImplementation`
+  dependencies instead of hand-set classpaths (reload the Gradle project).
+- Added open items: components (chip, panel, code block, popup...) and a `MongoDBSearchBaseSlide`
+  with a standard connection/index status.
+
 ### 2026-12-15
 - Renamed `AllyzersSlide` to `AllAnalyzersSlide` (ba3ff37).
 - QueryRunner's "documents" count was the number of docs returned, not matched. `SearchResponse`
@@ -87,6 +101,17 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - TODO (open items, MongoDB): ProcessCene for developers working with an AI tool against their own
   MongoDB Search ("Hey Claude, analyze and display my collection and index..."), as an MCP server
   and/or a skill.
+- Index options, doc-centric: `IndexOptionsPresentation` (in the `mdb` overview, always) has a
+  slide per mdb.link/typeset playground (`typeset_playgrounds.json`: the six definitions, notes and
+  queries, plus their Wireless Widget document): document fields, the definition (hover a field to
+  light its lines), indexed/stored bars, capability chips (T P H S E F R), a document size bar, and
+  a summary slide "Index only what the use case demands". Sizes are a cost model, not measured.
+- mongot in the JVM (decision logged): `bin/install mongot` (and a `setup mongot` task) builds
+  mongot with bazelisk into `.install/mongot/mongot.jar`; `src/mongot/java` has `MongoT` (parse and
+  validate definitions, index documents, index/query analysis, `$search` to Lucene `Query`, hits,
+  explain, Lucene field and file introspection), `MongoTAdapter`, and `MongoTOverviewPresentation`
+  (definitions parsed, the Lucene index built, analysis, query translation, a queries × mappings
+  matrix). Lucene and the driver pinned to mongot's versions; classes compared identical.
 
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
@@ -340,6 +365,9 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - `TopDocsSlide`: cache results instead of searching every `draw()`; a key to toggle its debug info.
 - `MongoDBSearchOnSolrTagger`: several cleanups noted in the code (use the tagged value directly,
   a term query instead of a phrase, remove tagged text from the query).
+- A `MongoDBSearchBaseSlide` for every slide that talks to MongoDB Search: one shared pattern for
+  the adapter, init/error handling and "no backend" rendering, plus a standard on-slide status
+  (server/cluster, connection up or down, db.collection, index name and status, latency). (Added 2026-12-16.)
 
 ### Solr (parked)
 - Solr Tagger: GeoNames tags very short names ("to" matches Tô, To), so a population floor or
@@ -352,6 +380,10 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
 
 ### Tooling and themes
+- Components: pull drawing patterns repeated across slides into reusable pieces, e.g. a "chip"
+  (text in a rounded rectangle; `MongoDarkTheme.chip` is a start), a titled panel, a code/JSON
+  block with wrapping and clipping, a hover popup, a token row, a legend. Every slide hand-places
+  these today. Goes with the `Theme` item below. (Added 2026-12-16.)
 - Pull `MongoDarkTheme`'s brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
   grid) up into `Theme` so other themes render similarly; `Theme` named colors and generic bullet art.
 - Screen resolution (Afi, ideas doc) and choosing the launch display (`--display=N` /

@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  * Setup as a deck: every service and data set the other decks need, each on its own slide with a progress
  * bar and the live output of what's being run.
  * <pre>
- *   bin/processcene setup [target] [uri]     (target: mdb-community, solr, solr.tagger, entities)
+ *   bin/processcene setup [target] [uri]     (target: mdb-community, solr, solr.tagger, entities, mongot)
  * </pre>
  * With a target, the deck is just that task's slide: each setup is a one-off, launched on its own. With no
  * target, an overview (each task's status, checked when the deck opens, and the prerequisites) and then a
@@ -86,6 +86,17 @@ public class SetupDeck extends ProcessCene {
       }
     });
     tasks.add(new EntitiesTask(uri));
+    tasks.add(new ShellTask(root, "mongot", "mongot in the JVM",
+        "mongot, MongoDB Search's Java server, built as a jar with Bazel (bazelisk) from github.com/mongodb/mongot, "
+            + "for the MongoT decks: definitions, analysis, indexing and queries in-process, no mongod. SSPL licensed, "
+            + "so it stays in .install/, out of git. Rebuild ProcessCene afterwards to pick it up.") {
+      Check check() {
+        File jar = new File(root, ".install/mongot/mongot.jar");
+        if (jar.isFile()) return new Check(true, ".install/mongot/mongot.jar, " + (jar.length() >> 20) + " MB");
+        return new Check(false, sh("which", "bazelisk") == null ? "needs bazelisk (brew install bazelisk)"
+            : "not built yet");
+      }
+    });
 
     // A target is a one-off: just its slide. No target: the overview, then every task's slide.
     if (target != null) {
