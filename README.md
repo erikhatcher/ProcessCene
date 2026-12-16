@@ -20,11 +20,33 @@ Adapts to:
 
 ## Launching ProcessCene
 
-A recent Java version is required.  Tested successfully on `openjdk 17.0.7 2023-04-18`.
+### Quick start with Docker (everything included)
+
+The easiest way to see every slide, including the MongoDB Search and Solr ones. Docker provides Java 21, MongoDB
+with Search, Solr and the sample movie data, and the presentation window opens in your browser. You only need Git
+and Docker (about 6 GB of disk and 6 GB of RAM for Docker):
+
+    git clone https://github.com/erikhatcher/ProcessCene
+    cd ProcessCene
+    docker compose -f .devcontainer/docker-compose.yml up -d --build
+
+The first start downloads images and data and takes several minutes. When it's done, open
+<http://localhost:6080/vnc.html?autoconnect=1&resize=scale> in a browser, then start the deck:
+
+    docker compose -f .devcontainer/docker-compose.yml exec app bin/processcene org.processcene.Demo
+
+Full step-by-step instructions, requirements, other decks, stopping/resetting and troubleshooting are in
+**[HOWTO-RUN.md](HOWTO-RUN.md)**. The container setup also works as a VS Code dev container (`.devcontainer/`).
+
+### Without Docker
+
+Java 21 is required (the Gradle build pins it with a toolchain).
 
     git clone https://github.com/erikhatcher/ProcessCene
     cd ProcessCene
     ./gradlew run
+
+Without the databases, the Lucene slides work and the MongoDB and Solr slides show an error message (see below).
 
 ### External Dependencies
 
