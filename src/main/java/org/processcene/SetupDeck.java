@@ -5,6 +5,7 @@ import org.processcene.core.ProcessCene;
 import org.processcene.mongodb.search.MongoDBSearchAdapter;
 import org.processcene.mongodb.search.MongoDarkTheme;
 import org.processcene.mongodb.search.Setup;
+import org.processcene.solr.SolrConfig;
 import processing.core.PApplet;
 import processing.event.KeyEvent;
 
@@ -42,7 +43,7 @@ import java.util.regex.Pattern;
  * state. Closing the window stops anything still running.
  */
 public class SetupDeck extends ProcessCene {
-  private static final String SOLR = "http://localhost:8983/solr";
+  private static final String SOLR = SolrConfig.baseUrl() + "/solr";
   private static final int MAX_LOG_LINES = 2000;
 
   private final List<Task> tasks = new ArrayList<>();
