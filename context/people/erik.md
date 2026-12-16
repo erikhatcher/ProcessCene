@@ -7,6 +7,14 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 
 ## Log
 ### 2026-12-16
+- `HackathonPresentation` is now the team's 10-minute talk for tomorrow: a galaxy title, an agenda,
+  then five sections (Introduction, Pavel's Preso, Diego's Demo, Afi's Finesse, Outro), each its own
+  method taking `texts_to_analyze` and opening with a `SectionSplashSlide` (new; five animations:
+  WARP, RAIN, CONSTELLATION, WAVES, GALAXY). Intro has `TeamSlide`, a mission slide and
+  `BranchStatsSlide` (live from git: `main..HEAD` commits per day by person, merges, shortstat);
+  each teammate starts with a `PlaceholderSlide`. Keys `i` `p` `d` `a` `o` jump to the sections,
+  via a new `ProcessCene.jumpKey(char, Slide)` (KeyMap bindings still win). The deck's earlier slides
+  are parked in `oldSlides()` (call commented out for now).
 - Dark theme legibility, for every deck: the code font was Source Code Pro *ExtraLight* (the
   variable font's default instance), now `SourceCodePro-Medium.ttf` (cut with fonttools
   `varLib.instancer`); `MUTED` and `"axis"` brighter. Tried a larger text size too and backed it out
