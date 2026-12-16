@@ -8,11 +8,19 @@
 #   bin/install solr.tagger      A "geonames" collection for the Solr Tagger in the Solr above (run
 #                                bin/install solr first), loaded with GeoNames cities1000 (CC BY 4.0), following
 #                                https://solr.apache.org/guide/solr/latest/query-guide/tagger-handler.html#tutorial-with-geonames
+#   bin/install mongot           mongot (MongoDB Search's Java server) as a jar for in-JVM use (the MongoT* decks):
+#                                built with Bazel (bazelisk) from github.com/mongodb/mongot into
+#                                .install/mongot/mongot.jar, which build.gradle picks up when it's there. SSPL
+#                                licensed: kept out of git, never part of ProcessCene's own sources.
 #
-# Artifacts are kept under .install/<component>/ (git-ignored).
+# Artifacts are kept under .install/<component>/ (git-ignored). Each install prints "[N/TOTAL] what"
+# as it starts each step; SetupDeck (bin/processcene setup) turns those into its progress bar.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# step N TOTAL "what's happening"
+step() { echo "[$1/$2] $3"; }
 
 install_mdb_community() {
   if [ "$(docker ps -q --filter status=running --filter name='^mongod-community$' --filter name='^mongot-community$' | wc -l)" -eq 2 ]; then
@@ -21,11 +29,16 @@ install_mdb_community() {
   fi
   mkdir -p "$ROOT/.install/mdb-community"
   cd "$ROOT/.install/mdb-community"
-  git clone https://github.com/mongodb/mongot.git
+  step 1 4 "Cloning mongodb/mongot"
+  [ -d mongot ] || git clone --progress https://github.com/mongodb/mongot.git
   cd mongot
-  curl https://atlas-education.s3.amazonaws.com/sampledata.archive -o community-quick-start/sampledata.archive
+  step 2 4 "Downloading the sample data"
+  [ -s community-quick-start/sampledata.archive ] ||
+    curl -f https://atlas-education.s3.amazonaws.com/sampledata.archive -o community-quick-start/sampledata.archive
   # Also accept unencrypted client connections, so a plain mongodb://localhost:27017 works.
+  step 3 4 "Allowing non-TLS client connections"
   sed -i '' 's/mode: requireTLS/mode: preferTLS/' community-quick-start/mongod.conf
+  step 4 4 "Starting mongod and mongot (make docker.up)"
   make docker.up MODE=latest
 }
 
@@ -34,7 +47,21 @@ install_solr() {
     echo "solr is already running; skipping install."
     return
   fi
-  docker run -d --name solr -p 8983:8983 solr:latest
+  step 1 2 "Starting the solr container"
+  if [ -n "$(docker ps -aq --filter name='^solr$')" ]; then
+    # Stopped, not gone: start it again, keeping its collections (movies, geonames)
+    echo "Restarting the existing solr container."
+    docker start solr
+  else
+    docker run -d --name solr -p 8983:8983 solr:latest
+  fi
+  step 2 2 "Waiting for Solr to answer"
+  for _ in $(seq 60); do
+    curl -sf http://localhost:8983/solr/admin/info/health > /dev/null && { echo "Solr is up."; return; }
+    sleep 2
+  done
+  echo "Solr didn't answer within 2 minutes." >&2
+  exit 1
 }
 
 install_solr_tagger() {
@@ -42,6 +69,7 @@ install_solr_tagger() {
   local dir="$ROOT/.install/solr.tagger"
   local fields='id,name,,alternative_names,latitude,longitude,,,countrycode,,,,,,population,elevation,,timezone,lastupdate'
 
+  step 1 6 "Checking that Solr is answering"
   curl -sf "$solr/admin/info/health" > /dev/null ||
     { echo "Solr isn't answering at $solr; run bin/install solr first." >&2; exit 1; }
 
@@ -51,6 +79,7 @@ install_solr_tagger() {
   fi
 
   # GeoNames cities with population >= 1000, credited as CC BY 4.0 requires
+  step 2 6 "Downloading GeoNames cities1000"
   mkdir -p "$dir"
   cd "$dir"
   if [ ! -f cities1000.txt ]; then
@@ -68,6 +97,7 @@ ATTRIBUTION
   # A "tagger" configset (a copy of _default plus the tag field type, fields and /tag handler),
   # so other collections can be created with collection.configName=tagger. The schema and config
   # changes below are made through geonames, which uses it, so they land in the configset.
+  step 3 6 "Creating the tagger configset and the geonames collection"
   local new_configset=false
   if ! curl -sf "$solr/admin/configs?action=LIST" | grep -q '"tagger"'; then
     curl -sS --fail-with-body "$solr/admin/configs?action=CREATE&name=tagger&baseConfigSet=_default" > /dev/null
@@ -77,6 +107,7 @@ ATTRIBUTION
   # The tagger needs a single-sharded collection
   curl -sS --fail-with-body "$solr/admin/collections?action=CREATE&name=geonames&numShards=1&collection.configName=tagger" > /dev/null
 
+  step 4 6 "Adding the tag field type, fields and /tag handler"
   if $new_configset; then
     curl -sS --fail-with-body -X POST "$solr/geonames/schema" -H 'Content-type:application/json' -d '{
       "add-field-type":{
@@ -117,20 +148,53 @@ ATTRIBUTION
 
   # Tab-separated, no quoting (encapsulator=%00 turns off the default double quote); optimizing
   # to one segment makes tagging faster
-  echo "Loading cities1000.txt into geonames..."
+  step 5 6 "Loading cities1000.txt into geonames"
   curl -sS --fail-with-body "$solr/geonames/update?commit=true&optimize=true&maxSegments=1&separator=%09&encapsulator=%00&fieldnames=$fields" \
     --data-binary @cities1000.txt -H 'Content-type:application/csv' > /dev/null
 
-  echo "Sample: tagging 'Hello New York City'"
+  step 6 6 "Sample: tagging 'Hello New York City'"
   curl -sS --fail-with-body -X POST "$solr/geonames/tag?overlaps=NO_SUB&tagsLimit=5000&fl=id,name,countrycode&wt=json" \
     -H 'Content-Type:text/plain' -d 'Hello New York City'
   echo
   echo "GeoNames data: see $dir/ATTRIBUTION.txt (CC BY 4.0)."
 }
 
+install_mongot() {
+  local dir="$ROOT/.install/mongot"
+  # The mdb-community install's clone, when there is one, else our own
+  local src="$ROOT/.install/mdb-community/mongot"
+  [ -d "$src" ] || src="$dir/mongot"
+  step 1 4 "Checking for bazelisk"
+  command -v bazelisk > /dev/null ||
+    { echo "bazelisk isn't installed: brew install bazelisk" >&2; exit 1; }
+  step 2 4 "Getting mongodb/mongot"
+  mkdir -p "$dir"
+  [ -d "$src" ] || git clone --progress https://github.com/mongodb/mongot.git "$src"
+  echo "source: $src ($(git -C "$src" log -1 --format='%h %s'))"
+  # The root //:mongot_community target needs //scripts/deploy, which isn't in the public repo, so build
+  # mongot's code through a package of our own (untracked in the clone)
+  step 3 4 "Building mongot with Bazel (first build: several minutes)"
+  mkdir -p "$src/processcene"
+  cat > "$src/processcene/BUILD" <<'BUILD'
+# Written by ProcessCene's bin/install mongot: mongot's code as one jar for in-JVM use. The root
+# //:mongot_community target needs //scripts/deploy, which isn't in the public repo.
+java_binary(
+    name = "mongot_lib",
+    main_class = "com.xgen.mongot.community.MongotCommunity",
+    runtime_deps = ["//src/main/java/com/xgen/mongot/community"],
+)
+BUILD
+  (cd "$src" && bazelisk build --noshow_progress //processcene:mongot_lib_deploy.jar)
+  step 4 4 "Copying the jar to .install/mongot/mongot.jar"
+  cp -f "$src/bazel-bin/processcene/mongot_lib_deploy.jar" "$dir/mongot.jar"
+  git -C "$src" log -1 --format="github.com/mongodb/mongot %h (%cs) %s" > "$dir/VERSION"
+  ls -l "$dir/mongot.jar"
+}
+
 case "${1:-}" in
   mdb-community) install_mdb_community ;;
   solr) install_solr ;;
   solr.tagger) install_solr_tagger ;;
-  *) echo "usage: bin/install mdb-community|solr|solr.tagger" >&2; exit 1 ;;
+  mongot) install_mongot ;;
+  *) echo "usage: bin/install mdb-community|solr|solr.tagger|mongot" >&2; exit 1 ;;
 esac

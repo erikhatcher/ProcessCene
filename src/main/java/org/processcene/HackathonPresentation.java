@@ -7,6 +7,7 @@ import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.LuceneAnalyzer;
 import org.processcene.mongodb.search.FacetsSlide;
 import org.processcene.mongodb.search.MongoDBSearchAdapter;
+import org.processcene.mongodb.search.MongoDarkTheme;
 import org.processcene.solr.SolrTaggerSlide;
 
 import java.util.Arrays;
@@ -20,7 +21,7 @@ public class HackathonPresentation extends ProcessCene {
   public HackathonPresentation(String[] texts_to_analyze) {
     super();
 
-//    setTheme(new MongoTheme());
+    setTheme(new MongoDarkTheme());
 
     MongoDBSearchAdapter movies_adapter = new MongoDBSearchAdapter("sample_mflix", "movies");
     List<Bson> facet_query = Arrays.asList(new Document("$search",

@@ -14,8 +14,10 @@ import java.util.List;
 
 /**
  * Creates the data and search indexes that some slides need, from sample data that's already loaded.
+ * SetupDeck ({@code bin/processcene setup}) runs it with a progress bar and live status; this class is
+ * also the headless, command-line way:
  * <pre>
- *   bin/processcene setup entities [uri] [--force]
+ *   bin/processcene org.processcene.mongodb.search.Setup entities [uri] [--force]
  * </pre>
  * <b>entities</b>: the as-you-type suggestions setup of examples/movies in
  * https://github.com/mongodb-developer/mongodb-search-as-you-type-suggest (Erik Hatcher), done the way
@@ -29,6 +31,19 @@ import java.util.List;
  * both. The URI defaults to $MONGODB_URI.
  */
 public class Setup {
+  /** Where a setup reports what it's doing: steps for a progress bar, and lines of detail. */
+  public interface Progress {
+    void step(int n, int total, String what);
+
+    void log(String line);
+
+    /** Prints to stdout, for the command line. */
+    Progress CONSOLE = new Progress() {
+      public void step(int n, int total, String what) { System.out.println("[" + n + "/" + total + "] " + what); }
+      public void log(String line) { System.out.println("  " + line); }
+    };
+  }
+
   public static final String DATABASE = "sample_mflix";
   public static final String ENTITIES = "entities";
   public static final String ENTITIES_INDEX = "entities_index";
@@ -41,7 +56,7 @@ public class Setup {
     boolean force = rest.remove("--force");
     if (rest.isEmpty() || !rest.get(0).equals(ENTITIES)) {
       System.err.println("""
-          usage: processcene setup <target> [uri] [--force]
+          usage: Setup <target> [uri] [--force]   (or bin/processcene setup, for the deck)
 
           targets:
             entities   as-you-type suggestions (AsYouTypeSlide): build sample_mflix.entities from
@@ -58,59 +73,79 @@ public class Setup {
       System.exit(1);
     }
 
-    try (MongoClient client = MongoDBSearchAdapter.createClient(uri)) {
-      entities(client.getDatabase(DATABASE), force);
-    }
+    entities(uri, force, Progress.CONSOLE);
   }
 
-  static void entities(MongoDatabase db, boolean force) throws IOException, InterruptedException {
-    MongoCollection<Document> movies = db.getCollection("movies");
-    MongoCollection<Document> entities = db.getCollection(ENTITIES);
-    String ns = entities.getNamespace().getFullName();
+  /** The entities setup against this URI's cluster (see the class comment), reporting to progress. */
+  public static void entities(String uri, boolean force, Progress progress) throws IOException, InterruptedException {
+    int total = force ? 7 : 6;
+    int n = 0;
+    progress.step(++n, total, "Connecting");
+    try (MongoClient client = MongoDBSearchAdapter.createClient(uri)) {
+      MongoDatabase db = client.getDatabase(DATABASE);
+      MongoCollection<Document> movies = db.getCollection("movies");
+      MongoCollection<Document> entities = db.getCollection(ENTITIES);
+      String ns = entities.getNamespace().getFullName();
 
-    if (movies.estimatedDocumentCount() == 0) {
-      throw new IllegalStateException(db.getName() + ".movies is empty: load the sample data first");
-    }
-    if (force) {
-      entities.drop();
-      System.out.println("Dropped " + ns + " (and its search indexes)");
-    }
+      long movie_count = movies.estimatedDocumentCount();
+      if (movie_count == 0) {
+        throw new IllegalStateException(db.getName() + ".movies is empty: load the sample data first");
+      }
+      progress.log(db.getName() + ".movies: " + movie_count + " movies");
+      if (force) {
+        progress.step(++n, total, "Dropping " + ns + " (and its search indexes)");
+        entities.drop();
+      }
 
-    long count = entities.estimatedDocumentCount();
-    if (count > 0) {
-      System.out.println(ns + " already has " + count + " entities; leaving them (--force to reload)");
-    } else {
+      long count = entities.estimatedDocumentCount();
       Document pipelines = resource("entities_pipelines.json").get("pipelines", Document.class);
       for (String name : pipelines.keySet()) {
+        progress.step(++n, total, "Merging " + name + " into " + ns);
+        if (count > 0) {
+          progress.log(ns + " already has " + count + " entities; leaving them (force to reload)");
+          continue;
+        }
         long start = System.currentTimeMillis();
         List<Document> pipeline = new ArrayList<>(pipelines.getList(name, Document.class));
         pipeline.add(new Document("$merge", new Document("into", ENTITIES)));
         movies.aggregate(pipeline).toCollection();
-        System.out.println(" * " + name + " merged into " + ns + ": " + (System.currentTimeMillis() - start) + "ms");
+        progress.log(name + " merged: " + (System.currentTimeMillis() - start) + "ms");
       }
-      System.out.println(ns + ": " + entities.countDocuments() + " entities");
-    }
+      if (count == 0) progress.log(ns + ": " + entities.countDocuments() + " entities");
 
-    if (searchIndex(entities, ENTITIES_INDEX) != null) {
-      System.out.println("Search index \"" + ENTITIES_INDEX + "\" already exists on " + ns);
-    } else {
-      entities.createSearchIndex(ENTITIES_INDEX, resource("entities_index_config.json"));
-      System.out.println("Created search index \"" + ENTITIES_INDEX + "\" on " + ns);
+      progress.step(++n, total, "Creating search index \"" + ENTITIES_INDEX + "\" and waiting until it's queryable");
+      if (searchIndex(entities, ENTITIES_INDEX) != null) {
+        progress.log("Search index \"" + ENTITIES_INDEX + "\" already exists on " + ns);
+      } else {
+        entities.createSearchIndex(ENTITIES_INDEX, resource("entities_index_config.json"));
+        progress.log("Created search index \"" + ENTITIES_INDEX + "\" on " + ns);
+      }
+      awaitQueryable(entities, ENTITIES_INDEX, progress);
     }
-    awaitQueryable(entities, ENTITIES_INDEX);
   }
 
-  /** Polls until the index is queryable, printing each status change. */
-  private static void awaitQueryable(MongoCollection<Document> coll, String name) throws InterruptedException {
+  /** A one-line summary of the entities setup on this URI's cluster, e.g. "58405 entities, entities_index READY". */
+  public static String entitiesStatus(String uri) {
+    try (MongoClient client = MongoDBSearchAdapter.createClient(uri)) {
+      MongoCollection<Document> entities = client.getDatabase(DATABASE).getCollection(ENTITIES);
+      long count = entities.estimatedDocumentCount();
+      Document index = searchIndex(entities, ENTITIES_INDEX);
+      return count + " entities, " + ENTITIES_INDEX + " " + (index == null ? "missing"
+          : index.getString("status") + (Boolean.TRUE.equals(index.getBoolean("queryable")) ? "" : " (not queryable)"));
+    }
+  }
+
+  /** Polls until the index is queryable, reporting each status change. */
+  private static void awaitQueryable(MongoCollection<Document> coll, String name, Progress progress) throws InterruptedException {
     long deadline = System.currentTimeMillis() + INDEX_TIMEOUT_MS;
     String last = null;
     while (true) {
       Document index = searchIndex(coll, name);
       String status = (index == null) ? "MISSING" : index.getString("status");
-      if (!status.equals(last)) System.out.println("  \"" + name + "\" status: " + status);
+      if (!status.equals(last)) progress.log("\"" + name + "\" status: " + status);
       last = status;
       if (index != null && Boolean.TRUE.equals(index.getBoolean("queryable"))) {
-        System.out.println("\"" + name + "\" is ready");
+        progress.log("\"" + name + "\" is ready");
         return;
       }
       if ("FAILED".equals(status)) throw new IllegalStateException("Search index \"" + name + "\" failed: " + index.toJson());

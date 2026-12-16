@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,19 +19,25 @@ import java.util.regex.Pattern;
  * Step 0 is the empty box; step i has the first i characters of the query, and the suggestions
  * MongoDB Search returns for them.
  * <p>
- * The queries follow MongoDB's as-you-type suggestions solution:
+ * The default implementation ("compound") follows MongoDB's as-you-type suggestions solution:
  * https://www.mongodb.com/docs/atlas/architecture/current/solutions-library/retail-as-you-type-suggestions/
  * with the query building ported from examples/movies/suggest.js in
  * https://github.com/mongodb-developer/mongodb-search-as-you-type-suggest, function for function.
+ * The other ("autocomplete") is the autocomplete operator on the same name field. Both boost by the
+ * entity's weight.
  * The adapter supplies the rest of that example's setup: its collection is the "entities" collection
  * (setup.js), its index_name an index defined by entities_index_config.json ("entities_index" if the adapter
  * names none). `bin/processcene setup entities` creates both from sample_mflix.movies (see Setup).
  * <p>
- * Beside the suggestions is the article's scoring figure, filled in for the selected suggestion (the
- * hovered one, else the top one): ( clause + clause + ... ) × weight = score, each clause's contribution
- * read from the document's scoreDetails.
+ * With one adapter and implementation, beside the suggestions is the article's scoring figure, filled in for the selected
+ * suggestion (the hovered one, else the top one): ( clause + clause + ... ) × weight = score, each clause's
+ * contribution read from the document's scoreDetails.
  * <p>
- * For now the adapter must be a MongoDBSearchAdapter; anything else shows a message on the slide.
+ * With two adapters, each with a named implementation, two search boxes side by side are typed into
+ * together. The scoring figure only appears while a suggestion is hovered, over the other column; the
+ * same entity in the other column is outlined, to compare where each implementation ranks it.
+ * <p>
+ * For now the adapters must be MongoDBSearchAdapters; anything else shows a message on the slide.
  * Every prefix is queried once, in init(); draw() only renders.
  */
 public class AsYouTypeSlide extends BaseSlide {
@@ -38,11 +45,10 @@ public class AsYouTypeSlide extends BaseSlide {
   private static final int CURSOR_BLINK_MS = 500;
   private static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
 
-  private final SearchEngineAdapter engine;
   private final String query;
 
   /** A suggestion's score as the article's figure has it: ( sum of the matching clauses ) × weight. */
-  private record Breakdown(Map<String, Double> by_multi, double sum, double weight) {}
+  private record Breakdown(Map<String, Double> by_clause, double sum, double weight) {}
 
   /** One suggestion: an entity, its score and how it matched. */
   private record Suggestion(String name, String type, Object weight, double score,
@@ -51,15 +57,52 @@ public class AsYouTypeSlide extends BaseSlide {
   /** The suggestions for one prefix, index = number of characters typed. */
   private record Suggestions(List<Suggestion> list, long query_time) {}
 
-  private final List<Suggestions> by_prefix = new ArrayList<>();
-  private String index_name = Setup.ENTITIES_INDEX;
-  private String namespace = "";
-  private String error;
+  /** One search box: an adapter, the implementation it runs, and its suggestions for every prefix. */
+  private static final class Side {
+    final SearchEngineAdapter engine;
+    final String implementation_name;
+    Implementation implementation;
+    final List<Suggestions> by_prefix = new ArrayList<>();
+    String index_name = Setup.ENTITIES_INDEX;
+    String namespace = "";
+    String error;
 
-  public AsYouTypeSlide(String title, SearchEngineAdapter engine, String query) {
+    Side(SearchEngineAdapter engine, String implementation_name) {
+      this.engine = engine;
+      this.implementation_name = implementation_name;
+    }
+
+    Suggestions at(int step, String typed) {
+      return (!typed.isEmpty() && error == null && step < by_prefix.size()) ? by_prefix.get(step) : null;
+    }
+
+    String label() {
+      return (implementation == null) ? implementation_name : implementation.label;
+    }
+  }
+
+  private final List<Side> sides = new ArrayList<>();
+
+  /**
+   * One implementation, with the scoring figure beside the suggestions. Implementation by name: "compound"
+   * (suggest.js) or "autocomplete".
+   */
+  public AsYouTypeSlide(String title, SearchEngineAdapter engine, String implementation, String query) {
     super(title);
-    this.engine = engine;
     this.query = query;
+    sides.add(new Side(engine, implementation));
+  }
+
+  /**
+   * Two implementations side by side, typed into together. Implementations by name: "compound" (suggest.js)
+   * or "autocomplete".
+   */
+  public AsYouTypeSlide(String title, SearchEngineAdapter engine_a, String implementation_a,
+                        SearchEngineAdapter engine_b, String implementation_b, String query) {
+    super(title);
+    this.query = query;
+    sides.add(new Side(engine_a, implementation_a));
+    sides.add(new Side(engine_b, implementation_b));
   }
 
   // ---- query building, after suggest.js ----
@@ -98,10 +141,19 @@ public class AsYouTypeSlide extends BaseSlide {
     return operator;
   }
 
-  /** One should clause: the multi-analyzed name field it queries, the call that builds it and its boost (shown), the operator. */
-  record Clause(String multi, String call, Double boost, Document operator) {
-    Clause(String multi, String call, Document operator) { this(multi, call, null, operator); }
-    Clause(String multi, String call, double boost, Document operator) { this(multi, call, (Double) boost, AsYouTypeSlide.boost(operator, boost)); }
+  /** Multiply by the entity's weight, 1.0 for entities without one. */
+  static Document weight_boost() {
+    return new Document("boost", new Document("path", "weight").append("undefined", 1.0));
+  }
+
+  /**
+   * One clause of the scoring figure: the key scoreDetails names it by (a name multi, or for autocomplete
+   * the field type), the call that builds it and its boost (shown), and its operator (null when the clause
+   * is only shown, not built).
+   */
+  record Clause(String key, String call, Double boost, Document operator) {
+    Clause(String key, String call, Document operator) { this(key, call, null, operator); }
+    Clause(String key, String call, double boost, Document operator) { this(key, call, (Double) boost, AsYouTypeSlide.boost(operator, boost)); }
   }
 
   /** suggest.js's should clauses, in its order. */
@@ -115,13 +167,60 @@ public class AsYouTypeSlide extends BaseSlide {
         new Clause("phonetic", "text_match(\"phonetic\", q)", 0.5, text_match("phonetic", query)));
   }
 
-  static List<Document> pipeline(String query, String index) {
+  static Document suggest_compound(String query) {
+    return new Document("compound", new Document("should", shoulds(query).stream().map(Clause::operator).toList())
+        .append("score", weight_boost()));
+  }
+
+  static Document autocomplete_match(String query) {
+    return new Document("autocomplete", new Document("query", query)
+        .append("path", "name")
+        .append("score", weight_boost()));
+  }
+
+  /** The ways to suggest, by name. */
+  enum Implementation {
+    COMPOUND("compound", "suggest.js  ·  compound.should") {
+      Document operator(String q) { return suggest_compound(q); }
+      List<Clause> clauses(String q) { return shoulds(q); }
+      Object highlight_path() { return List.of("name", name_path("edge"), name_path("lowercased")); }
+    },
+    AUTOCOMPLETE("autocomplete", "autocomplete") {
+      Document operator(String q) { return autocomplete_match(q); }
+      // scoreDetails: a required autocomplete (edge gram) match, plus an optional whole-word match on the
+      // name string field that the autocomplete operator adds by itself
+      List<Clause> clauses(String q) {
+        return List.of(
+            new Clause("autocomplete", "autocomplete(\"name\", q)", (Document) null)
+            /* ,new Clause("string", "whole words on \"name\" (implicit)", (Document) null) */);
+      }
+      Object highlight_path() { return "name"; }
+    };
+
+    final String key;
+    final String label;
+
+    Implementation(String key, String label) {
+      this.key = key;
+      this.label = label;
+    }
+
+    abstract Document operator(String query);
+    abstract List<Clause> clauses(String query);
+    abstract Object highlight_path();
+
+    static Implementation named(String key) {
+      for (Implementation i : values()) if (i.key.equalsIgnoreCase(key)) return i;
+      return null;
+    }
+  }
+
+  static List<Document> pipeline(Implementation implementation, String query, String index) {
     return List.of(
-        new Document("$search", new Document("compound", new Document("should", shoulds(query).stream().map(Clause::operator).toList())
-            .append("score", new Document("boost", new Document("path", "weight").append("undefined", 1.0))))
+        new Document("$search", implementation.operator(query)
             .append("index", index)
             .append("scoreDetails", true)
-            .append("highlight", new Document("path", List.of("name", name_path("edge"), name_path("lowercased"))))),
+            .append("highlight", new Document("path", implementation.highlight_path()))),
         new Document("$project", new Document("name", 1).append("type", 1).append("year", 1).append("weight", 1)
             .append("score", new Document("$meta", "searchScore"))
             .append("scoreDetails", new Document("$meta", "searchScoreDetails"))
@@ -134,35 +233,44 @@ public class AsYouTypeSlide extends BaseSlide {
   @Override
   public void init(ProcessCene p) {
     super.init(p);
-    if (!(engine instanceof MongoDBSearchAdapter mdb)) {
-      error = "As-you-type suggestions need a MongoDBSearchAdapter (got "
-          + (engine == null ? "none" : engine.getClass().getSimpleName()) + ")";
+    for (Side side : sides) initSide(side);
+  }
+
+  private void initSide(Side side) {
+    side.implementation = Implementation.named(side.implementation_name);
+    if (side.implementation == null) {
+      side.error = "Unknown as-you-type implementation \"" + side.implementation_name + "\" (known: compound, autocomplete)";
       return;
     }
-    if (mdb.index_name != null) index_name = mdb.index_name;
-    namespace = mdb.collection.getNamespace().getFullName();
+    if (!(side.engine instanceof MongoDBSearchAdapter mdb)) {
+      side.error = "As-you-type suggestions need a MongoDBSearchAdapter (got "
+          + (side.engine == null ? "none" : side.engine.getClass().getSimpleName()) + ")";
+      return;
+    }
+    if (mdb.index_name != null) side.index_name = mdb.index_name;
+    side.namespace = mdb.collection.getNamespace().getFullName();
 
     try {
       // A $search on a missing index silently finds nothing, so say so instead
-      if (mdb.collection.aggregate(List.of(new Document("$listSearchIndexes", new Document("name", index_name)))).first() == null) {
-        error = "No search index \"" + index_name + "\" on " + namespace + ". To create the entities and their index"
+      if (mdb.collection.aggregate(List.of(new Document("$listSearchIndexes", new Document("name", side.index_name)))).first() == null) {
+        side.error = "No search index \"" + side.index_name + "\" on " + side.namespace + ". To create the entities and their index"
             + " from sample_mflix.movies: bin/processcene setup entities";
         return;
       }
-      by_prefix.add(new Suggestions(List.of(), 0));  // nothing typed yet
+      side.by_prefix.add(new Suggestions(List.of(), 0));  // nothing typed yet
       for (int i = 1; i <= query.length(); i++) {
         long start = System.currentTimeMillis();
         List<Suggestion> list = new ArrayList<>();
-        for (Document d : mdb.collection.aggregate(pipeline(query.substring(0, i), index_name))) {
+        for (Document d : mdb.collection.aggregate(pipeline(side.implementation, query.substring(0, i), side.index_name))) {
           list.add(new Suggestion(d.getString("name"), d.getString("type"), d.get("weight"),
               d.get("score", Number.class).doubleValue(), bestHighlight(d.getList("highlights", Document.class)),
               breakdown(d.get("scoreDetails", Document.class))));
         }
-        by_prefix.add(new Suggestions(list, System.currentTimeMillis() - start));
+        side.by_prefix.add(new Suggestions(list, System.currentTimeMillis() - start));
       }
     } catch (RuntimeException e) {
-      error = e.getMessage();
-      System.err.println(getTitle() + ": " + error);
+      side.error = e.getMessage();
+      System.err.println(getTitle() + " (" + side.implementation_name + "): " + side.error);
     }
   }
 
@@ -178,24 +286,30 @@ public class AsYouTypeSlide extends BaseSlide {
 
   // ---- reading scoreDetails into the figure's terms ----
 
+  /** compound: the multi a clause queries ($multi/name.edge:matr ...) */
   private static final Pattern MULTI = Pattern.compile("\\$multi/name\\.(\\w+)");
+  /** autocomplete: the field type ($type:autocomplete/name:matr, $type:string/name:matr) */
+  private static final Pattern TYPE = Pattern.compile("\\$type:(\\w+)/name");
 
   /**
    * The root of scoreDetails (the weight function score) is a "product of" a "sum of", with one child per
-   * matching should clause (its value includes the clause's boost), and "weight". Each clause child names
-   * its multi field ($multi/name.edge:matr ...) in its own description or a nested one: fuzzy and phonetic
-   * matches come as their own "sum of".
+   * matching clause (its value includes the clause's boost), and "weight". Each clause child names what it
+   * matched in its own description or a nested one: fuzzy and phonetic matches, and multi-word autocomplete,
+   * come as their own "sum of".
    */
   private static Breakdown breakdown(Document score_details) {
-    Map<String, Double> by_multi = new LinkedHashMap<>();
-    if (score_details == null) return new Breakdown(by_multi, 0, 1);
+    Map<String, Double> by_clause = new LinkedHashMap<>();
+    if (score_details == null) return new Breakdown(by_clause, 0, 1);
     Document product = child(score_details, "product of");
     Document sum = child(product == null ? score_details : product, "sum of");
     Document weight = (product == null) ? null : child(product, "weight");
     if (sum != null) {
-      for (Document clause : sum.getList("details", Document.class)) by_multi.merge(multiOf(clause), value(clause), Double::sum);
+      for (Document clause : sum.getList("details", Document.class)) {
+        String key = find(clause, MULTI);
+        by_clause.merge(key != null ? key : find(clause, TYPE), value(clause), Double::sum);
+      }
     }
-    return new Breakdown(by_multi, sum == null ? value(score_details) : value(sum), weight == null ? 1 : value(weight));
+    return new Breakdown(by_clause, sum == null ? value(score_details) : value(sum), weight == null ? 1 : value(weight));
   }
 
   /** The direct child whose description starts with this. */
@@ -206,12 +320,13 @@ public class AsYouTypeSlide extends BaseSlide {
     return null;
   }
 
-  private static String multiOf(Document details) {
-    Matcher m = MULTI.matcher(details.getString("description"));
+  /** The pattern's first group in this description or the first nested one that has it. */
+  private static String find(Document details, Pattern pattern) {
+    Matcher m = pattern.matcher(details.getString("description"));
     if (m.find()) return m.group(1);
     for (Document d : details.getList("details", Document.class)) {
-      String multi = multiOf(d);
-      if (multi != null) return multi;
+      String found = find(d, pattern);
+      if (found != null) return found;
     }
     return null;
   }
@@ -231,10 +346,15 @@ public class AsYouTypeSlide extends BaseSlide {
   public void draw(ProcessCene p, int step) {
     String typed = query.substring(0, Math.min(step, query.length()));
     float margin = Math.max(p.theme.margin, 40);
+    Side first = sides.get(0);
 
     float top;
     if (p.theme.brand_layout) {
-      top = p.theme.header(p, "As-you-type suggestions  ·  " + namespace + "  ·  " + index_name, getTitle()) + 30;
+      String kicker = (sides.size() == 1)
+          ? "As-you-type suggestions  ·  " + first.namespace + "  ·  " + first.index_name
+          : "As-you-type suggestions  ·  side by side  ·  " + first.namespace
+            + (sameIndex() ? "  ·  " + first.index_name : "");
+      top = p.theme.header(p, kicker, getTitle()) + 30;
     } else {
       p.textSize(30);
       p.fill(p.theme.foreground);
@@ -242,31 +362,95 @@ public class AsYouTypeSlide extends BaseSlide {
       top = 90;
     }
 
-    // Left: the search box and its suggestions. Right: the score formula for the selected one.
+    if (sides.size() == 1) {
+      drawSingle(p, first, step, typed, margin, top);
+    } else {
+      drawSideBySide(p, step, typed, margin, top);
+    }
+    super.draw(p, step);
+  }
+
+  /** Left: the search box and its suggestions. Right: the score formula for the selected one. */
+  private void drawSingle(ProcessCene p, Side side, int step, String typed, float margin, float top) {
     float box_x = margin;
     float box_w = p.width * 0.54f;
     float box_h = 72;
     drawSearchBox(p, typed, box_x, top, box_w, box_h);
 
-    if (error != null) {
-      p.fill(p.theme.error_color);
-      p.theme.monoFont(p, 18);
-      p.text(error, box_x, top + box_h + 40, p.width - 2 * margin, 200);
-      super.draw(p, step);
+    if (side.error != null) {
+      drawError(p, side.error, box_x, top + box_h + 40, p.width - 2 * margin);
       return;
     }
 
-    Suggestions s = (!typed.isEmpty() && step < by_prefix.size()) ? by_prefix.get(step) : null;
+    Suggestions s = side.at(step, typed);
     Suggestion selected = null;
     if (s != null) {
-      int hovered = drawSuggestions(p, s, box_x, top + box_h + 12, box_w, p.height - 90);
-      if (!s.list().isEmpty()) selected = s.list().get(Math.max(hovered, 0));
+      float list_y = top + box_h + 12, bottom = p.height - 90;
+      int hovered = rowAt(p, s, box_x, list_y, box_w, bottom);
+      int sel = s.list().isEmpty() ? -1 : Math.max(hovered, 0);  // the hovered row, else the top suggestion
+      drawSuggestions(p, s, box_x, list_y, box_w, bottom, sel, null);
+      if (sel >= 0) selected = s.list().get(sel);
     }
 
     float panel_x = box_x + box_w + 44;
-    drawFormula(p, typed, s, selected, panel_x, top + 6, p.width - margin - panel_x);
+    drawFormula(p, side.implementation, typed, s, selected, panel_x, top + 6, p.width - margin - panel_x);
+  }
 
-    super.draw(p, step);
+  /** Two columns, each a labelled search box and its suggestions; the formula only for a hovered suggestion. */
+  private void drawSideBySide(ProcessCene p, int step, String typed, float margin, float top) {
+    float gap = 48;
+    float col_w = (p.width - 2 * margin - gap) / 2;
+    float box_y = top + 24, box_h = 72;
+    float list_y = box_y + box_h + 12, bottom = p.height - 90;
+    Side a = sides.get(0), b = sides.get(1);
+    float ax = margin, bx = margin + col_w + gap;
+
+    Suggestions sa = a.at(step, typed), sb = b.at(step, typed);
+    int ha = rowAt(p, sa, ax, list_y, col_w, bottom);
+    int hb = rowAt(p, sb, bx, list_y, col_w, bottom);
+    Suggestion hov_a = (ha >= 0) ? sa.list().get(ha) : null;
+    Suggestion hov_b = (hb >= 0) ? sb.list().get(hb) : null;
+
+    drawColumn(p, a, sa, typed, ax, top, box_y, box_h, list_y, col_w, bottom, ha, hov_b);
+    drawColumn(p, b, sb, typed, bx, top, box_y, box_h, list_y, col_w, bottom, hb, hov_a);
+
+    // Over the other column, so the hovered one stays in view
+    if (hov_a != null) drawFormulaOverlay(p, a, typed, hov_a, bx, box_y, col_w);
+    else if (hov_b != null) drawFormulaOverlay(p, b, typed, hov_b, ax, box_y, col_w);
+  }
+
+  private void drawColumn(ProcessCene p, Side side, Suggestions s, String typed, float x, float label_y,
+                          float box_y, float box_h, float list_y, float w, float bottom, int selected, Suggestion partner) {
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.noStroke();
+    p.theme.monoFont(p, 16);
+    float label_w = w - 16;
+    if (s != null) {
+      String stats = s.list().size() + (s.list().size() == 1 ? " suggestion" : " suggestions") + "  ·  " + s.query_time() + " ms";
+      p.fill(p.theme.color_by_name("muted"));
+      p.text(stats, x + w - 8 - p.textWidth(stats), label_y + 8);
+      label_w -= p.textWidth(stats) + 24;
+    }
+    String label = side.label() + (sameIndex() ? "" : "  ·  " + side.index_name);  // a shared index is in the kicker
+    p.fill(p.theme.color_by_name("accent"));
+    p.text(MongoDarkTheme.fit(p, label, label_w), x + 8, label_y + 8);
+
+    drawSearchBox(p, typed, x, box_y, w, box_h);
+    if (side.error != null) {
+      drawError(p, side.error, x, list_y + 28, w);
+    } else if (s != null) {
+      drawSuggestions(p, s, x, list_y, w, bottom, selected, partner);
+    }
+  }
+
+  private boolean sameIndex() {
+    return sides.stream().map(side -> side.namespace + "/" + side.index_name).distinct().count() == 1;
+  }
+
+  private static void drawError(ProcessCene p, String error, float x, float y, float w) {
+    p.fill(p.theme.error_color);
+    p.theme.monoFont(p, 18);
+    p.text(error, x, y, w, 200);
   }
 
   private void drawSearchBox(ProcessCene p, String typed, float x, float y, float w, float h) {
@@ -302,15 +486,28 @@ public class AsYouTypeSlide extends BaseSlide {
     }
   }
 
-  /** The suggestions pop-up; returns the index of the suggestion under the mouse, or -1. */
-  private int drawSuggestions(ProcessCene p, Suggestions s, float x, float y, float w, float bottom) {
+  private static float rowHeight(Suggestions s, float y, float bottom) {
+    return Math.min(48, (bottom - y - 16) / s.list().size());
+  }
+
+  /** The index of the suggestion under the mouse in this pop-up, or -1. */
+  private static int rowAt(ProcessCene p, Suggestions s, float x, float y, float w, float bottom) {
+    if (!HOVER_ENABLED || s == null || s.list().isEmpty()) return -1;
+    if (p.mouseX < x || p.mouseX >= x + w || p.mouseY < y + 8) return -1;
+    int i = (int) Math.floor((p.mouseY - y - 8) / rowHeight(s, y, bottom));
+    return (i < s.list().size()) ? i : -1;
+  }
+
+  /** The suggestions pop-up, with the selected row (-1 for none) filled and any row for partner outlined. */
+  private void drawSuggestions(ProcessCene p, Suggestions s, float x, float y, float w, float bottom,
+                               int selected, Suggestion partner) {
     if (s.list().isEmpty()) {
       p.theme.bodyFont(p, 22);
       p.fill(p.theme.color_by_name("muted"));
       p.text("No suggestions", x + 28, y + 40);
-      return -1;
+      return;
     }
-    float row_h = Math.min(48, (bottom - y - 16) / s.list().size());
+    float row_h = rowHeight(s, y, bottom);
     float h = row_h * s.list().size() + 16;
 
     // Soft shadow, then the panel
@@ -321,13 +518,6 @@ public class AsYouTypeSlide extends BaseSlide {
     p.stroke(p.theme.color_by_name("axis"));
     p.rect(x, y, w, h, 14);
 
-    int hovered = -1;
-    if (HOVER_ENABLED && p.mouseX >= x && p.mouseX < x + w) {
-      int i = (int) Math.floor((p.mouseY - y - 8) / row_h);
-      if (p.mouseY >= y + 8 && i < s.list().size()) hovered = i;
-    }
-    int selected = Math.max(hovered, 0);  // the hovered row, else the top suggestion
-
     for (int i = 0; i < s.list().size(); i++) {
       Suggestion sug = s.list().get(i);
       float row_y = y + 8 + i * row_h;
@@ -335,6 +525,13 @@ public class AsYouTypeSlide extends BaseSlide {
         p.noStroke();
         p.fill(p.theme.color_by_name("token_fill"));
         p.rect(x + 8, row_y, w - 16, row_h, 10);
+      }
+      if (partner != null && Objects.equals(sug.name(), partner.name()) && Objects.equals(sug.type(), partner.type())) {
+        p.noFill();
+        p.stroke(p.theme.color_by_name("accent"));
+        p.strokeWeight(2);
+        p.rect(x + 8, row_y, w - 16, row_h, 10);
+        p.strokeWeight(1);
       }
 
       float baseline = row_y + row_h / 2 + 8;
@@ -359,7 +556,6 @@ public class AsYouTypeSlide extends BaseSlide {
       p.theme.bodyFont(p, Math.min(24, row_h * 0.55f));
       drawHighlighted(p, sug, x + 28, baseline, chip_x - 16 - (x + 28));
     }
-    return hovered;
   }
 
   private void drawHighlighted(ProcessCene p, Suggestion sug, float x, float baseline, float max_w) {
@@ -387,17 +583,43 @@ public class AsYouTypeSlide extends BaseSlide {
     return p.theme.color_by_name("accent");
   }
 
+  private static final float FORMULA_ROW_H = 34;
+
+  /** drawFormula's height for this many clauses, with a suggestion selected. */
+  private static float formulaHeight(int clauses) {
+    return 100 + clauses * FORMULA_ROW_H + 44 + 66 + 30;
+  }
+
+  /** The formula on its own panel, for side-by-side mode. */
+  private void drawFormulaOverlay(ProcessCene p, Side side, String typed, Suggestion sel, float x, float y, float w) {
+    float pad = 24;
+    float h = formulaHeight(formulaRows(side.implementation, typed, sel).size()) + 2 * pad;
+    p.noStroke();
+    p.fill(0, 90);
+    p.rect(x + 6, y + 8, w, h, 16);
+    p.fill(p.theme.background);
+    p.stroke(p.theme.color_by_name("accent"));
+    p.strokeWeight(2);
+    p.rect(x, y, w, h, 16);
+    p.strokeWeight(1);
+    p.noStroke();
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    drawFormula(p, side.implementation, typed, null, sel, x + pad, y + pad, w - 2 * pad);
+  }
+
   /**
-   * The article's scoring figure as text: ( one row per suggest.js clause, joined by + ) × weight = score,
-   * with the selected suggestion's numbers. Clauses it didn't match are dimmed.
+   * The article's scoring figure as text: ( one row per clause, joined by + ) × weight = score, with the
+   * selected suggestion's numbers. Clauses it didn't match are dimmed. With s, the suggestion count and
+   * time at the bottom of the window.
    */
-  private void drawFormula(ProcessCene p, String typed, Suggestions s, Suggestion sel, float x, float y, float w) {
+  private void drawFormula(ProcessCene p, Implementation implementation, String typed, Suggestions s, Suggestion sel,
+                           float x, float y, float w) {
     int muted = p.theme.color_by_name("muted");
     int accent = p.theme.color_by_name("accent");
 
     p.theme.monoFont(p, 14);
     p.fill(muted);
-    p.text("$search  ·  compound.should  ·  limit " + LIMIT, x, y + 10);
+    p.text("$search  ·  " + implementation.label + "  ·  limit " + LIMIT, x, y + 10);
     p.theme.monoFont(p, 20);
     p.fill(p.theme.foreground);
     p.text("q = \"" + typed + "\"", x, y + 44);
@@ -408,8 +630,9 @@ public class AsYouTypeSlide extends BaseSlide {
     }
 
     // ( clause rows )
-    List<Clause> clauses = shoulds(typed);
-    float paren_w = 18, row_h = 34;
+    List<Clause> clauses = formulaRows(implementation, typed, sel);
+    int queried = implementation.clauses(typed).size();  // rows after these were added by MongoDB Search
+    float paren_w = 18, row_h = FORMULA_ROW_H;
     float rows_y = y + 100;
     float rows_h = clauses.size() * row_h;
     float plus_x = x + paren_w + 8;
@@ -427,11 +650,11 @@ public class AsYouTypeSlide extends BaseSlide {
     p.theme.monoFont(p, 14);
     for (int i = 0; i < clauses.size(); i++) {
       Clause c = clauses.get(i);
-      Double v = (sel == null) ? null : sel.breakdown().by_multi().get(c.multi());
+      Double v = (sel == null) ? null : sel.breakdown().by_clause().get(c.key());
       float baseline = rows_y + i * row_h + row_h / 2 + 5;
       p.fill(muted);
       if (i > 0) p.text("+", plus_x, baseline);
-      p.fill(v != null ? accent : muted);
+      p.fill(i >= queried ? p.theme.color_by_name("amber") : (v != null ? accent : muted));
       String call = MongoDarkTheme.fit(p, c.call(), value_right - 110 - call_x);
       p.text(call, call_x, baseline);
       if (c.boost() != null) {
@@ -467,6 +690,23 @@ public class AsYouTypeSlide extends BaseSlide {
       p.text(s.list().size() + (s.list().size() == 1 ? " suggestion" : " suggestions") + "  ·  " + s.query_time() + " ms",
           x, p.height - 110);
     }
+  }
+
+  /**
+   * The figure's rows: the implementation's clauses, then a row for each part of the selected suggestion's
+   * score they don't cover. MongoDB Search adds some itself: autocomplete on a field that's also indexed as
+   * a string ORs in a match on the string field (lucene.standard here), which scoreDetails shows as
+   * $type:string/name. Without these rows the figure wouldn't add up to the score.
+   */
+  private static List<Clause> formulaRows(Implementation implementation, String typed, Suggestion sel) {
+    List<Clause> rows = new ArrayList<>(implementation.clauses(typed));
+    if (sel == null) return rows;
+    for (String key : sel.breakdown().by_clause().keySet()) {
+      if (rows.stream().noneMatch(c -> Objects.equals(c.key(), key))) {
+        rows.add(new Clause(key, "implicit " + (key == null ? "match" : key + " match on \"name\""), (Document) null));
+      }
+    }
+    return rows;
   }
 
   private static void formulaLine(ProcessCene p, String label, String value, int label_color, int value_color,

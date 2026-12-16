@@ -6,6 +6,20 @@
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
+### 2026-12-16
+- Dark theme legibility, for every deck: the code font was Source Code Pro *ExtraLight* (the
+  variable font's default instance), now `SourceCodePro-Medium.ttf` (cut with fonttools
+  `varLib.instancer`); `MUTED` and `"axis"` brighter. Tried a larger text size too and backed it out
+  (re-fitting every slide); `IndexOptionsPresentation` keeps its two-line captions and auto-fit headers.
+- `MongoTOverviewPresentation` matrix: hover a query name for its `$search` JSON, an error cell for
+  mongot's full message. The compound row's errors: `equals` on `specs.color` needs it indexed as
+  `token`, and three of the typeset mappings only index it as `string`.
+- Quieted Lucene's "Java vector incubator API enabled" INFO line (JUL, in `ProcessCene`).
+- IntelliJ now sees `mongot.jar`: the `mongot` sourceSet is wired through `mongotImplementation`
+  dependencies instead of hand-set classpaths (reload the Gradle project).
+- Added open items: components (chip, panel, code block, popup...) and a `MongoDBSearchBaseSlide`
+  with a standard connection/index status.
+
 ### 2026-12-15
 - Renamed `AllyzersSlide` to `AllAnalyzersSlide` (ba3ff37).
 - QueryRunner's "documents" count was the number of docs returned, not matched. `SearchResponse`
@@ -35,7 +49,70 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   e.g. `sample_mflix.movies: connected: 480ms, loaded 21349 docs: 327ms`.
 - Session transcripts exported to readable Markdown in `~/dev/ProcessCene-sessions/` (outside the
   repo; `python3 -I export.py` there regenerates them, credentials redacted), for a write-up of
-  the hackathon work.
+  the hackathon work. Raised Claude Code's `cleanupPeriodDays` to 365 (`~/.claude/settings.json`,
+  all projects) so the raw transcripts aren't deleted after the default 30 days.
+- `bin/processcene sayt "Testing" "keanu"` ran clean; the new timing showed `connected: 3504ms,
+  loaded 1 docs: 196ms`, so a slow start is the connection, which varies run to run (0.5-3.5 s).
+- As-you-type, side by side: `AsYouTypeSlide` implementations by name, "compound" (suggest.js) or
+  "autocomplete" (the operator alone on `name`, × weight). `(title, engine, implementation, query)` for
+  one; `(title, engine_a, impl_a, engine_b, impl_b, query)` types into two boxes together, the score
+  formula only on hover (over the other column), the same entity outlined in the other column. The
+  `sayt` deck: compound, autocomplete, then side by side, per query. "the matrix": after the three
+  Matrix films, compound has partial matches (Material, Martin), autocomplete heavy "The ..." titles.
+- Autocomplete's score didn't add up: `name` is also indexed as a string, so MongoDB Search ORs in a
+  lucene.standard match on it (`+$type:autocomplete/name:matrix $type:string/name:matrix` in
+  scoreDetails). The formula now shows any score part not covered by the implementation's clauses as
+  an amber "implicit" row: "matrix" → 7.15 + 4.72 implicit = 11.88 × 17.4 = 206.64.
+- `BulletPointsSlide` (branded) flows bullets into balanced columns when they'd overflow the footer,
+  with "..." for text too wide; the `mdb` overview's 9 index names now fit in two columns.
+- TODOs: deck-ify `Setup` and fold in `bin/install` (setup with pretty status and output); a MongoDB
+  export mode logging every pipeline/driver command, with or without responses (CommandListener in
+  `MongoDBSearchAdapter.createClient`). Reformatted the `bin/processcene` usage (blank lines between decks).
+- `HackathonPresentation` sets `MongoDarkTheme` explicitly (dc386b2).
+- Smoke runs of every deck (hackathon, lucene, search, mdb, solr, sayt): all clean. Gotchas found:
+  curly "smart" quotes on the command line split the text into words (retype with straight quotes);
+  Surround needs explicit operators (`Doc OR one`), so a plain multi-word string is a parse error on
+  the Query Parsing slide; the Solr Tagger only matches exact names, so "Charlotesville" got no tag
+  while "Charlottesville" does (Solr and the tagger were fine all along).
+- The split timing showed MongoDB connects of 0.7-3.7 s (likely DNS for the +srv lookup) and one
+  slow data load (3.7 s vs. the usual ~0.3 s), so a slow start can be either.
+- Pavel opened PR #10: Export to HTML (Esc menu, native folder picker, offline player + ZIP,
+  `PROCESSCENE_EXPORT=<dir>`); merges cleanly with today's work, not yet reviewed.
+- Second round of deck runs (mdb, lucene, hackathon, search, solr, sayt, Demo): all clean. Demo's two
+  errors are its Query Parsing slide's deliberate bad queries (`"phrase query"~-1`, `(bad syntax`);
+  Demo takes no command-line texts. Idea: the `mdb` overview loads all 21,349 movies as avatars it
+  never uses (~0.5 s); a `$limit: 1` adapter, as in `sayt`, would skip that.
+- Open items re-sorted into one list, with the code TODOs by file, and the team's hackathon ideas
+  Google Doc merged in (grouped and deduped; what's already done is noted). Diego's
+  `context/notes/demo-analyzer-bug.md` now says fixed (c59f3f2), with the cause.
+- `SetupDeck` (`bin/processcene setup [target] [uri]`): setup as a deck. No target: an overview (Docker
+  running? `MONGODB_URI` set? each task's status) and a slide per task; a target (`mdb-community`,
+  `solr`, `solr.tagger`, `entities`) builds just that task's slide, one-off. Each task slide: status
+  chip, elapsed time, a progress bar, "step i of n", and the live output. Enter runs, x stops (child
+  processes too), r rechecks, F twice forces (entities only); nothing runs on its own, so tours are
+  safe. The `bin/install` targets are shelled out with output piped in; `bin/install` now prints
+  `[N/TOTAL] what` per step for the bar (curl/git meters fill in within a step), skips a clone or
+  download that's already there, waits for Solr to answer, and restarts a stopped `solr` container
+  (keeping its collections) instead of failing on the name. `Setup.entities` runs in-process through
+  a `Setup.Progress` listener; `org.processcene.mongodb.search.Setup entities [uri] [--force]` is
+  still the headless command. Restarted my stopped Solr with `bin/install solr`: movies and geonames
+  intact. A real run of `bin/processcene setup solr.tagger` (Enter) went cleanly: progress bar,
+  steps and output as designed.
+- TODO (open items, MongoDB): ProcessCene for developers working with an AI tool against their own
+  MongoDB Search ("Hey Claude, analyze and display my collection and index..."), as an MCP server
+  and/or a skill.
+- Index options, doc-centric: `IndexOptionsPresentation` (in the `mdb` overview, always) has a
+  slide per mdb.link/typeset playground (`typeset_playgrounds.json`: the six definitions, notes and
+  queries, plus their Wireless Widget document): document fields, the definition (hover a field to
+  light its lines), indexed/stored bars, capability chips (T P H S E F R), a document size bar, and
+  a summary slide "Index only what the use case demands". Sizes are a cost model, not measured.
+- mongot in the JVM (decision logged): `bin/install mongot` (and a `setup mongot` task) builds
+  mongot with bazelisk into `.install/mongot/mongot.jar`; `src/mongot/java` has `MongoT` (parse and
+  validate definitions, index documents, index/query analysis, `$search` to Lucene `Query`, hits,
+  explain, Lucene field and file introspection), `MongoTAdapter`, and `MongoTOverviewPresentation`
+  (definitions parsed, the Lucene index built, analysis, query translation, a queries × mappings
+  matrix). Lucene and the driver pinned to mongot's versions; classes compared identical.
+
 ### 2026-12-14
 - Merged Pavel's PR #8 (mongosh-style, colour-coded `$search` panel on `AtlasTopDocsSlide`) after
   a search-deck tour against MongoDB. Tried PR #7 (`LuceneAnalyzer` accepting "Standard"/"English")
@@ -237,49 +314,126 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   Desktop stopped responding. Parked in favor of the Atlas cluster.
 - Pulled the `context/` structure (PR #5).
 
-## Open items (sorted 2026-12-11)
+## Open items (sorted 2026-12-15)
 
-### Lucene slides (current focus)
-- `Demo` follow-ups from the consolidation (done 2026-12-14):
-  - De-dupe the `DUP-ISH` groups by hand: title slides (Galaxy title, "Atlas Search" splash,
-    outline), inverted indexes, "Analysis" vs "Analysis Overview".
-  - The splash still says "ATLAS SEARCH"; "Solr Tagger on Movies" needs a `tagger` collection that
-    `bin/install` doesn't create; the Table of Contents lists 18 of 24 sections with no "more" note.
-- `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word` while the other
-  parsers give `word`), worth showing on the slide. The parser `if` chain wants a parser
-  abstraction like `TextAnalyzer` (TODO in the code).
-- As-you-type: `bin/processcene sayt` deck done. Ideas: show the shingled clause's role in the
-  figure (the article's image omits it), a light-theme check, and `setup` targets for other
-  missing data (e.g. the `tagger` collection `Demo` needs).
+The one place to look: everything open, including what's only a `TODO` comment in the code
+(listed by file at the end) and the ideas from the team's hackathon ideas Google Doc (merged in
+2026-12-15). Team-wide next steps stay in `context/status.md`.
 
-### Solr Tagger (parked)
-- GeoNames tags very short names ("to" matches Tô, To): population floor or stopwords at load.
-- Fold `bin/install solr.tagger` into `bin/install solr`; more robust error checks and
-  parameters in `bin/install`.
-- `src/main/solr/geonames_setup.sh` is superseded by `bin/install solr.tagger`: delete it or
-  point it there.
-- `SolrTagger` hard-codes `localhost:8983`.
+Done from the ideas doc: configurable key mappings (Afi, PR #9; GitHub issue #1 can be closed), an
+easy-run CLI (`bin/processcene`), the Galaxy/theme merge (PR #6), the MongoDB theme on every deck
+(`MongoDarkTheme` is the default), connection-string-driven decks (`MONGODB_URI`, `mdb`, `search`),
+and as-you-type with a drawn search box and typing animation (`sayt`).
 
-### Tooling
-- Choosing the launch display (`--display=N` / a `PROCESSCENE_DISPLAY`), since pixel density is
-  fixed at launch: offered, undecided.
+### As-you-type (current focus)
+- More implementations to compare: autocomplete with fuzzy, `edgeGram` vs. `rightEdgeGram`/`nGram`
+  tokenization, or Lucene/Solr suggesters (an adapter-agnostic `suggest()` would allow the latter).
+- The `sayt` usage line could mention the three slides per query (compound, autocomplete, side by side).
+- A light-theme check of `AsYouTypeSlide` (only seen in the dark theme so far).
+- `SetupDeck`: watch a real run of the tasks not yet run from it (mdb-community, solr, entities;
+  solr.tagger ran cleanly), including curl/git meters on a fresh download; add targets
+  for other missing data, e.g. the `tagger` collection `Demo`'s "Solr Tagger on Movies" needs.
+
+### Lucene slides
+- `QueryParsingSlide`: Surround doesn't analyze its terms ("Word" stays `Word`) and needs explicit
+  operators (`Doc one title` is a parse error; `Doc OR one OR title` works): show that on the slide,
+  or join words with OR for it. The parser `if` chain wants a parser abstraction like `TextAnalyzer`.
+- `LuceneAnalyzer`: analyzers as a `Map<name, Analyzer>` instead of parallel lists; a shared `Token`
+  class across analyzer implementations (also in `Demo`).
+- `InvertedIndexSlide`: analyzer-name variations; index the other fields too.
+- `VectorSearchSlide`: retrieve stored vectors by doc id instead of the current workaround.
+
+### Demo deck (follow-ups from the 2026-12-14 consolidation)
+- De-dupe the `DUP-ISH` groups by hand: title slides (Galaxy title, "Atlas Search" splash, outline),
+  inverted indexes, "Analysis" vs. "Analysis Overview".
+- The splash still says "ATLAS SEARCH"; the Table of Contents lists 18 of 24 sections with no "more"
+  note, and could jump to a section on click.
+
+### MongoDB
+- ProcessCene for developers building with an AI tool: "Hey Claude, analyze and display my
+  collection and index...", run against their own MongoDB Search. An MCP server (tools that open
+  the `mdb` overview, `search`, `sayt` or analysis slides for a given connection/collection/index,
+  maybe returning screenshots), a Claude Code skill wrapping `bin/processcene`, or both; goes with
+  the "deck from just a connection string" idea below. Questions: packaging (a jar/binary without
+  a clone), credentials (env, never in tool arguments or logs), and a headless/screenshot mode
+  (`PROCESSCENE_TOUR` is a start). (Added 2026-12-15.)
+- Export mode logging every pipeline/driver command, with or without responses (a CommandListener in
+  `MongoDBSearchAdapter.createClient`; keep credentials out of the output). Also in the ideas doc.
+- The `mdb` overview loads all 21,349 movies as avatars it never uses (~0.5 s): a `$limit: 1` adapter.
+- `FacetsSlide`: generic (any adapter, any facet fields/types).
+- `SearchResponse.explain`: fill it in for every engine (MongoDB explain, Solr debug, Lucene explain).
+- `TopDocsSlide`: cache results instead of searching every `draw()`; a key to toggle its debug info.
+- `MongoDBSearchOnSolrTagger`: several cleanups noted in the code (use the tagged value directly,
+  a term query instead of a phrase, remove tagged text from the query).
+- A `MongoDBSearchBaseSlide` for every slide that talks to MongoDB Search: one shared pattern for
+  the adapter, init/error handling and "no backend" rendering, plus a standard on-slide status
+  (server/cluster, connection up or down, db.collection, index name and status, latency). (Added 2026-12-16.)
+
+### Solr (parked)
+- Solr Tagger: GeoNames tags very short names ("to" matches Tô, To), so a population floor or
+  stopwords at load; a "did you mean" fallback (fuzzy `name` search) when nothing is tagged, since
+  misspellings ("Charlotesville") get no tags.
+- `SolrTagger` hard-codes `localhost:8983`; `SolrAnalyzer` wants an env var for the Solr URL. The
+  `solr` deck could default to `http://localhost:8983/solr movies` like `search` does.
+- `bin/install`: fold `solr.tagger` into `solr`; more robust error checks and parameters.
+  `src/main/solr/geonames_setup.sh` is superseded by `bin/install solr.tagger`: delete it or point there.
+- `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
+
+### Tooling and themes
+- Components: pull drawing patterns repeated across slides into reusable pieces, e.g. a "chip"
+  (text in a rounded rectangle; `MongoDarkTheme.chip` is a start), a titled panel, a code/JSON
+  block with wrapping and clipping, a hover popup, a token row, a legend. Every slide hand-places
+  these today. Goes with the `Theme` item below. (Added 2026-12-16.)
+- Pull `MongoDarkTheme`'s brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
+  grid) up into `Theme` so other themes render similarly; `Theme` named colors and generic bullet art.
+- Screen resolution (Afi, ideas doc) and choosing the launch display (`--display=N` /
+  `PROCESSCENE_DISPLAY`), since pixel density is fixed at launch: offered, undecided.
 - Tours sometimes skip steps when keystrokes reach the window.
-- Pull MongoDarkTheme's brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
-  grid) up into `Theme` so other themes render similarly (TODO in MongoDarkTheme.java).
+- `bin/processcene` could warn when an argument starts or ends with a curly quote (the text got split).
+- Review Pavel's PR #10 (Export to HTML); it merges cleanly with `Hackathon`.
+
+### Ideas from the team doc (not started)
+- Relevancy and scoring:
+  - Similarity formulas: MongoDB Search now has options (BM25 and others); compare them side by side,
+    the way `sayt` compares suggestion implementations.
+  - Doc-to-index zoom: a typical JSON document in the center, with the queries that should match it
+    (exact, words, starts-with variations, ...) arranged by relevancy order.
+  - Matched clauses down to the terms involved (the as-you-type score formula is a start).
+- Indexing views:
+  - Index options: `store`, `storedSource`, `indexOptions` (docs/freqs/positions/offsets), norms; per
+    index and per term, with use cases. Show the index definition's JSON for a string field with a
+    graph and use cases below. `sample_mflix.movies` already has `strings_default`, `strings_pos_only`,
+    `strings_no_pos` and `strings_no_norms` for exactly this.
+  - Nested documents: how an `embeddedDocuments` mapping affects indexing, querying/faceting, updates.
+  - Address search, over several slides: an index configured cleverly (multis, token only where it
+    counts for faceting and equals, per-field synonyms); the doc mapped to its index structures (each
+    field to one or more, with analysis and per-term docs/positions/freqs/offsets); queries spread and
+    weighted across multis with context (current location); matched clauses down to terms.
+- A deck from just a connection string: introspect (the `mdb` overview), which fields are searchable
+  and how, which are facetable, charts of top facet values (pie, Venn), then search, facets and
+  autocomplete on any collection. GitHub issue #2 ("binary, config-file driven presentation mode")
+  belongs here too.
+- MongoDB Vector Search: a `$vectorSearch` slide alongside the Lucene KNN `VectorSearchSlide`.
+- Tight mongot integration: mongot Community as a real dependency, to parse an index definition and
+  report on it, index documents through it, show its analysis, and so on.
+- Exploring Lucene's scaling laws.
+- Team tooling (Diego): a container to run the app; a git skill so Claude doesn't attribute code to itself.
 
 ### For Diego
-- `notes/demo-analyzer-bug.md` still says "open, cause not yet found". Fixed in c59f3f2:
-  `InvertedIndexSlide` defaulted to analyzer name `"Standard"`; `LuceneAnalyzer` only has
-  `lucene.keyword`, `lucene.standard`, `StandardNGram`. (`status.md` and `project.md` are updated.)
+- FYI: `context/notes/demo-analyzer-bug.md` now says fixed (c59f3f2), with the cause.
 
 ### For Pavel
-- Can the `PROCESSCENE_SHOTS` screenshot mode in `AtlasDemo` be removed? The global tour mode
-  (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE` via `bin/processcene`) covers every
-  slide/variation/step of any deck, and its hard-coded `shot_plan` slide numbers are off by one
-  when the missing-index warning slide is shown. See the `TODO(Pavel)` in `AtlasDemo.java`.
-- His open "Analyzer-name bug" item: fixed for `Demo` (c59f3f2); `ShowAndTellPresentation`,
-  the other deck with bad names, is deprecated.
+- Can `AtlasDemo`'s `PROCESSCENE_SHOTS` mode go? Tour mode (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE`
+  via `bin/processcene`) covers every slide/variation/step of any deck, and its hard-coded `shot_plan`
+  is off by one when the missing-index slide shows (`TODO(Pavel)` in `AtlasDemo.java`).
+- PR #7 (accepting "Standard"/"English" in `LuceneAnalyzer`) was closed 2026-12-15; nothing left there.
 
 ### For Afi
-- Quit from the menu by keyboard: today it's arrow down to Quit + Enter. TODO in
+- Quit from the menu by keyboard: today it's arrow down to Quit + Enter. `TODO(Afi?)` in
   `SettingsMenu.keyPressed` suggests "q" (main menu only; in capture mode "q" must stay bindable).
+
+### Code TODOs, by file (`grep -rn TODO src/main/java`)
+37 comments in 21 files; the ones above are summarized there. The rest are small: `DocumentsSlide`
+(id lookup loops over all docs), `MongoDBSearchAdapter` (report explain, error handling, note slow
+bulk loads), `MongoDBSearchToLuceneAdapter` (missing field weights, `defaultOperator`),
+`MongoDBSearchAnalyzer` (waiting on a MongoDB Search analysis API).
