@@ -48,7 +48,7 @@ What changed:
   `brand_layout`) plus semantic colors (`accent`, `muted`, `axis`, `token_*`). Slides branch on
   `p.theme.brand_layout`, so the light theme renders as before.
 - Restyled: `AllyzersSlide`, `VectorSearchSlide`, `InvertedIndexSlide`, `DocumentsSlide`, `DocumentAvatar`
-  (badges), `AboutProcessCene`, `LoveLuceneSlide`, `SplashSlide`, `BulletPointsSlide`, `FacetsSlide`,
+  (badges), `AboutProcessCeneSlide`, `LoveLuceneSlide`, `SplashSlide`, `BulletPointsSlide`, `FacetsSlide`,
   `QueryRunnerSlide`, `AnalysisSlide`, `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`;
   `TopDocsSlide` delegates to `AtlasTopDocsSlide`; new `GalaxyTitleSlide`.
 - Checked on screen: `FundamentalsCene`, `Demo`, `SearchOffsitePresentation`, `RedMonkPresentation`,

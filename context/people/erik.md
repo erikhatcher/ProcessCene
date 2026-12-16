@@ -8,6 +8,10 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 
 ## Log
 ### 2026-12-16
+- `AboutProcessCene` → `AboutProcessCeneSlide`, redesigned (flower gone): the Processing 2021 logo draws
+  itself on (native strokes from the SVG), the Lucene wordmark assembles from ~2,000 scattered particles
+  (they scatter from the mouse and spring back, a hit), then PROCESS + CENE slide in and meet, with a
+  tagline and version chips. Replays on entry. Added to the hackathon intro, right after the splash.
 - `SetupDeck` works in either environment (step 1; step 2 is a TODO): status checks go to the services
   (Compose project label for Diego's stack, `MONGODB_URI`/`SOLR_URL` where there's no Docker), the GeoNames
   check counts docs on a core or a collection, and Enter shows the `docker compose` command instead of

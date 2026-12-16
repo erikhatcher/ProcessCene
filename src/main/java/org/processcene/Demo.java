@@ -16,7 +16,7 @@ import org.apache.lucene.analysis.shingle.ShingleFilter;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.analysis.standard.StandardTokenizer;
 import org.apache.lucene.analysis.tokenattributes.*;
-import org.processcene.core.AboutProcessCene;
+import org.processcene.core.AboutProcessCeneSlide;
 import org.processcene.core.BulletPointsSlide;
 import org.processcene.core.DocumentAvatar;
 import org.processcene.core.DocumentsSlide;
@@ -93,7 +93,7 @@ public class Demo extends ProcessCene {
         new String[]{"Show", "Tell"}).setShowOnTOC(false));
 
     add(new LoveLuceneSlide());  // (ShowAndTell had the same slide last; one copy kept)
-    add(new AboutProcessCene("About"));
+    add(new AboutProcessCeneSlide("About"));
 
     // ---- DUP-ISH: inverted index over two document sets, three analyzers ----
     List<DocumentAvatar> documents = docs("Foo Bar Baz", "Everyone was kung foo fighting", "Foo get about it");

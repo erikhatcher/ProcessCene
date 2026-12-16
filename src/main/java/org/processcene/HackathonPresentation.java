@@ -71,6 +71,7 @@ public class HackathonPresentation extends ProcessCene {
   private void intro(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
         "INTRODUCING\nPROCESSCENE.", "Presentations that run the search engine, live.", Style.WARP));
+    add(new AboutProcessCeneSlide("About ProcessCene"));
     add(new TeamSlide("The team", "TEAM SEARCHVIZ  ·  TM-106", List.of(
         new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
         new TeamSlide.Member("Pavel Duchovny", "Pavel's Preso", "The Galaxy theme across every deck, the $search query panel, HTML export."),
@@ -83,8 +84,6 @@ public class HackathonPresentation extends ProcessCene {
         "Live against Lucene, MongoDB Search (even mongot in the JVM), and Solr",
         "Point it at your own MongoDB, and see your data searched"
     }));
-    add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
-        Map.of("AfiMaameDufie", "Afi Gbadago")));
     razzleDazzle(texts_to_analyze);
   }
 
@@ -107,7 +106,7 @@ public class HackathonPresentation extends ProcessCene {
     add(new AllAnalyzersSlide("Analysis: " + text, analyzers, text));
 
     add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
-        "Purple Rain", "Singin' in the Rain", "Rain Man", "The Purple Rose of Cairo"), "lucene.english"));
+        "Searching High and Low", "Rainy Day", "Raining and Pouring", "The Purple Rose of Cairo"), "lucene.english"));
   }
 
   private static List<DocumentAvatar> movieTitles(String... titles) {
@@ -169,6 +168,9 @@ public class HackathonPresentation extends ProcessCene {
 
     // bin/processcene setup, driving it all: the live status of every service and data set
     add(SetupDeck.overviewSlide());
+
+    add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
+        Map.of("AfiMaameDufie", "Afi Gbadago")));
 
     add(new GalaxyTitleSlide("Thank you", "TEAM SEARCHVIZ  ·  TM-106", "THANK", "YOU.",
         "github.com/erikhatcher/ProcessCene", "Questions?", 1600));
