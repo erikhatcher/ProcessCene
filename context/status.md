@@ -16,6 +16,13 @@ _Last updated: 2026-12-16_
   to the sections. Each section opens with a `SectionSplashSlide`; teammates start with a `PlaceholderSlide`
   (Pavel's also has the movies galaxy and Top Docs "purple rain" to start from). MongoDB slides appear only
   with `MONGODB_URI` set, so the deck runs anywhere. The deck's earlier slides are parked in `oldSlides()`.
+- Intro (Erik) is done: the splash, then the new animated `AboutProcessCeneSlide` (the Processing logo draws
+  itself, the Lucene logo assembles from particles; move the mouse through it, the particles scatter and
+  spring back), the team, the mission, then live demos: compound vs. autocomplete as you type (with
+  `MONGODB_URI`), Lucene analysis, and an inverted index of movie titles.
+- Outro (Erik): "What we built" (still a placeholder), the live setup overview, this week's commits by
+  person (`BranchStatsSlide`, from git), and Thank you.
+- Teammates: your section's method (`pavel()`, `diego()`, `afi()`) is yours to fill in; `i` `p` `d` `a` `o` jump there.
 
 ## Setup works with the devcontainer too (Erik, 2026-12-16)
 - `bin/processcene setup` checks the services themselves, so it reports correctly with `bin/install`'s
@@ -92,7 +99,7 @@ What changed:
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | The team talk (`HackathonPresentation`): intro and outro; `SetupDeck` across environments |
+| Erik | The team talk (`HackathonPresentation`): intro done, outro nearly; `SetupDeck` across environments |
 | Diego | Devcontainer stack merged (PR #12); Diego's Demo section of the talk |
 | Pavel | HTML export with a destination picker: merged ([PR #10](https://github.com/erikhatcher/ProcessCene/pull/10)) |
 | Afi | Screen resolution and fullscreen: merged (PR #11) |
