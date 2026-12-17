@@ -97,7 +97,7 @@ public class FinesseSlide extends BaseSlide {
     int accent = p.theme.color_by_name("accent");
     int muted = p.theme.color_by_name("muted");
     float after = ease(Math.min(1, reveal[1] * 1.2f));
-    float mw = 600, mh = 360, my = 270;
+    float mw = 600, mh = 320, my = 260;
     float lx = 80, rx = 80 + mw + 100;
 
     // Panel labels
@@ -165,7 +165,7 @@ public class FinesseSlide extends BaseSlide {
     String[] before = {"Fixed size", "No resize", "No fullscreen button"};
     String[] now = {"Fits your screen", "Resizable", "Shift+F or F11"};
     for (int i = 0; i < 3; i++) {
-      float y = my + mh + 52 + i * 38;
+      float y = my + mh + 46 + i * 34;
       p.textAlign(PApplet.LEFT, PApplet.BASELINE);
       p.theme.bodyFont(p, 26);
       p.fill(muted, 255 * intro);
