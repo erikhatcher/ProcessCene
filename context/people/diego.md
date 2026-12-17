@@ -1,8 +1,25 @@
 # Diego
 
-**Current focus:** Docker/Compose devcontainer to run ProcessCene with MongoDB Search and Solr. Built and tested; `docker compose up` loads the sample data into Mongo and Solr by itself.
+**Current focus:** Diego's section of the hackathon talk (branch `diego-preso`); before that:  Docker/Compose devcontainer to run ProcessCene with MongoDB Search and Solr. Built and tested; `docker compose up` loads the sample data into Mongo and Solr by itself.
 
 ## Log
+### 2026-12-17: Diego's section of the talk
+- Branch `diego-preso`, from `origin/Hackathon`, following Pavel's PR #15: new `hackathon/DiegoSlide` with two animated
+  slides (steps 0-2 each), wired into `HackathonPresentation.diego()` after the section splash (key `d` jumps there).
+  - **Run it all in Docker** (`Kind.DOCKER`): the compose stack as a diagram (app, mongod, mongot, solr, and the
+    one-shot loaders mongo-init, sample-data, solr-init) and, inside the app container, the display pipeline:
+    ProcessCene draws with JOGL on Xvfb (virtual X11 screen), x11vnc shares it over VNC (:5900), noVNC/websockify turns
+    that into a web page (:6080) that the browser shows. Step 0 the whole stack, step 1 the display pipeline lit up
+    with pixels going out and keys coming back, step 2 the data loaders.
+  - **What we learned building with Claude** (`Kind.LEARNINGS`): three columns (great at / do it yourself / habits),
+    each point tagged with its source. Points tagged Erik, Pavel, Diego and "the team" come from the hackathon notes
+    doc's Learnings and Direction sections; the ones tagged "this build" are from building the devcontainer (they
+    are mine, not from the doc), so check them before presenting.
+- Self-contained: no MongoDB, Solr or Docker needed to show them. Compiled and toured in the container
+  (`bin/processcene hackathon`): 0 exceptions; fixed clipped box text found in the screenshots.
+- Not done: tried on a real clicker or fullscreen on a projector; the light theme (uses theme colours, but only the
+  dark theme was looked at). Not committed yet.
+
 ### 2026-12-16: committed, merged `Hackathon`
 - Four commits on `container` (Solr URL via `SOLR_URL`; devcontainer with data loaders; HOWTO-RUN.md and README quick
   start; this log). Author only me, no co-author trailer. Not pushed yet.
