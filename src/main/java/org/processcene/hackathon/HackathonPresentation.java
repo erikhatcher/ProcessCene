@@ -42,8 +42,8 @@ public class HackathonPresentation extends ProcessCene {
 
     setTheme(new MongoDarkTheme());
 
-    add(new GalaxyTitleSlide("ProcessCene", "MONGODB E&L HACKATHON  ·  DECEMBER 2026  ·  TEAM SEARCHVIZ",
-        "PROCESS", "CENE.",
+    add(new GalaxyTitleSlide("Hackathon Presentation", "MONGODB E&L HACKATHON  ·  DECEMBER 2026  ·  TEAM SEARCHVIZ",
+        "PROCESs", "sCENE",
         "Search, visualized: Lucene, MongoDB Search etc, running live.",
         "Erik Hatcher  ·  Pavel Duchovny  ·  Diego Freniche  ·  Afi Gbadago", 1600));
     add(new BulletPointsSlide("Agenda", new String[]{
@@ -73,23 +73,23 @@ public class HackathonPresentation extends ProcessCene {
 
   /** Erik: ProcessCene, the team, the mission, and a few razzle dazzle slides. */
   private void intro(String[] texts_to_analyze) {
-
     String text = (texts_to_analyze == null || texts_to_analyze.length == 0) ? "purple rain" : texts_to_analyze[0];
 
     add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
         "INTRODUCING\nPROCESSCENE.", "Presentations that run the search engine, live.", Style.WARP));
 
-    add(new AboutProcessCeneSlide("About ProcessCene"));
-    // Retro: two OG slides as they looked before Hackathon week, wrapped in RetroSlide (the original theme).
+    // Retro: three OG slides as they looked before Hackathon week, wrapped in RetroSlide (the original theme).
     // Top Docs needs MONGODB_URI; it gets its own movies adapter, so its falling avatars are its own.
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
       add(new RetroSlide(new TopDocsSlide("Top Docs: purple rain", new MongoDBSearchAdapter("sample_mflix", "movies"),
           load_search_request_sets("relevancy_evolution.json").get("purple rain"))));
     }
     add(new RetroSlide(new VectorSearchSlide("Vectors",
-        List.of(new float[]{0.5f, 0.5f}, new float[]{-0.2f, 0.75f}), new float[]{0.25f, 0.15f})));
+        List.of(new float[]{0.5f, 0.5f}, new float[]{-0.2f, 0.75f}), new float[]{0.5f, 0.3f})));
     // ShowAndTellPresentation's "Analysis Overview" (then AllyzersSlide): every Lucene analyzer, one row each
     add(new RetroSlide(new AllAnalyzersSlide("Analysis Overview", new LuceneAnalyzer(), text)));
+
+    add(new AboutProcessCeneSlide("About ProcessCene"));
 
     add(new TeamSlide("The team", "TEAM SEARCHVIZ  ·  TM-106", List.of(
         new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
