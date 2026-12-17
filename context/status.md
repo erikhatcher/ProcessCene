@@ -18,7 +18,8 @@ _Last updated: 2026-12-17_
   with `MONGODB_URI` set, so the deck runs anywhere. The deck's earlier slides are parked in `oldSlides()`.
 - Intro (Erik) is done: the splash, then three retro slides in the original white look from before Hackathon week: Top Docs
   "purple rain" (all the movies fall Matrix-style, matches fly into a ranked list; hover a result's icon for
-  its explain; needs `MONGODB_URI`), Vectors, and the every-analyzer "Analysis Overview". Then the new animated
+  its explain; needs `MONGODB_URI`), Vectors (Euclidean and cosine each pick a different document), and the
+  every-analyzer "Analysis Overview". Then the new animated
   `AboutProcessCeneSlide` (the Processing logo draws itself, the Lucene logo assembles from particles; move the
   mouse through it, the particles scatter and spring back), the team, the mission, and live demos: Lucene analysis, an inverted index of four "search" titles twice
   (`lucene.standard`, then `lucene.english` to show stemming), and compound vs. autocomplete typing (with

@@ -21,6 +21,10 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   `MongoClient`s and two loads of all 21,349 movies (~2.5 s), parked for a `MongoDBBaseSlide` with a shared
   client.
 - Intro order: the retro slides now come before the About slide (78d7bd7).
+- Retro Vectors made to teach the difference (200b56c): the query (0.32, 0.32) is nearest doc 2 (0.6, 0.05) by
+  Euclidean distance (0.39 vs 0.57) but nearest doc 1 (0.53, 0.85) by cosine (13° vs 40°). The old slide
+  searched with k = 2 over two documents, so both always lit up; new `VectorSearchSlide.k(int)` (default 2,
+  Demo unchanged), k = 1 on the retro slide, so only the winner lights up in each variation.
 - Merged Pavel's PR #15 (85b259e): four `PavelSlide`s (Galaxy theme, query panel, Export to HTML, `context/`).
   Review nits for @Pash10g on the PR: "Atlas" in an on-screen caption, "three" slides where there are four,
   the focused query panel nearly touching the captions, hardcoded colors.
