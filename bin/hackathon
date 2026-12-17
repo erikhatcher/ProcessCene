@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Hackathon talk helpers.
+#
+#   bin/hackathon preflight
+#
+# preflight: get ready to present HackathonPresentation and capture its artifacts.
+#   1. Start the solr container if it isn't running (bin/install solr: a stopped container restarts with its
+#      collections; the Solr Tagger slide needs geonames, from bin/install solr.tagger).
+#   2. Capture: tour every slide/step of `bin/processcene hackathon "purple rain"`, screenshots plus tour.mp4,
+#      into context/notes/hackathon_presentation/capture/<timestamp>/.
+#   3. Export the deck as an offline HTML player, into context/notes/hackathon_presentation/export/<timestamp>/
+#      with a .zip beside it.
+#   4. Stop the solr container (also on failure or Ctrl-C), so it's ready to be started live in the talk.
+#
+# Each run opens the deck window twice and drives it by itself: leave the keyboard and mouse alone until it's
+# done. Set MONGODB_URI first, or the MongoDB slides are left out of both artifacts.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="$ROOT/context/notes/hackathon_presentation"
+TEXT="purple rain"
+SOLR="http://localhost:8983/solr"
+
+usage() {
+  echo "usage: bin/hackathon preflight" >&2
+  exit 1
+}
+
+say() { echo "hackathon: $*" >&2; }
+
+stop_solr() {
+  if docker ps -q --filter status=running --filter name='^solr$' 2>/dev/null | grep -q .; then
+    say "stopping the solr container (start it live in the talk: Enter on the Apache Solr slide)"
+    docker stop solr > /dev/null
+  fi
+}
+
+preflight() {
+  [[ -n "${MONGODB_URI:-${ATLAS_URI:-}}" ]] ||
+    say "warning: MONGODB_URI isn't set, so the MongoDB slides won't be in the capture or the export"
+
+  say "starting Solr if it isn't running"
+  trap stop_solr EXIT
+  "$ROOT/bin/install" solr
+  curl -sf "$SOLR/geonames/select?q=*:*&rows=0" > /dev/null ||
+    say "warning: no geonames collection in Solr, so the Solr Tagger slide will show an error (bin/install solr.tagger)"
+
+  mkdir -p "$OUT/capture" "$OUT/export"
+
+  say "capturing a tour of every slide and step (screenshots + tour.mp4) into $OUT/capture/"
+  PROCESSCENE_CAPTURE="$OUT/capture" "$ROOT/bin/processcene" hackathon "$TEXT"
+
+  local export_dir
+  export_dir="$OUT/export/$(date +%Y-%m-%d_%H-%M-%S)"
+  say "exporting the HTML player into $export_dir (zip: $export_dir.zip)"
+  PROCESSCENE_EXPORT="$export_dir" "$ROOT/bin/processcene" hackathon "$TEXT"
+
+  say "done: artifacts are in $OUT"
+}
+
+[[ $# -ge 1 ]] || usage
+case "$1" in
+  preflight) preflight ;;
+  *) usage ;;
+esac
