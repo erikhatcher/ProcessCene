@@ -457,6 +457,11 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
 
 ### Tooling and themes
+- TODO: investigate running Diego's Docker environment (`.devcontainer/`) in GitHub Codespaces. The
+  `devcontainer.json` already names the compose file and forwards 6080 (noVNC), so it may mostly just work;
+  check that the whole stack (app, mongod, mongot, Solr, loaders) fits a Codespace's CPU/RAM, how long the first
+  data load takes there, and that the forwarded noVNC page is usable for presenting from a browser.
+  (Added 2026-12-17.)
 - Shared `MongoClient` across `MongoDBSearchAdapter`s (each opens its own now; ~0.5 s per adapter at deck
   start). Do it with a `MongoDBBaseSlide` infrastructure. (Added 2026-12-17.)
 - One definition of the services (step 2 of making `SetupDeck` work in any environment; step 1, its
