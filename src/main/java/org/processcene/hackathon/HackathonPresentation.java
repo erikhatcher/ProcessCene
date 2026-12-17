@@ -73,10 +73,13 @@ public class HackathonPresentation extends ProcessCene {
 
   /** Erik: ProcessCene, the team, the mission, and a few razzle dazzle slides. */
   private void intro(String[] texts_to_analyze) {
+
+    String text = (texts_to_analyze == null || texts_to_analyze.length == 0) ? "purple rain" : texts_to_analyze[0];
+
     add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
         "INTRODUCING\nPROCESSCENE.", "Presentations that run the search engine, live.", Style.WARP));
-    add(new AboutProcessCeneSlide("About ProcessCene"));
 
+    add(new AboutProcessCeneSlide("About ProcessCene"));
     // Retro: two OG slides as they looked before Hackathon week, wrapped in RetroSlide (the original theme).
     // Top Docs needs MONGODB_URI; it gets its own movies adapter, so its falling avatars are its own.
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
@@ -86,7 +89,8 @@ public class HackathonPresentation extends ProcessCene {
     add(new RetroSlide(new VectorSearchSlide("Vectors",
         List.of(new float[]{0.5f, 0.5f}, new float[]{-0.2f, 0.75f}), new float[]{0.25f, 0.15f})));
     // ShowAndTellPresentation's "Analysis Overview" (then AllyzersSlide): every Lucene analyzer, one row each
-    add(new RetroSlide(new AllAnalyzersSlide("Analysis Overview", new LuceneAnalyzer(), "Let's Analyze: AtlasSearch")));
+    add(new RetroSlide(new AllAnalyzersSlide("Analysis Overview", new LuceneAnalyzer(), text)));
+
     add(new TeamSlide("The team", "TEAM SEARCHVIZ  ·  TM-106", List.of(
         new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
         new TeamSlide.Member("Pavel Duchovny", "Pavel's Preso", "The Galaxy theme across every deck, the $search query panel, HTML export."),
@@ -102,7 +106,6 @@ public class HackathonPresentation extends ProcessCene {
 
     // Down into the Lucene internals: analysis, then the inverted index it builds
     LuceneAnalyzer analyzers = new LuceneAnalyzer();
-    String text = texts_to_analyze.length > 0 ? texts_to_analyze[0] : "Singin' in the Rain";
     add(new AllAnalyzersSlide("Analysis: " + text, analyzers, text));
 
     add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
