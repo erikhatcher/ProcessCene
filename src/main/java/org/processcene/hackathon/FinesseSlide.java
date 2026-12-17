@@ -484,10 +484,6 @@ public class FinesseSlide extends BaseSlide {
       p.text(stats[i][1], x1 + 28 + num_w + 16, y1 + 38, tw - num_w - 60, 60);
       p.textAlign(PApplet.LEFT, PApplet.BASELINE);
     }
-    p.theme.bodyFont(p, 24);
-    p.fill(p.theme.color_by_name("amber"), 255 * reveal[2]);
-    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
-    p.text("Try it: press Esc, then Shift+F.", 80, ty + 120 + 56 + (1 - reveal[2]) * 12);
   }
 
   // ---------------------------------------------------------------- CUE_CARD
