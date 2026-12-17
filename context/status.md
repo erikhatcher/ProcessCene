@@ -15,12 +15,13 @@ _Last updated: 2026-12-17_
   (`intro`, `pavel`, `diego`, `afi`, `outro`) so everyone edits only theirs. Keys `i` `p` `d` `a` `o` jump
   to the sections. Each section opens with a `SectionSplashSlide`. **Every section is filled in.** MongoDB slides appear only
   with `MONGODB_URI` set, so the deck runs anywhere.
-- **Too long for the slot:** a full export is 115 steps (spacebar presses) for 10 minutes, about 5 s each before
-  anyone talks. Intro 52, Pavel 21, Afi 19, outro 17, Diego 4. Erik is cutting the intro toward ~20 steps first;
-  each section can check its own count in the export log (one line per step).
-- Intro (Erik) is done: the splash, then three retro slides in the original white look from before Hackathon week: Top Docs
+- **Too long for the slot:** this morning's full export was 115 steps (spacebar presses) for 10 minutes. Intro
+  52, Pavel 21, Afi 19, outro 17, Diego 4. Since then the vector slides went from 16 presses to 4 and One canvas
+  lost an empty press; about 104 now (estimated). Erik is still cutting the intro toward ~20; each section can
+  check its own count in the export log (one line per step).
+- Intro (Erik) is done: the splash, `LoveLuceneSlide`, then three retro slides in the original white look from before Hackathon week: Top Docs
   "purple rain" (all the movies fall Matrix-style, matches fly into a ranked list; hover a result's icon for
-  its explain; needs `MONGODB_URI`), Vectors (Euclidean and cosine each pick a different document), and the
+  its explain; needs `MONGODB_URI`), Vectors (Euclidean and cosine each pick a different document; one press each), and the
   every-analyzer "Analysis Overview". Then the new animated
   `AboutProcessCeneSlide` (the Processing logo draws itself, the Lucene logo assembles from particles; move the
   mouse through it, the particles scatter and spring back), the team, the mission, and live demos: Lucene analysis, an inverted index of four "search" titles twice
@@ -28,6 +29,9 @@ _Last updated: 2026-12-17_
   retro vectors in the dark theme), and with `MONGODB_URI` movie facets (`text` over cast, title and plot) and
   compound vs. autocomplete typing. The analysis text is the first command-line argument, else "purple rain".
 - New for any deck: wrap a slide in `new RetroSlide(...)` (in `core`) to show it in the original theme.
+  `VectorSearchSlide.finalOnly()` shows each similarity as one finished picture instead of a build-up.
+- Afi: One canvas now has 2 presses, not 3; its closing line was removed earlier, but the step count wasn't
+  (`FinesseSlide.getNumberOfSteps()`). If the line comes back, set it back to 2.
 - `HackathonPresentation` and the hackathon-only slides now live in `org.processcene.hackathon`.
 - Afi's Finesse is done (PRs #14 and #17, merged): six `FinesseSlide`s (before/after, fullscreen on any
   screen, key bindings rebound live, the full key list from the live key map, one canvas scaled to any window,
@@ -35,8 +39,9 @@ _Last updated: 2026-12-17_
 - Outro (Erik): the live setup overview, **Solr started live** (the Apache Solr setup slide: Enter starts it),
   the Solr Tagger on geonames (tags once Solr is up; `r` tags again), MongoDB Search index options (three
   mdb.link/typeset playgrounds and their summary, static), "What we built" (four cards, who built what), this week's commits by person (`BranchStatsSlide`, read
-  from git at startup, so `git pull` first: 173 commits, 12 merged PRs so far), Diego's "What we learned
-  building with Claude", and Thank you. Before presenting: `docker stop solr` (stop, not `rm`: the container keeps geonames).
+  from git at startup, so `git pull` first: 173 commits, 12 merged PRs so far), **"And so much more"** (a
+  word cloud of 36 more things the branch did, in each builder's color, around a glowing MongoDB leaf; hover a
+  pill to stop it and see who built it), Diego's "What we learned building with Claude", and Thank you. Before presenting: `docker stop solr` (stop, not `rm`: the container keeps geonames).
 - Pavel's section is done (PR #15, merged 2026-12-17): the live movies galaxy and Top Docs (with
   `MONGODB_URI`), then four animated `PavelSlide`s (Galaxy theme, the `$search` query panel, Export to HTML,
   the shared `context/` structure). Review nits are on the PR.

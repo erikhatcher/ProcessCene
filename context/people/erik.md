@@ -68,6 +68,26 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - Review of the full deck (export): 115 steps for a 10-minute slot, the intro 52 of them (as you type 12, two
   vector slides 8 each, Field Storage 8, retro Top Docs 7), Pavel 21, Afi 19, outro 17, Diego 4. Cuts are the
   next job (see Before the talk).
+- Afi's One canvas had a dead third press (11020dc): d3b8675 dropped its closing line but not its step, so
+  step 2 drew nothing new. `getNumberOfSteps()` is the last step index (0..N inclusive); One canvas is now 1,
+  like Before and after. Tell Afi, in case the line comes back. Tip: in an export log, a step that settles in
+  ~0.9 s with a couple of frames is usually a press that changes nothing.
+- My deck edits (11020dc): the movies galaxy and Top Docs open Pavel's section, before his four slides;
+  Diego's learnings after the branch stats; splash and Thank you text.
+- `VectorSearchSlide.finalOnly()` (ff31519): each similarity is one press showing its finished picture
+  (`getNumberOfSteps()` 0, `draw()` renders the last step; Demo still steps through). Both hackathon vector
+  slides use it via `vectorSearch(...)`: 16 presses down to 4.
+- "And so much more" (3aa2339), after the branch stats: new `FeatureCloudSlide`, a word cloud of 36 more things
+  from the branch's commits, pills in each builder's color (sized 1-3) drifting and bouncing off the edges,
+  each other and a procedural MongoDB leaf that breathes inside three orbiting rings and sheds sparkles;
+  constellation lines between neighbors; a burst out of the leaf on entry; hover one to stop it and see who
+  built it. Seeded (17), untangled before the first frame, four collision passes a frame. Blurbs in
+  `andSoMuchMore()`; `people()`/`initialsColors()` now shared with What we built. Also mine: `LoveLuceneSlide`
+  after the intro splash (untitled, so it shows as its class name in the contents and exports).
+- PRs and issues: none open on PRs, nothing unmerged worth taking (`fix-analyzer-names` is closed PR #7).
+  Issue #1 (configurable keys, AZERTY) is done in practice by Afi's Esc menu (PR #9): comment now, close when
+  `Hackathon` merges to `main`. #13 stays open for the proper `Theme` fix; #2 is for later. About ten merged
+  teammate branches could be deleted after the talk (ask them first).
 
 ### 2026-12-16
 - Retro slides in the hackathon intro, right after the About slide, as they looked before Hackathon week:
@@ -467,9 +487,10 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   note, and could jump to a section on click.
 
 ### Before the talk (2026-12-17)
-- Cut the intro toward ~20 steps: one vector slide, not two (16 steps of one idea); the index-options summary
-  alone (1 step, not 4), maybe beside Field Storage; Field Storage and as you type down to their best steps.
-  Then rehearse with the timer (`T` resets it).
+- Cut the intro toward ~20 steps. Done: the vector slides, 16 presses to 4 (`finalOnly()`). Left: the
+  index-options summary alone (1 step, not 4), maybe beside Field Storage; Field Storage (8) and as you type
+  (11) down to their best steps. The deck is now about 104 presses (estimated, not re-measured). Then rehearse
+  with the timer (`T` resets it).
 - Docker running (Enter on the Apache Solr slide starts Solr); `MONGODB_URI` set; `git pull` (branch stats
   read git at startup); a hands-off `bin/hackathon preflight` after the cuts, as the fallback export + mp4.
 - Small: team slide initials in `PERSON_COLORS`; Pavel's Export slide says "about 11 MB for 64 steps" (today
@@ -568,6 +589,11 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - Team tooling (Diego): a container to run the app; a git skill so Claude doesn't attribute code to itself.
 
 ### For Diego
+- Install and distribution ideas in `context/notes/install-ideas.md` (2026-12-17): how to get ProcessCene to
+  people with as few prerequisites as possible, e.g. `processcene mdb <uri> ...` without a clone. Several build
+  on your work: a Docker image on ghcr.io from your compose stack (noVNC in the browser, and exports without a
+  screen in CI), and the Codespaces button on top of `.devcontainer/`. Your take on those two especially (image
+  size, the noVNC setup, what Codespaces can handle) before anyone starts.
 - FYI: `context/notes/demo-analyzer-bug.md` now says fixed (c59f3f2), with the cause.
 
 ### For Pavel
