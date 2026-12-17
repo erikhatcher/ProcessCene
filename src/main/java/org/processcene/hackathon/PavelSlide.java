@@ -17,10 +17,11 @@ import java.util.Set;
  *   <li>QUERY: the mongosh-style, colour-coded <code>$search</code> panel types itself out, gets focus
  *       (bigger, glowing), then is pinned.</li>
  *   <li>EXPORT: a deck is recorded step by step into a self-contained HTML player and a ZIP.</li>
+ *   <li>CONTEXT: the team's shared <code>context/</code> folder: what is in it, who edits what, who reads it.</li>
  * </ul>
  */
 public class PavelSlide extends BaseSlide {
-  public enum Kind { GALAXY, QUERY, EXPORT }
+  public enum Kind { GALAXY, QUERY, EXPORT, CONTEXT }
 
   private static final String[][] CAPTIONS_GALAXY = {
       {"Every deck, one look", "The dark Atlas Galaxy theme is the default everywhere"},
@@ -34,6 +35,24 @@ public class PavelSlide extends BaseSlide {
       {"Esc, then Export to HTML", "Pick a folder; every slide, variation and step is recorded"},
       {"Animations included", "Each step's motion plus a settled still, live query results too"},
       {"One ZIP, no Java", "An offline player: keys, slide list, full screen, autoplay"}};
+
+  private static final String[][] CAPTIONS_CONTEXT = {
+      {"One folder, shared state", "Status, project, decisions, a log per person, longer notes"},
+      {"No merge conflicts", "Everyone edits only their own people file; decisions are append-only"},
+      {"Humans and agents read it first", "CLAUDE.md sends every Claude session to context/ before it starts work"}};
+  /** The context/ tree: indent, name, comment, tag (S shared, P person, N notes), read-first. */
+  private static final Object[][] TREE = {
+      {0, "context/", "", 'S', false},
+      {1, "README.md", "what is here, and the rules", 'S', true},
+      {1, "status.md", "what is happening right now", 'S', true},
+      {1, "project.md", "goal, scope, how to run", 'S', false},
+      {1, "decisions.md", "dated, append-only: what and why", 'S', false},
+      {1, "people/", "", 'P', false},
+      {2, "afi.md", "Afi's log", 'P', false},
+      {2, "diego.md", "Diego's log", 'P', false},
+      {2, "erik.md", "Erik's log", 'P', false},
+      {2, "pavel.md", "Pavel's log", 'P', false},
+      {1, "notes/", "longer investigations", 'N', false}};
 
   /** The query shown in the panel. Keys that are search operators are green, the other keys blue. */
   private static final String[] QUERY = {
@@ -66,12 +85,14 @@ public class PavelSlide extends BaseSlide {
       case GALAXY -> "One look, every deck";
       case QUERY -> "The $search query panel";
       case EXPORT -> "Export to HTML";
+      case CONTEXT -> "Context for people and agents";
     });
     this.kind = kind;
     this.kicker = switch (kind) {
       case GALAXY -> "SECTION 02  ·  GALAXY THEME";
       case QUERY -> "SECTION 02  ·  QUERY PANEL";
       case EXPORT -> "SECTION 02  ·  SHARE A DECK";
+      case CONTEXT -> "SECTION 02  ·  HOW WE WORKED";
     };
   }
 
@@ -98,6 +119,7 @@ public class PavelSlide extends BaseSlide {
       case GALAXY -> drawGalaxy(p, step, intro);
       case QUERY -> drawQuery(p, step, intro);
       case EXPORT -> drawExport(p, step, intro);
+      case CONTEXT -> drawContext(p, step, intro);
     }
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
     super.draw(p, step);
@@ -398,6 +420,53 @@ public class PavelSlide extends BaseSlide {
     p.text("PROCESSCENE_EXPORT=<dir>  for unattended exports", 106, fy0 + 188);
 
     captions(p, CAPTIONS_EXPORT, step, 940, 262, 480, intro);
+  }
+
+  // ---------------------------------------------------------------- CONTEXT
+
+  private void drawContext(ProcessCene p, int step, float intro) {
+    int accent = p.theme.color_by_name("accent");
+    int muted = p.theme.color_by_name("muted");
+    float now = (p.millis() - start_ms) / 1000f;
+    float px = 80, py = 250, pw = 800, row = 38;
+
+    p.noStroke();
+    p.fill(p.theme.color_by_name("panel"), 255 * intro);
+    p.stroke(p.theme.color_by_name("line"), 255 * intro);
+    p.strokeWeight(1.5f);
+    p.rect(px, py, pw, 40 + TREE.length * row + 20, 14);
+    p.noStroke();
+    p.theme.monoFont(p, 20);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    for (int i = 0; i < TREE.length; i++) {
+      int indent = (Integer) TREE[i][0];
+      String name = (String) TREE[i][1], comment = (String) TREE[i][2];
+      char tag = (Character) TREE[i][3];
+      boolean read_first = (Boolean) TREE[i][4];
+      float t = ease(Math.min(1, Math.max(0, now * 3 - i * 0.25f)));   // files appear one after another
+      boolean lit = switch (step) {
+        case 0 -> true;
+        case 1 -> tag == 'P';
+        default -> read_first;
+      };
+      float a = 255 * t * (lit ? 1 : 0.28f);
+      float x = px + 28 + indent * 34, y = py + 52 + i * row + (1 - t) * 10;
+      boolean dir = name.endsWith("/");
+      p.fill(dir || lit && step > 0 ? accent : p.theme.foreground, a);
+      p.text(name, x, y);
+      p.fill(muted, a);
+      if (!comment.isEmpty()) p.text("# " + comment, px + 330, y);
+      if (step == 2 && read_first && t > 0.9f) {   // the "read first" order
+        p.fill(p.theme.color_by_name("amber"), 255 * reveal[2]);
+        p.text(i == 1 ? "1" : "2", px + pw - 40, y);
+      }
+    }
+    if (step == 2) {
+      p.theme.monoFont(p, 15);
+      p.fill(p.theme.color_by_name("amber"), 255 * reveal[2]);
+      p.text("read first, in this order", px + pw - 270, py + 40 + TREE.length * row + 8);
+    }
+    captions(p, CAPTIONS_CONTEXT, step, 940, 262, 480, intro);
   }
 
   private void miniSlide(ProcessCene p, float x, float y, float w, float h, int accent, float alpha) {

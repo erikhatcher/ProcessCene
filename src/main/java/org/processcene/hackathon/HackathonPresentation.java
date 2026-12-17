@@ -143,6 +143,7 @@ public class HackathonPresentation extends ProcessCene {
     add(new PavelSlide(PavelSlide.Kind.GALAXY));
     add(new PavelSlide(PavelSlide.Kind.QUERY));
     add(new PavelSlide(PavelSlide.Kind.EXPORT));
+    add(new PavelSlide(PavelSlide.Kind.CONTEXT));
 
     // Pavel - I put these here as a starting point, since you really brought the TopDocs slides to life!
     // (only with MONGODB_URI set, so the deck still runs without MongoDB)

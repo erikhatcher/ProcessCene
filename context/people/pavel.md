@@ -33,6 +33,8 @@ deck set looks consistent and good. Branch: `galaxy-theme-rollout`.
 
 ## Log
 ### 2026-12-17
+- Added a fourth slide, **Context for people and agents** (`PavelSlide.Kind.CONTEXT`): the `context/` tree, one
+  owner per people file, and agents reading it first. (Diego introduced `context/` in PR #5; Pavel helped orchestrate it.)
 - Filled in `pavel()` in `HackathonPresentation`: the placeholder is replaced by three animated `PavelSlide`s
   (new, `hackathon` package), each with steps 0-2 like Afi's Finesse: **Galaxy theme** (cards turn from the old
   light look to the dark theme, then flip to show `PROCESSCENE_THEME`), **`$search` query panel** (types itself
