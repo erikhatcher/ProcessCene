@@ -52,29 +52,33 @@ public class GalaxyTitleSlide extends BaseSlide {
 
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
 
+    // Without a second headline line, close its gap and move the whole block down to stay centred
+    boolean two_lines = line2 != null && !line2.isBlank();
+    float down = two_lines ? 0 : 70;              // the block is 140 shorter: half of that above, half below
+    float up = two_lines ? 0 : 140;               // what follows the headline moves up by a headline line
+
     p.textFont(t.mono, 15);
     p.fill(GREEN);
-    p.text(kicker, 80, 200);
+    p.text(kicker, 80, 200 + down);
 
     p.textFont(t.headline, 150);
     p.fill(GREEN);
-    p.text(line1, 72, 340);
-    if (line2 != null) p.text(line2, 72, 480);
+    p.text(line1, 72, 340 + down);
+    if (two_lines) p.text(line2, 72, 480);
 
     p.textFont(t.body, 28);
     p.fill(WHITE);
-    p.text(subtitle, 80, 545);
+    p.text(subtitle, 80, 545 + down - up);
 
     if (detail != null) {
       p.textFont(t.body, 21);
       p.fill(MUTED);
-      p.text(detail, 80, 585);
+      p.text(detail, 80, 585 + down - up);
     }
 
     float pulse = 0.7f + 0.3f * PApplet.sin(p.millis() / 380f);
     p.textFont(t.mono, 15);
     p.fill(GREEN, 255 * pulse);
-    p.text("PRESS SPACE  →", 80, 680);
 
     t.footer(p);
   }
