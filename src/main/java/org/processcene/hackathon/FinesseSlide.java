@@ -1,6 +1,7 @@
 package org.processcene.hackathon;
 
 import org.processcene.core.BaseSlide;
+import org.processcene.core.KeyMap;
 import org.processcene.core.ProcessCene;
 import processing.core.PApplet;
 
@@ -15,7 +16,7 @@ import processing.core.PApplet;
  * </ul>
  */
 public class FinesseSlide extends BaseSlide {
-  public enum Kind { BEFORE_AFTER, FULLSCREEN, KEYS, ONE_CANVAS, CUE_CARD }
+  public enum Kind { BEFORE_AFTER, FULLSCREEN, KEYS, FULL_LIST, ONE_CANVAS, CUE_CARD }
 
   private static final float CANVAS_W = 1500, CANVAS_H = 820;
   private static final String[][] CAPTIONS_FULLSCREEN = {
@@ -43,6 +44,7 @@ public class FinesseSlide extends BaseSlide {
       case BEFORE_AFTER -> "Before and after";
       case FULLSCREEN -> "Fullscreen, any screen";
       case KEYS -> "Your keys, your deck";
+      case FULL_LIST -> "Every key";
       case ONE_CANVAS -> "One canvas";
       case CUE_CARD -> "Cue card";
     });
@@ -51,6 +53,7 @@ public class FinesseSlide extends BaseSlide {
       case BEFORE_AFTER -> "SECTION 04  ·  SCREEN RESOLUTION";
       case FULLSCREEN -> "SECTION 04  ·  SCREEN RESOLUTION";
       case KEYS -> "SECTION 04  ·  KEY BINDINGS";
+      case FULL_LIST -> "SECTION 04  ·  KEY BINDINGS";
       case ONE_CANVAS -> "SECTION 04  ·  HOW IT WORKS";
       case CUE_CARD -> "SECTION 04  ·  LIVE DEMO";
     };
@@ -83,6 +86,7 @@ public class FinesseSlide extends BaseSlide {
       case BEFORE_AFTER -> drawBeforeAfter(p, step, intro);
       case FULLSCREEN -> drawFullscreen(p, step, intro);
       case KEYS -> drawKeys(p, step, intro);
+      case FULL_LIST -> drawFullList(p, step, intro);
       case ONE_CANVAS -> drawOneCanvas(p, step, intro);
       case CUE_CARD -> drawCueCard(p, step, intro);
     }
@@ -319,6 +323,80 @@ public class FinesseSlide extends BaseSlide {
     captions(p, CAPTIONS_KEYS, step, 940, 270, 480, intro);
   }
 
+  // ---------------------------------------------------------------- FULL_LIST
+
+  private static final String[] GROUP_TITLES = {"Moving through the deck", "Within a slide", "Shortcuts"};
+  private static final int[] GROUP_STARTS = {0, 4, 8};   // same grouping as the Esc menu
+  private KeyMap keys;
+
+  /** Every action and its keys, read from the same key map as the Esc menu, one group per step. */
+  private void drawFullList(ProcessCene p, int step, float intro) {
+    if (keys == null || p.millis() - start_ms < 100) keys = KeyMap.load();   // pick up rebinds each time you arrive
+    KeyMap.Action[] actions = KeyMap.Action.values();
+    int accent = p.theme.color_by_name("accent");
+    int muted = p.theme.color_by_name("muted");
+    float gap = 26, x0 = 80, top = 240;
+    float cw = (CANVAS_W - 2 * x0 - 2 * gap) / 3f;
+
+    for (int g = 0; g < GROUP_TITLES.length; g++) {
+      int from = GROUP_STARTS[g], to = g + 1 < GROUP_STARTS.length ? GROUP_STARTS[g + 1] : actions.length;
+      float seen = ease(Math.min(1, reveal[g] * 1.4f));
+      boolean now = step == g;
+      float x = x0 + g * (cw + gap), y = top + (1 - seen) * 24;
+      float ch = 70 + (to - from) * 62 + 12;
+      float a = 70 + 185 * seen;
+
+      p.noStroke();
+      p.fill(p.theme.color_by_name("panel"), a);
+      p.rect(x, y, cw, ch, 14);
+      p.noFill();
+      p.stroke(now ? accent : p.theme.color_by_name("line"), a);
+      p.strokeWeight(now ? 2.5f : 1.5f);
+      p.rect(x, y, cw, ch, 14);
+      p.noStroke();
+
+      p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+      p.theme.monoFont(p, 15);
+      p.fill(accent, a);
+      p.text(GROUP_TITLES[g].toUpperCase(), x + 24, y + 38);
+
+      for (int i = from; i < to; i++) {
+        float ry = y + 62 + (i - from) * 62;
+        p.theme.bodyFont(p, 20);
+        p.fill(p.theme.foreground, a);
+        p.textAlign(PApplet.LEFT, PApplet.TOP);
+        p.text(actions[i].label, x + 24, ry);
+        float kx = x + 24;
+        for (int slot = 0; slot < KeyMap.SLOTS; slot++) {
+          String token = keys.get(actions[i], slot);
+          if (token == null || token.isEmpty()) continue;
+          kx += smallKey(p, KeyMap.display(token), kx, ry + 27, a) + 8;
+        }
+      }
+    }
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.theme.bodyFont(p, 20);
+    p.fill(muted, 255 * reveal[2] * intro);
+    p.text("Every one can be rebound in the Esc menu, and is saved per presenter.", x0, top + 70 + 6 * 62 + 12 + 40);
+  }
+
+  /** A compact keycap for the list; returns its width. */
+  private float smallKey(ProcessCene p, String s, float x, float y, float alpha) {
+    p.theme.monoFont(p, 15);
+    float w = Math.max(30, p.textWidth(s) + 20), h = 28;
+    p.noStroke();
+    p.fill(p.theme.color_by_name("token_fill"), alpha);
+    p.stroke(p.theme.color_by_name("axis"), alpha);
+    p.strokeWeight(1.2f);
+    p.rect(x, y, w, h, 7);
+    p.noStroke();
+    p.fill(p.theme.foreground, alpha);
+    p.textAlign(PApplet.CENTER, PApplet.CENTER);
+    p.text(s, x + w / 2, y + h / 2 - 1);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    return w;
+  }
+
   // ---------------------------------------------------------------- ONE_CANVAS
 
   private void drawOneCanvas(ProcessCene p, int step, float intro) {
@@ -382,7 +460,7 @@ public class FinesseSlide extends BaseSlide {
     }
 
     // What it cost
-    String[][] stats = {{"13", "actions you can rebind"}, {"3", "keys per action"}, {"9", "key-binding tests passing"}, {"3", "window shapes checked"}};
+    String[][] stats = {{String.valueOf(KeyMap.Action.values().length), "actions you can rebind"}, {String.valueOf(KeyMap.SLOTS), "keys per action"}, {"9", "key-binding tests passing"}, {"3", "window shapes checked"}};
     float tw = 310, tx = 80, ty = 540;
     for (int i = 0; i < stats.length; i++) {
       float s = ease(Math.max(0, Math.min(1, reveal[1] * 1.4f - i * 0.2f)));

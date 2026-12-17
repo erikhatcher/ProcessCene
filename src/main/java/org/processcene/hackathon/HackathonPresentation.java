@@ -177,6 +177,7 @@ public class HackathonPresentation extends ProcessCene {
     add(new FinesseSlide(FinesseSlide.Kind.BEFORE_AFTER));
     add(new FinesseSlide(FinesseSlide.Kind.FULLSCREEN));
     add(new FinesseSlide(FinesseSlide.Kind.KEYS));
+    add(new FinesseSlide(FinesseSlide.Kind.FULL_LIST));
     add(new FinesseSlide(FinesseSlide.Kind.ONE_CANVAS));
     add(new FinesseSlide(FinesseSlide.Kind.CUE_CARD));
   }
