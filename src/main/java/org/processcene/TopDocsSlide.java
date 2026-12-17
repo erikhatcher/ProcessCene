@@ -25,7 +25,8 @@ public class TopDocsSlide extends BaseSlide {
 
   Map<SearchRequest, SearchResponse> response_cache = new HashMap<>();
   private List<ResponseDocument> current_results;
-  private int show_explain_for = 0;
+  private int show_explain_for = 0;    // pinned by clicking a ranked document's icon
+  private int hover_explain_for = 0;   // the ranked result whose icon is under the mouse
   private int last_step = -1;
   private List<SearchRequest> search_requests;
 
@@ -134,6 +135,7 @@ public class TopDocsSlide extends BaseSlide {
       last_step = step;
     }
 
+    hover_explain_for = 0;
     for (int i = 0; i < documents.size(); i++) {
       // reset each avatar
       DocumentAvatar da = documents.get(i);
@@ -241,21 +243,15 @@ public class TopDocsSlide extends BaseSlide {
               p.text(doc.title, doc.x, doc.y);
               p.text("" + doc.score, doc.x + 50 + score_width - p.textWidth("" + doc.score), doc.y + p.textAscent() + p.textDescent());
 
+              // Hot spot: the document's icon (30x30, drawn by draw_as_doc at doc.x, doc.y)
+              if (p.mouseX >= doc.x && p.mouseX <= doc.x + 30 && p.mouseY >= doc.y && p.mouseY <= doc.y + 30) {
+                hover_explain_for = doc.id;
+              }
+
             } else {
               p.text(doc.id, doc.x, doc.y);
             }
             doc.draw_as_doc(p);
-
-            if (show_explain_for != 0) {
-              DocumentAvatar da = documents.get(show_explain_for - 1);
-
-              p.fill(p.theme.color_by_name("lavender"));
-              p.rect(100, 75, p.width, p.height);
-
-              p.fill(p.theme.foreground);
-              p.stroke(p.theme.foreground);
-              p.text(da.title + ":\n" + da.explain, 100, 75 + p.textAscent() + p.textDescent());
-            }
 
           } else {
             // Not a match, drop to the bottom and disappear
@@ -272,6 +268,20 @@ public class TopDocsSlide extends BaseSlide {
 
           break;
       }
+    }
+
+    // The explain for the pinned (clicked) result, else the hovered one: the engine's per-document explanation,
+    // formatted (MongoDB: the scoreDetails tree; Solr: explain style=text; Lucene: Explanation.toString)
+    int explain_for = show_explain_for != 0 ? show_explain_for : hover_explain_for;
+    if (step > 0 && explain_for != 0) {
+      DocumentAvatar da = documents.get(explain_for - 1);
+
+      p.fill(p.theme.color_by_name("lavender"));
+      p.rect(100, 75, p.width, p.height);
+
+      p.fill(p.theme.foreground);
+      p.stroke(p.theme.foreground);
+      p.text(da.title + ":\n" + da.explain, 100, 75 + p.textAscent() + p.textDescent());
     }
 
     super.draw(p, step);
