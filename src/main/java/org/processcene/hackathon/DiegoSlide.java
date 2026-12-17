@@ -37,7 +37,7 @@ public class DiegoSlide extends BaseSlide {
   private static final String[] COLUMN_TITLES = {"Claude is great at", "Do it yourself", "Habits that helped"};
   private static final String[][][] LEARNINGS = {
       {
-          {"Running it and looking. Tour screenshots caught bugs a compiler never would.", "this build"},
+          {"Running it and looking. Screenshots caught bugs a compiler never would.", "this build"},
           {"Debug output: it picked up our print-debugging tricks.", "Erik"},
           {"Leaving // TODO: markers in the code as it goes.", "Erik"},
           {"The UI. Blown away.", "Pavel"}},

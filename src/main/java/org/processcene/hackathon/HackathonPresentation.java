@@ -25,10 +25,9 @@ import java.util.Map;
 /**
  * The team's hackathon demo (a ten minute slot): a splash, the agenda, then five sections, each opening
  * with its own animated SectionSplashSlide. Each section is its own method, so everyone edits only theirs:
- * intro() and outro() are Erik's, pavel(), diego() and afi() start as placeholders. Each gets the
+ * intro() and outro() are Erik's; pavel(), diego() and afi() are each presenter's own. Each gets the
  * command-line texts (bin/processcene hackathon "text"...) to analyze. Keys jump to each section's first
- * slide: i intro, p Pavel, d Diego, a Afi, o outro. The deck's earlier slides are parked in oldSlides(),
- * after the talk, to pull from (or move to Demo).
+ * slide: i intro, p Pavel, d Diego, a Afi, o outro.
  */
 public class HackathonPresentation extends ProcessCene {
 
@@ -39,7 +38,7 @@ public class HackathonPresentation extends ProcessCene {
 
     add(new GalaxyTitleSlide("Hackathon Presentation", "MONGODB E&L HACKATHON  ·  DECEMBER 2026  ·  TEAM SEARCHVIZ",
         "ProcessCene", "",
-        "Search, visualized: Lucene, MongoDB Search etc, running live.",
+        "Search, visualized: Lucene, MongoDB Search and Solr, running live.",
         "Erik Hatcher  ·  Pavel Duchovny  ·  Diego Freniche  ·  Afi Gbadago", 1600));
     add(new BulletPointsSlide("Agenda", new String[]{
         "Introduction: ProcessCene, the team, and our mission",
@@ -55,8 +54,6 @@ public class HackathonPresentation extends ProcessCene {
     section('d', () -> diego(texts_to_analyze));
     section('a', () -> afi(texts_to_analyze));
     section('o', () -> outro(texts_to_analyze));
-
-    //oldSlides(texts_to_analyze);
   }
 
   /** Adds a section's slides, and binds key to jump to its first slide. */
@@ -87,9 +84,9 @@ public class HackathonPresentation extends ProcessCene {
 
     add(new TeamSlide("The team", "TEAM SEARCHVIZ  ·  TM-106", List.of(
         new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
-        new TeamSlide.Member("Pavel Duchovny", "Pavel's Preso", "The Galaxy theme across every deck, the $search query panel, HTML export."),
-        new TeamSlide.Member("Diego Freniche", "Diego's Demo", "Set up the team's shared context and a demo of his choosing."),
-        new TeamSlide.Member("Afi Gbadago", "Afi's Finesse", "Fullscreen on any screen, and an Esc menu with key bindings saved per presenter.")
+        new TeamSlide.Member("Pavel Duchovny", "Pavel's Preso", "The Galaxy theme on every deck, the $search query panel, and Export to HTML."),
+        new TeamSlide.Member("Diego Freniche", "Diego's Demo", "The team's shared context/, and the whole stack in one docker compose up."),
+        new TeamSlide.Member("Afi Gbadago", "Afi's Finesse", "Fullscreen on any screen, and an Esc menu to rebind keys, saved per presenter.")
     )));
     add(new BulletPointsSlide("Our mission", new String[]{
         "Dust off ProcessCene, and vastly improve it",
@@ -111,6 +108,8 @@ public class HackathonPresentation extends ProcessCene {
 
     // The retro Vectors slide again, now in the dark theme
     add(vectorSearch("Vector search"));
+
+    add(new SimilaritySlide("Similarity"));
 
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
       // As you type, over the "entities" collection that bin/processcene setup entities builds
@@ -213,11 +212,15 @@ public class HackathonPresentation extends ProcessCene {
     add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
 
     add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
-        Map.of("AfiMaameDufie", "Afi Gbadago")));
+        Map.of("AfiMaameDufie", "Afi Gbadago")).colors(PERSON_COLORS));
 
     add(new GalaxyTitleSlide("Thank you", "TEAM SEARCHVIZ  ·  TM-106", "THANK", "YOU.",
         "github.com/erikhatcher/ProcessCene", "Questions?", 1600));
   }
+
+  /** Each person's theme color, the same on What we built and the branch stats. */
+  private static final Map<String, String> PERSON_COLORS = Map.of(
+      "Erik Hatcher", "accent", "Pavel Duchovny", "blue", "Diego Freniche", "amber", "Afi Gbadago", "purple");
 
   /** The week on the Hackathon branch, four cards dealt in one per step; initials say who built what. */
   private static WhatWeBuiltSlide whatWeBuilt() {
@@ -226,67 +229,36 @@ public class HackathonPresentation extends ProcessCene {
     people.put("PD", "Pavel Duchovny");
     people.put("DF", "Diego Freniche");
     people.put("AG", "Afi Gbadago");
-    Map<String, String> colors = Map.of("EH", "accent", "PD", "blue", "DF", "amber", "AG", "purple");
+    Map<String, String> colors = new LinkedHashMap<>();
+    people.forEach((initials, name) -> colors.put(initials, PERSON_COLORS.get(name)));
     return new WhatWeBuiltSlide("What we built", "HACKATHON WEEK  ·  MAIN..HACKATHON", List.of(
         new WhatWeBuiltSlide.Card("SETUP", "Run it anywhere", List.of(
-            new WhatWeBuiltSlide.Item("Devcontainer: MongoDB Search, Solr, data", "DF"),
-            new WhatWeBuiltSlide.Item("bin/install: local MongoDB + Search, Solr", "EH"),
+            new WhatWeBuiltSlide.Item("One docker compose up: the whole stack", "DF"),
+            new WhatWeBuiltSlide.Item("bin/install: local MongoDB, Search, Solr", "EH"),
             new WhatWeBuiltSlide.Item("Setup as a deck, with live status", "EH"),
+            new WhatWeBuiltSlide.Item("bin/processcene: any deck, any MongoDB", "EH"),
             new WhatWeBuiltSlide.Item("mongot in the JVM", "EH"),
             new WhatWeBuiltSlide.Item("MONGODB_URI and SOLR_URL everywhere", "EH", "DF"))),
         new WhatWeBuiltSlide.Card("ON STAGE", "Present it", List.of(
             new WhatWeBuiltSlide.Item("The Galaxy theme, on every deck", "PD"),
-            new WhatWeBuiltSlide.Item("Fullscreen, any screen, one canvas", "AG"),
-            new WhatWeBuiltSlide.Item("Key bindings menu", "AG"),
+            new WhatWeBuiltSlide.Item("Fullscreen on any screen, one canvas", "AG"),
+            new WhatWeBuiltSlide.Item("Rebind any key: the Esc menu", "AG"),
             new WhatWeBuiltSlide.Item("One bad slide can't sink the deck", "AG"),
             new WhatWeBuiltSlide.Item("Presentation timer", "EH"),
             new WhatWeBuiltSlide.Item("Retro slides, as they were", "EH"))),
         new WhatWeBuiltSlide.Card("AFTER THE TALK", "Share it", List.of(
-            new WhatWeBuiltSlide.Item("Export to HTML: an offline player + ZIP", "PD"),
-            new WhatWeBuiltSlide.Item("The export, stitched into an mp4", "EH"),
+            new WhatWeBuiltSlide.Item("Export to HTML: an offline player and a ZIP", "PD"),
+            new WhatWeBuiltSlide.Item("The export as an mp4", "EH"),
             new WhatWeBuiltSlide.Item("context/: shared notes for people and agents", "DF", "PD"),
-            new WhatWeBuiltSlide.Item("HOWTO-RUN and a README HOWTO", "DF", "EH"))),
+            new WhatWeBuiltSlide.Item("HOWTO-RUN.md and a README HOWTO", "DF", "EH"))),
         new WhatWeBuiltSlide.Card("NEW SLIDES", "See search", List.of(
-            new WhatWeBuiltSlide.Item("The $search query panel, colour-coded", "PD"),
+            new WhatWeBuiltSlide.Item("The $search query panel, color-coded", "PD"),
             new WhatWeBuiltSlide.Item("As you type: compound vs. autocomplete", "EH"),
             new WhatWeBuiltSlide.Item("Index options, side by side", "EH"),
             new WhatWeBuiltSlide.Item("Field storage, byte by byte", "EH"),
-            new WhatWeBuiltSlide.Item("Facets with real match counts", "EH"),
-            new WhatWeBuiltSlide.Item("Solr Tagger over GeoNames", "EH")))),
+            new WhatWeBuiltSlide.Item("Vectors: Euclidean vs. cosine", "EH"),
+            new WhatWeBuiltSlide.Item("Facets and the Solr Tagger, live", "EH")))),
         people, colors);
-  }
-
-  /** The deck's earlier slides, parked: pull the best into the sections above, or move them to Demo. */
-  private void oldSlides(String[] texts_to_analyze) {
-    MongoDBSearchAdapter movies_adapter = new MongoDBSearchAdapter("sample_mflix", "movies");
-    List<Bson> facet_query = getFacetQuery("keanu reeves");
-
-    add(new FacetsSlide("Movie Facets: q=\"keanu reeves\"", movies_adapter, facet_query));
-
-    slides.add(new QueryRunnerSlide("Query Runner", movies_adapter, new String[] {
-        "purple rain", "keanu reeves", "prince", "bruce lee", "Jacky Chan", "martial arts movies"
-    }));
-
-    LuceneAnalyzer lucene_analyzers = new LuceneAnalyzer();
-
-    add(new BulletPointsSlide("Strings", texts_to_analyze));
-
-    // Needs the geonames collection in a local Solr; see bin/install solr.tagger
-    add(new SolrTaggerSlide("Solr Tagger on geonames", "geonames", List.of(texts_to_analyze)));
-
-    if (texts_to_analyze.length > 0) {
-      for (String s : texts_to_analyze) {
-        if (texts_to_analyze.length > 1) {
-          add(new BulletPointsSlide(s, new String[]{}));
-        }
-        add(new AllAnalyzersSlide("Analysis: " + s, lucene_analyzers, s));
-        add(new FieldStorageSlide("Keyword", s, lucene_analyzers, "lucene.keyword"));
-        add(new FieldStorageSlide("Standard", s, lucene_analyzers, "lucene.standard"));
-        add(new FieldStorageSlide("StandardNGram", s, lucene_analyzers, "StandardNGram"));
-      }
-    }
-
-    add(new SimilaritySlide("Similarity"));
   }
 
   private static @NonNull List<Bson> getFacetQuery(String query) {

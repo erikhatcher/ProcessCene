@@ -16,16 +16,18 @@ import java.util.TreeMap;
 /**
  * The week on a branch, live from git: commits per day stacked by author (bars grow in), plus totals
  * (commits, merged PRs, files changed, lines added/removed). Read once in init() from the repo
- * bin/processcene runs in; without git it says so instead.
+ * bin/processcene runs in; without git it says so instead. Merged PRs are the distinct PR numbers in merge
+ * subjects ("Merge pull request #17", "Merge PR #16"), so syncing merges don't count.
  */
 public class BranchStatsSlide extends BaseSlide {
   private final String kicker;
   private final String range;
   private final Map<String, String> aliases;
+  private Map<String, String> colors = Map.of();
 
   private final TreeMap<String, Map<String, Integer>> by_day = new TreeMap<>();  // day -> author -> commits
   private final Map<String, Integer> by_author = new LinkedHashMap<>();
-  private int commits, merges;
+  private int commits, prs;
   private String shortstat = "";
   private String error;
   private int start_ms = -1, last_frame = -10;
@@ -53,13 +55,39 @@ public class BranchStatsSlide extends BaseSlide {
         by_author.merge(who, 1, Integer::sum);
         commits++;
       }
-      merges = git("log", "--merges", "--oneline", range).size();
+      java.util.Set<String> pr_numbers = new java.util.HashSet<>();
+      java.util.regex.Pattern pr = java.util.regex.Pattern.compile("(?:pull request|PR) #(\\d+)");
+      for (String subject : git("log", "--merges", range, "--format=%s")) {
+        java.util.regex.Matcher m = pr.matcher(subject);
+        if (m.find()) pr_numbers.add(m.group(1));
+      }
+      prs = pr_numbers.size();
       List<String> stat = git("diff", "--shortstat", range.replace("..", "..."));
-      shortstat = stat.isEmpty() ? "" : stat.get(0).trim();
+      shortstat = stat.isEmpty() ? "" : shortstat(stat.get(0));
       if (commits == 0) error = "No commits in " + range;
     } catch (Exception e) {
       error = "git: " + e.getMessage();
     }
+  }
+
+  /** " 120 files changed, 17979 insertions(+), 1999 deletions(-)" as "120 files  ·  +17,979  −1,999 lines". */
+  private static String shortstat(String line) {
+    int files = 0, added = 0, removed = 0;
+    for (String part : line.split(",")) {
+      String[] w = part.trim().split("\\s+");
+      if (w.length < 2) continue;
+      int n = Integer.parseInt(w[0]);
+      if (w[1].startsWith("file")) files = n;
+      else if (w[1].startsWith("insertion")) added = n;
+      else if (w[1].startsWith("deletion")) removed = n;
+    }
+    return String.format("%,d files  ·  +%,d  \u2212%,d lines", files, added, removed);
+  }
+
+  /** Display name to theme color name, so each person matches their color on other slides. */
+  public BranchStatsSlide colors(Map<String, String> colors) {
+    this.colors = colors;
+    return this;
   }
 
   private static List<String> git(String... args) throws Exception {
@@ -95,9 +123,14 @@ public class BranchStatsSlide extends BaseSlide {
         p.theme.color_by_name("amber"), p.theme.color_by_name("lime"), p.theme.color_by_name("red")};
     List<String> authors = new ArrayList<>(by_author.keySet());
     authors.sort((a, b) -> by_author.get(b) - by_author.get(a));
+    Map<String, Integer> color_of = new java.util.HashMap<>();
+    for (String a : authors) {
+      color_of.put(a, colors.containsKey(a) ? p.theme.color_by_name(colors.get(a))
+          : palette[authors.indexOf(a) % palette.length]);
+    }
 
     // Totals across the top
-    String[][] totals = {{String.valueOf(commits), "commits"}, {String.valueOf(merges), "merges (PRs)"},
+    String[][] totals = {{String.valueOf(commits), "commits"}, {String.valueOf(prs), "merged PRs"},
         {String.valueOf(authors.size()), "people"}, {String.valueOf(by_day.size()), "days"}};
     float tx = margin;
     for (String[] t : totals) {
@@ -132,7 +165,7 @@ public class BranchStatsSlide extends BaseSlide {
         if (c == 0) continue;
         float h = chart_h * c / max * grow;
         p.noStroke();
-        p.fill(palette[authors.indexOf(a) % palette.length]);
+        p.fill(color_of.get(a));
         p.rect(bx, by - h, bar_w, h);
         by -= h;
         total += c;
@@ -152,7 +185,7 @@ public class BranchStatsSlide extends BaseSlide {
     // Legend: authors and their counts
     float ly = chart_y + 20, lx = chart_x + chart_w + 40;
     for (String a : authors) {
-      p.fill(palette[authors.indexOf(a) % palette.length]);
+      p.fill(color_of.get(a));
       p.rect(lx, ly - 14, 16, 16, 3);
       p.theme.bodyFont(p, 20);
       p.fill(p.theme.foreground);
