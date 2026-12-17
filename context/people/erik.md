@@ -1,7 +1,7 @@
 # Erik
 
 **Current focus:** the team talk (`HackathonPresentation`, intro and outro, the presentation timer) for 2026-12-17. Before
-that: the Lucene slides (`LuceneTextPresentation`, `AllAnalyzersSlide`, `InvertedIndexSlide`,
+that: the Lucene slides (`LuceneOverviewPresentation`, `AllAnalyzersSlide`, `InvertedIndexSlide`,
 `FieldStorageSlide`). Before that: the Solr Tagger
 (`bin/install solr.tagger`, `SolrTaggerSlide`), and local MongoDB Community + Search and Solr
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
@@ -28,6 +28,22 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 - Merged Pavel's PR #15 (85b259e): four `PavelSlide`s (Galaxy theme, query panel, Export to HTML, `context/`).
   Review nits for @Pash10g on the PR: "Atlas" in an on-screen caption, "three" slides where there are four,
   the focused query panel nearly touching the captions, hardcoded colors.
+- Merged Diego's PR #16 (7bb1c37): `DiegoSlide` "Run it all in Docker" (the compose stack; Xvfb → x11vnc →
+  noVNC puts the window in a browser) and "What we learned building with Claude" (moved to the outro, after
+  "What we built"). Two learnings are credited to me ("picked up our print-debugging tricks", "leaving // TODO:
+  markers"); Diego asked for them to be checked.
+- "What we built" filled in (a4bf454): new `WhatWeBuiltSlide`, four cards dealt in one per step (Run it
+  anywhere, Present it, Share it, See search), each item tagged with its builders' initials, a legend below.
+- `GalaxyTitleSlide` with a blank second headline line: its gap closes and the block re-centres (1d97f1a).
+- Outro starts Solr live (23dfc70): `SetupDeck.taskSlide(target)` exposes one target's install slide to any
+  deck (an unknown target throws there; `bin/processcene setup bogus` still exits with the message). After
+  the setup overview: the Apache Solr slide (Enter runs `bin/install solr`, which restarts a stopped
+  container with its collections), then `SolrTaggerSlide` on geonames, which now tags again on entry if it
+  failed at startup, and on `r`. Plan: `docker stop solr` (not `rm`) before the talk.
+- `bin/hackathon preflight` (b644e0d): starts Solr if needed, captures the deck (`PROCESSCENE_CAPTURE`: 86
+  screenshots + `tour.mp4`) and exports it to HTML (`PROCESSCENE_EXPORT`: 86 steps, 1,587 frames), into
+  `context/notes/hackathon_presentation/` (git-ignored: ~290 MB a run, the zip alone 97 MB), then stops Solr
+  (a `trap`, so also on failure). First run clean.
 
 ### 2026-12-16
 - Retro slides in the hackathon intro, right after the About slide, as they looked before Hackathon week:
@@ -225,7 +241,7 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   2-15 lowercased grams, but from `NGramTokenizer` (letters/digits only), so each gram has its own
   offsets. On "Word up": `wo[0-2] wor[0-3] word[0-4] or[1-3] ...` vs. `StandardNGram`'s
   `wo[0-4] wor[0-4] ...`. Every deck that loops over the analyzers gets it too.
-- `bin/processcene lucene <text>...` runs `LuceneTextPresentation`, which now also has a
+- `bin/processcene lucene <text>...` runs `LuceneOverviewPresentation`, which now also has a
   `FieldStorageSlide` for every string with each Lucene analyzer (so 3 strings give 9).
 - Deprecated `AnalysisSlide` (use `AllyzersSlide`) and `ShowAndTellPresentation`, each with a
   TODO to remove it when Hackathon is merged back to main. `ShowAndTellPresentation`'s own
@@ -244,13 +260,13 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   every gram, and later grams' faint boxes painted over the current one, so only a word's last
   gram showed. The current token is now drawn last. (`NGramTokenizer` would give each gram its
   own offsets.)
-- New `org.processcene.lucene.LuceneTextPresentation`: the command-line strings as bullets,
+- New `org.processcene.lucene.LuceneOverviewPresentation`: the command-line strings as bullets,
   `AllyzersSlide` per string and an `InvertedIndexSlide` (one doc per string, `lucene.standard`),
   all sharing one `LuceneAnalyzer`. `InvertedIndexSlide` can now take that shared analyzer; its
   default analyzer name `"Standard"` didn't exist in `LuceneAnalyzer` (index -1), which was
   `Demo`'s "Index -1" slide error. It's `"lucene.standard"` now.
 - `bin/processcene` uses any deck name it doesn't know as a class name, so new decks need no
-  `case`: `bin/processcene org.processcene.lucene.LuceneTextPresentation "Testing one two" ...`.
+  `case`: `bin/processcene org.processcene.lucene.LuceneOverviewPresentation "Testing one two" ...`.
   A typo now gets Java's "Could not find or load main class" rather than the usage text.
 - `SolrTaggerSlide` redesigned for the dark theme: theme header (kicker shows collection, tag
   and matching-doc counts), the sentence with each tag boxed, step 0 a row per tag (match count,

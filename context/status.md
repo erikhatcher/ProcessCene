@@ -13,8 +13,7 @@ _Last updated: 2026-12-17_
 ## The team talk: `HackathonPresentation` (Erik, 2026-12-17)
 - `bin/processcene hackathon` is the 10-minute talk: title, agenda, then five sections, each its own method
   (`intro`, `pavel`, `diego`, `afi`, `outro`) so everyone edits only theirs. Keys `i` `p` `d` `a` `o` jump
-  to the sections. Each section opens with a `SectionSplashSlide`; teammates start with a `PlaceholderSlide`
-  (Pavel's also has the movies galaxy and Top Docs "purple rain" to start from). MongoDB slides appear only
+  to the sections. Each section opens with a `SectionSplashSlide`. **Every section is filled in.** MongoDB slides appear only
   with `MONGODB_URI` set, so the deck runs anywhere. The deck's earlier slides are parked in `oldSlides()`.
 - Intro (Erik) is done: the splash, then three retro slides in the original white look from before Hackathon week: Top Docs
   "purple rain" (all the movies fall Matrix-style, matches fly into a ranked list; hover a result's icon for
@@ -28,18 +27,24 @@ _Last updated: 2026-12-17_
 - `HackathonPresentation` and the hackathon-only slides now live in `org.processcene.hackathon`.
 - Afi's Finesse is done (PR #14, merged): three animated `FinesseSlide`s (fullscreen on any screen, key
   bindings rebound live, one canvas scaled to any window).
-- Outro (Erik): "What we built" (still a placeholder), the live setup overview, this week's commits by
-  person (`BranchStatsSlide`, from git), and Thank you.
+- Outro (Erik): "What we built" (four cards, who built what), Diego's "What we learned building with Claude",
+  the live setup overview, **Solr started live** (the Apache Solr setup slide: Enter starts it), the Solr Tagger
+  on geonames (tags once Solr is up; `r` tags again), this week's commits by person (`BranchStatsSlide`, from
+  git), and Thank you. Before presenting: `docker stop solr` (stop, not `rm`: the container keeps geonames).
 - Pavel's section is done (PR #15, merged 2026-12-17): four animated `PavelSlide`s (Galaxy theme, the `$search`
   query panel, Export to HTML, the shared `context/` structure), then the live movies galaxy and Top Docs with
   `MONGODB_URI`. Review nits are on the PR.
-- Still a placeholder: `diego()`; `d` jumps there.
+- Diego's section is done (PR #16, merged 2026-12-17): "Run it all in Docker" (the compose stack and how the
+  window reaches a browser). His learnings slide moved to the outro.
 - **Presentation timer** (every deck): elapsed time in the footer's lower-left. It starts on your first move
   forward, so time on the title slide doesn't count, and blinks 4 times just after each full minute. `T`
   (Shift+t) resets it to 0:00; `f` hides it with the footer. Rebind under Esc → Key bindings.
 - Faster start: the as-you-type slide and the retro Top Docs run their queries in the background, so the
   deck opens about 3–4 s sooner with `MONGODB_URI`.
-- Rehearse: `bin/processcene hackathon "The Matrix"` (any text works; it feeds analysis and as-you-type).
+- Rehearse: `bin/processcene hackathon "purple rain"` (any text works; it feeds analysis and as-you-type).
+- **`bin/hackathon preflight`**: starts Solr, captures the whole talk (screenshots + `tour.mp4`) and exports it to
+  HTML into `context/notes/hackathon_presentation/` (git-ignored, ~290 MB a run), then stops Solr, ready to start
+  live. Leave the keyboard alone while it runs. Share the mp4 (~16 MB) rather than the export zip (~97 MB).
 
 ## Fixed today (2026-12-16)
 - A slide that crashes mid-draw no longer takes down every slide after it (Afi, PR #14). This is what
@@ -126,8 +131,8 @@ What changed:
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | The team talk (`HackathonPresentation`): intro done, outro nearly; the presentation timer; merged Pavel's section (PR #15) |
-| Diego | Devcontainer stack merged (PR #12); Diego's Demo section of the talk |
+| Erik | The team talk (`HackathonPresentation`): intro and outro done; the presentation timer; `bin/hackathon preflight`; merged PRs #15, #16 |
+| Diego | Diego's Demo section of the talk: merged (PR #16); earlier, the devcontainer stack (PR #12) |
 | Pavel | Pavel's Preso section of the talk: merged (PR #15); earlier, HTML export ([PR #10](https://github.com/erikhatcher/ProcessCene/pull/10)) |
 | Afi | Afi's Finesse section of the talk: merged (PR #14); earlier, fullscreen (PR #11) |
 
