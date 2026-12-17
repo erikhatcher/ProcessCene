@@ -35,7 +35,8 @@ public class KeyMap {
     TOC("Table of contents"),
     TOGGLE_FOOTER("Toggle footer"),
     MENU("Open menu"),
-    FULLSCREEN("Toggle fullscreen");
+    FULLSCREEN("Toggle fullscreen"),
+    RESET_TIMER("Reset timer");
 
     public final String label;
 
@@ -96,6 +97,7 @@ public class KeyMap {
     set(Action.TOGGLE_FOOTER, "f");
     set(Action.MENU, "?");
     set(Action.FULLSCREEN, "F11", "F");
+    set(Action.RESET_TIMER, "T");
   }
 
   private void set(Action a, String... keys) {
