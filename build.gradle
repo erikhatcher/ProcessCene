@@ -43,6 +43,14 @@ test {
     useJUnitPlatform()
 }
 
+// The example deck's source goes into the jar too, so ShowMeTheCodeSlide shows exactly the code that runs
+processResources {
+    from('src/main/java/org/processcene/example') {
+        include '*.java'
+        into 'example'
+    }
+}
+
 // mongot in the JVM, optional: bin/install mongot (or bin/processcene setup mongot) builds mongot, MongoDB
 // Search's Java server, into .install/mongot/mongot.jar. When it's there, src/mongot/java (MongoTAdapter and
 // the MongoT* decks) compiles against it and both go into the build; when it isn't, they're simply left out.

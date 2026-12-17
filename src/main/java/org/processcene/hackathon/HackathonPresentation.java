@@ -9,6 +9,7 @@ import org.processcene.SetupDeck;
 import org.processcene.SimilaritySlide;
 import org.processcene.TopDocsSlide;
 import org.processcene.core.*;
+import org.processcene.example.MySlide;
 import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.InvertedIndexSlide;
 import org.processcene.lucene.LuceneAnalyzer;
@@ -83,6 +84,11 @@ public class HackathonPresentation extends ProcessCene {
     add(new RetroSlide(vectorSearch("Vectors")));
 
     add(new AboutProcessCeneSlide("About ProcessCene"));
+
+    // What a deck is: the code of the smallest one (example/HelloPresentation and MySlide), then MySlide, live
+    add(new ShowMeTheCodeSlide("Show me the code"));
+    add(new BulletPointsSlide("Hello, ProcessCene", new String[] {text}));
+    add(new MySlide(text));
 
     add(new TeamSlide("The team", "TEAM SEARCHVIZ  ·  TM-106", List.of(
         new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
