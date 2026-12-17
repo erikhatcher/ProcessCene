@@ -28,6 +28,8 @@
   `HackathonPresentation.afi()`. Press `a` in the team deck to jump to them. PR #14.
 - Small shared fix in `ProcessCene.draw()`: after a slide throws, the next frame pops its leftover pushes, so
   one broken slide (Atlas down) can't break the slides after it. Flagged to Erik in the PR.
+- More Finesse slides (PR #17): before/after, a grouped full key list read live from the key map, and a cue card
+  with the four keys pressed in the live demo. Tile counts now come from `KeyMap` (14 actions, 3 keys each).
 - The team deck needs a `MONGODB_URI` to start (Pavel's section builds an adapter); I used a dummy local
   one to look at my own slides.
 
