@@ -15,17 +15,19 @@ _Last updated: 2026-12-17_
   (`intro`, `pavel`, `diego`, `afi`, `outro`) so everyone edits only theirs. Keys `i` `p` `d` `a` `o` jump
   to the sections. Each section opens with a `SectionSplashSlide`. **Every section is filled in.** MongoDB slides appear only
   with `MONGODB_URI` set, so the deck runs anywhere.
-- **Still long for the slot:** the latest preflight (09:23) is 106 steps (spacebar presses) for 10 minutes:
-  intro 42 (was 52), Pavel 21, Afi 18, outro 19, Diego 4, title and agenda 2. Erik is still cutting the intro
+- **Still long for the slot:** the latest preflight (10:08) is 110 steps (spacebar presses) for 10 minutes:
+  intro 46 (42 before Show me the code; was 52), Pavel 21, Afi 18, outro 19, Diego 4, title and agenda 2. Erik is still cutting the intro
   toward ~20; each section can check its own count in the export log (one line per step).
-- **Fallback ready:** `context/notes/export/2026-12-17_09-23-28` has the HTML player (step through it with the
-  spacebar if a live demo fails), a zip (81 MB) and an mp4 (46 MB, 5:12) to share afterwards.
+- **Fallback ready:** `context/notes/export/2026-12-17_10-08-21` has the HTML player (step through it with the
+  spacebar if a live demo fails), a zip (80 MB) and an mp4 (47 MB, 5:26) to share afterwards.
 - Intro (Erik) is done: the splash, `LoveLuceneSlide`, then three retro slides in the original white look from before Hackathon week: Top Docs
   "purple rain" (all the movies fall Matrix-style, matches fly into a ranked list; hover a result's icon for
   its explain; needs `MONGODB_URI`), Vectors (Euclidean and cosine each pick a different document; one press each), and the
   every-analyzer "Analysis Overview". Then the new animated
   `AboutProcessCeneSlide` (the Processing logo draws itself, the Lucene logo assembles from particles; move the
-  mouse through it, the particles scatter and spring back), the team, the mission, and live demos: Lucene analysis, an inverted index of four "search" titles twice
+  mouse through it, the particles scatter and spring back), **"Show me the code"** (the whole source of the smallest
+  deck, `example/HelloPresentation` and `MySlide`, then that deck's slides run live: try `bin/processcene hello
+  "purple rain" "Word!"`), the team, the mission, and live demos: Lucene analysis, an inverted index of four "search" titles twice
   (`lucene.standard`, then `lucene.english` to show stemming), Similarity, Field Storage, Vector search (the
   retro vectors in the dark theme), and with `MONGODB_URI` movie facets (`text` over cast, title and plot) and
   compound vs. autocomplete typing. The analysis text is the first command-line argument, else "purple rain".

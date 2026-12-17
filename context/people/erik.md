@@ -96,6 +96,18 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   agenda 2. The geonames wait worked (no false warning; the tagger tagged Charlottesville). Fallback in
   `context/notes/export/2026-12-17_09-23-28` (player 104 MB, zip 81 MB, mp4 46 MB / 5:12); older exports
   deleted.
+- "Show me the code" (580a819), after About ProcessCene: the smallest possible deck, shown and then run.
+  New `org.processcene.example.HelloPresentation` (a bullet list of the args, then a `MySlide` per arg; runs
+  as `bin/processcene hello <text>...`) and `MySlide` (its text rides a scrolling sine wave, each letter
+  tilted along the curve, wrapping off-screen). New `ShowMeTheCodeSlide` puts both real sources side by side
+  (`build.gradle` copies them into the jar), syntax-colored, with a wire from `add(new MySlide(s))` to the
+  class. A source can hide its details on the slide: from a comment containing "ShowMeTheCodeSlide hides" to
+  `// end of details` (MySlide's `sineWave()` shows as its signature and one comment). Then my Hello bullets
+  slide and `MySlide` live, on the deck's text. +3 slides, +4 presses in the intro. Never settles, so the
+  export spends its full 4 s on MySlide. Three full deck runs: clean.
+- Preflight at 10:08: clean, 110 steps across 50 slides in 3.6 min (22 capped). Intro 46, Pavel 21, Afi 18,
+  outro 19, Diego 4, title and agenda 2. Fallback in `context/notes/export/2026-12-17_10-08-21` (player
+  107 MB, zip 80 MB, mp4 47 MB / 5:26); the 09:23 export deleted.
 
 ### 2026-12-16
 - Retro slides in the hackathon intro, right after the About slide, as they looked before Hackathon week:
@@ -496,11 +508,11 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 
 ### Before the talk (2026-12-17)
 - Cut the intro toward ~20 steps. Done: the vector slides, 16 presses to 4 (`finalOnly()`). Left: as you type
-  (12) and Field Storage (8), 20 of the intro's 42 steps (a `finalOnly()`-style option would do); the
-  index-options summary alone (1 step, not 4), maybe beside Field Storage. The deck measures 106 presses
-  (preflight, 2026-12-17 09:23). Then rehearse with the timer (`T` resets it).
+  (12) and Field Storage (8), 20 of the intro's 46 steps (a `finalOnly()`-style option would do); the
+  index-options summary alone (1 step, not 4), maybe beside Field Storage. The deck measures 110 presses
+  (preflight, 2026-12-17 10:08). Then rehearse with the timer (`T` resets it).
 - Docker running (Enter on the Apache Solr slide starts Solr); `MONGODB_URI` set; `git pull` (branch stats
-  read git at startup). Fallback export + mp4 done (09:23 preflight); run it again after more cuts.
+  read git at startup). Fallback export + mp4 done (10:08 preflight); run it again after more cuts.
 - Small: team slide initials in `PERSON_COLORS`; Pavel's Export slide says "about 11 MB for 64 steps" (today
   115 steps, ~80 MB), Pavel's call.
 
