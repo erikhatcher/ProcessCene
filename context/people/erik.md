@@ -44,6 +44,30 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   screenshots + `tour.mp4`) and exports it to HTML (`PROCESSCENE_EXPORT`: 86 steps, 1,587 frames), into
   `context/notes/hackathon_presentation/` (git-ignored: ~290 MB a run, the zip alone 97 MB), then stops Solr
   (a `trap`, so also on failure). First run clean.
+- Tour/capture mode retired (f5294d3), done from the "one export mechanism" TODO: the HTML export is the only
+  walker. `HtmlExporter` also writes `movie.ffconcat` (each saved frame held until the next, as recorded; each
+  step's still held `PROCESSCENE_MOVIE_STILL_SECONDS`, default 1), and `bin/processcene` stitches it into
+  `<dir>.mp4` with ffmpeg. `PROCESSCENE_TOUR`/`PROCESSCENE_CAPTURE` and the hover switches tied to them are
+  gone. `bin/hackathon preflight` now does one export (+ zip + mp4) into `context/notes/export/` (git-ignored),
+  and waits up to 30 s for Solr's geonames collection to load (it warned falsely while the core was loading).
+- Faster exports: each step logs why it ended (settled, or capped) and how long it took, plus a summary of the
+  slowest steps. Cap 7 s -> 4 s (looping animations only lose more of the same loop). A change confined to at
+  most 60 of the 12,300 grid cells, measured against the screen at the last big change, no longer holds off
+  settling (a pulse, a blinking cursor; still recorded), while typing or a fade adds up past it. Full deck:
+  115 steps recorded in 3.5 min, 19 capped (title/splash animations, falling Top Docs), most others ~1 s.
+- Deck additions: the dark-theme Vector search after Field Storage (same vectors as the retro one, via
+  `vectorSearch(title)`); Movie Facets, fixed (it ran over `entities`, which has no `movies_index`, so nothing
+  matched and `FacetsSlide` hit a null `meta`; now its own one-doc movies adapter, `text` across cast, title
+  and plot, and a "no facets" message instead of a crash); three index-options playgrounds and their summary
+  after the Solr Tagger (`IndexOptionsPresentation.addSlides(deck, names...)`; the summary counts the
+  playgrounds shown, "three ways"). Mine too: `SimilaritySlide` in the intro, `oldSlides()` removed.
+- Deck polish (5edc796): branch stats count merged PRs as distinct PR numbers in merge subjects (12, not 20
+  merge commits) and use each person's What we built color (shared `PERSON_COLORS`); What we built
+  re-derived from all 173 commits (adds bin/processcene and Euclidean vs. cosine, simpler wording); title
+  subtitle names Solr; team blurbs refreshed.
+- Review of the full deck (export): 115 steps for a 10-minute slot, the intro 52 of them (as you type 12, two
+  vector slides 8 each, Field Storage 8, retro Top Docs 7), Pavel 21, Afi 19, outro 17, Diego 4. Cuts are the
+  next job (see Before the talk).
 
 ### 2026-12-16
 - Retro slides in the hackathon intro, right after the About slide, as they looked before Hackathon week:
@@ -442,6 +466,15 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - The splash still says "ATLAS SEARCH"; the Table of Contents lists 18 of 24 sections with no "more"
   note, and could jump to a section on click.
 
+### Before the talk (2026-12-17)
+- Cut the intro toward ~20 steps: one vector slide, not two (16 steps of one idea); the index-options summary
+  alone (1 step, not 4), maybe beside Field Storage; Field Storage and as you type down to their best steps.
+  Then rehearse with the timer (`T` resets it).
+- Docker running (Enter on the Apache Solr slide starts Solr); `MONGODB_URI` set; `git pull` (branch stats
+  read git at startup); a hands-off `bin/hackathon preflight` after the cuts, as the fallback export + mp4.
+- Small: team slide initials in `PERSON_COLORS`; Pavel's Export slide says "about 11 MB for 64 steps" (today
+  115 steps, ~80 MB), Pavel's call.
+
 ### MongoDB
 - ProcessCene for developers building with an AI tool: "Hey Claude, analyze and display my
   collection and index...", run against their own MongoDB Search. An MCP server (tools that open
@@ -449,7 +482,7 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   maybe returning screenshots), a Claude Code skill wrapping `bin/processcene`, or both; goes with
   the "deck from just a connection string" idea below. Questions: packaging (a jar/binary without
   a clone), credentials (env, never in tool arguments or logs), and a headless/screenshot mode
-  (`PROCESSCENE_TOUR` is a start). (Added 2026-12-15.)
+  (the HTML export, `PROCESSCENE_EXPORT`, is a start). (Added 2026-12-15.)
 - Export mode logging every pipeline/driver command, with or without responses (a CommandListener in
   `MongoDBSearchAdapter.createClient`; keep credentials out of the output). Also in the ideas doc.
 - The `mdb` overview loads all 21,349 movies as avatars it never uses (~0.5 s): a `$limit: 1` adapter.
@@ -489,10 +522,6 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   `mongodb://localhost:27017/?directConnection=true` when the stack is up. Inside the app container,
   `SetupDeck` could run the compose commands if the Docker socket were mounted. Touches Diego's files:
   pair with Diego. (Added 2026-12-16.)
-- One export mechanism: unify the HTML export (Esc menu / `PROCESSCENE_EXPORT`, `HtmlExporter`) with
-  `PROCESSCENE_CAPTURE` (screenshots of every step + `tour.mp4`, built on the `PROCESSCENE_TOUR` walk).
-  Both walk the deck step by step and grab frames; one walker with output formats (HTML player, PNGs,
-  MP4, ZIP) would replace two. (Added 2026-12-16.)
 - Components: pull drawing patterns repeated across slides into reusable pieces, e.g. a "chip"
   (text in a rounded rectangle; `MongoDarkTheme.chip` is a start), a titled panel, a code/JSON
   block with wrapping and clipping, a hover popup, a token row, a legend. Every slide hand-places
@@ -507,7 +536,7 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   above.
 - Screen resolution (Afi, ideas doc) and choosing the launch display (`--display=N` /
   `PROCESSCENE_DISPLAY`), since pixel density is fixed at launch: offered, undecided.
-- Tours sometimes skip steps when keystrokes reach the window.
+- Keystrokes that reach the window during an export can disturb it (Esc cancels it).
 - `bin/processcene` could warn when an argument starts or ends with a curly quote (the text got split).
 - Review Pavel's PR #10 (Export to HTML); it merges cleanly with `Hackathon`.
 
@@ -542,14 +571,14 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - FYI: `context/notes/demo-analyzer-bug.md` now says fixed (c59f3f2), with the cause.
 
 ### For Pavel
-- Can `AtlasDemo`'s `PROCESSCENE_SHOTS` mode go? Tour mode (`PROCESSCENE_TOUR`, or `PROCESSCENE_CAPTURE`
-  via `bin/processcene`) covers every slide/variation/step of any deck, and its hard-coded `shot_plan`
+- Can `AtlasDemo`'s `PROCESSCENE_SHOTS` mode go? The HTML export (`PROCESSCENE_EXPORT`, also an mp4 via
+  `bin/processcene`) covers every slide/variation/step of any deck, and its hard-coded `shot_plan`
   is off by one when the missing-index slide shows (`TODO(Pavel)` in `AtlasDemo.java`).
 - PR #7 (accepting "Standard"/"English" in `LuceneAnalyzer`) was closed 2026-12-15; nothing left there.
 
 ### For Afi
 - Quit from the menu by keyboard: today it's arrow down to Quit + Enter. `TODO(Afi?)` in
-  `SettingsMenu.keyPressed` suggests "q" (main menu only; in capture mode "q" must stay bindable).
+  `SettingsMenu.keyPressed` suggests "q" (main menu only).
 - `FinesseSlide`: take the hardcoded colors (`0xFF011520` window fill, `0xFF00ED64` grid, the window
   buttons) from `p.theme.color_by_name(...)`, so the slides follow the theme. (PR #14 review, 2026-12-16.)
 

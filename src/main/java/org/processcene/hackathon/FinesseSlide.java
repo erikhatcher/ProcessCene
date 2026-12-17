@@ -63,7 +63,7 @@ public class FinesseSlide extends BaseSlide {
   public int getNumberOfSteps() {
     return switch (kind) {
       case CUE_CARD -> 3;
-      case BEFORE_AFTER -> 1;
+      case BEFORE_AFTER, ONE_CANVAS -> 1;   // their closing lines were dropped
       default -> 2;
     };
   }

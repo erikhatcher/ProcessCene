@@ -68,7 +68,7 @@ public class HackathonPresentation extends ProcessCene {
     String text = (texts_to_analyze == null || texts_to_analyze.length == 0) ? "purple rain" : texts_to_analyze[0];
 
     add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
-        "Introducing...\nProcessCene.", "Presentations that run the search engine, live.", Style.WARP));
+        "Introducing\nProcessCene...", "Presentations that run the search engine, live.", Style.WARP));
 
     // Retro: three OG slides as they looked before Hackathon week, wrapped in RetroSlide (the original theme).
     // Top Docs needs MONGODB_URI; it gets its own movies adapter, so its falling avatars are its own.
@@ -153,10 +153,6 @@ public class HackathonPresentation extends ProcessCene {
   private void pavel(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Pavel's Preso", 2, "SECTION 02  ·  PAVEL DUCHOVNY",
         "PAVEL'S\nPRESO.", null, Style.RAIN));
-    add(new PavelSlide(PavelSlide.Kind.GALAXY));
-    add(new PavelSlide(PavelSlide.Kind.QUERY));
-    add(new PavelSlide(PavelSlide.Kind.EXPORT));
-    add(new PavelSlide(PavelSlide.Kind.CONTEXT));
 
     // (only with MONGODB_URI set, so the deck still runs without MongoDB)
     // sample_mflix.movies, live: 21,349 movies as a galaxy, then $search lighting them up
@@ -168,6 +164,11 @@ public class HackathonPresentation extends ProcessCene {
       add(new AtlasTopDocsSlide("Top Docs: purple rain", movies, relevancy.get("purple rain"), "purple rain",
           "sample_mflix.movies"));
     }
+
+    add(new PavelSlide(PavelSlide.Kind.GALAXY));
+    add(new PavelSlide(PavelSlide.Kind.QUERY));
+    add(new PavelSlide(PavelSlide.Kind.EXPORT));
+    add(new PavelSlide(PavelSlide.Kind.CONTEXT));
   }
 
   /** Diego's section. */
@@ -209,13 +210,14 @@ public class HackathonPresentation extends ProcessCene {
         "dynamic: true explicit typeSet", "static, dynamic, and typeSet tuned config", "typeSet: leaner strings");
 
     add(whatWeBuilt());
-    add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
 
     add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
         Map.of("AfiMaameDufie", "Afi Gbadago")).colors(PERSON_COLORS));
 
+    add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
+
     add(new GalaxyTitleSlide("Thank you", "TEAM SEARCHVIZ  ·  TM-106", "THANK", "YOU.",
-        "github.com/erikhatcher/ProcessCene", "Questions?", 1600));
+        "github.com/erikhatcher/ProcessCene (Hackathon branch)", "Questions?", 1600));
   }
 
   /** Each person's theme color, the same on What we built and the branch stats. */
