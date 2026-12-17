@@ -21,8 +21,7 @@ public class AllAnalyzersSlide extends BaseSlide {
   private PImage step_0_image;
 
   // Hover (branded layout): the token under the mouse gets a details popup and its offsets are
-  // highlighted in the input line. Off in tour mode, where the mouse is wherever it happens to be.
-  private static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
+  // highlighted in the input line.
   private Map<String, Object> hovered_token;
   private String hovered_analyzer;
   private int hovered_position;
@@ -135,7 +134,7 @@ public class AllAnalyzersSlide extends BaseSlide {
         }
         line_bottom = Math.max(line_bottom, stack_y + pill_h);
 
-        boolean is_hovered = HOVER_ENABLED && hovered_token == null
+        boolean is_hovered = hovered_token == null
             && p.mouseX >= col_x && p.mouseX < col_x + tw && p.mouseY >= stack_y && p.mouseY < stack_y + pill_h;
         if (is_hovered) {
           hovered_token = token;

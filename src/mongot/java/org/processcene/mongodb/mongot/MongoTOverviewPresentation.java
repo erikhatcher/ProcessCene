@@ -158,10 +158,9 @@ public class MongoTOverviewPresentation extends ProcessCene {
         .split("\n"));
   }
 
-  static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
 
   static boolean hovering(ProcessCene p, float x, float y, float w, float h) {
-    return HOVER_ENABLED && p.mouseX >= x && p.mouseX < x + w && p.mouseY >= y && p.mouseY < y + h;
+    return p.mouseX >= x && p.mouseX < x + w && p.mouseY >= y && p.mouseY < y + h;
   }
 
   /** A panel of mono lines near the mouse, kept on screen. */

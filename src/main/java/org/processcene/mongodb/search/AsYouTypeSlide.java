@@ -44,7 +44,6 @@ import java.util.regex.Pattern;
 public class AsYouTypeSlide extends BaseSlide {
   private static final int LIMIT = 10;  // as in suggest.js
   private static final int CURSOR_BLINK_MS = 500;
-  private static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
 
   private final String query;
 
@@ -519,7 +518,7 @@ public class AsYouTypeSlide extends BaseSlide {
 
   /** The index of the suggestion under the mouse in this pop-up, or -1. */
   private static int rowAt(ProcessCene p, Suggestions s, float x, float y, float w, float bottom) {
-    if (!HOVER_ENABLED || s == null || s.list().isEmpty()) return -1;
+    if (s == null || s.list().isEmpty()) return -1;
     if (p.mouseX < x || p.mouseX >= x + w || p.mouseY < y + 8) return -1;
     int i = (int) Math.floor((p.mouseY - y - 8) / rowHeight(s, y, bottom));
     return (i < s.list().size()) ? i : -1;

@@ -436,7 +436,6 @@ public class AtlasTopDocsSlide extends BaseSlide {
   // resting panel vs. focused (hovered, clicked or 'q'): bigger, bolder, glowing, slide dimmed behind
   private static final float REST_MAX_SIZE = 14, REST_MAX_H = 224;
   private static final float FOCUS_X = 560, FOCUS_W = 890, FOCUS_MAX_SIZE = 20, FOCUS_MAX_H = 540;
-  private static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
 
   private PFont code_font;          // bold Source Code Pro, used while the panel is focused
   private float focus = 0;          // 0 = resting, 1 = focused; eased toward the target each frame
@@ -658,7 +657,7 @@ public class AtlasTopDocsSlide extends BaseSlide {
   }
 
   private void drawQueryPanel(ProcessCene p, MongoDarkTheme t, int step, float t_ms) {
-    boolean hover = HOVER_ENABLED && step > 0 && overPanel(p.mouseX, p.mouseY);
+    boolean hover = step > 0 && overPanel(p.mouseX, p.mouseY);
     float target = (focus_pinned || hover) ? 1 : 0;
     focus += (target - focus) * 0.28f;
     if (Math.abs(target - focus) < 0.01f) focus = target;

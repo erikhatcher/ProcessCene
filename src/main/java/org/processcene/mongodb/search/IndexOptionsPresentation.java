@@ -29,12 +29,19 @@ import java.util.List;
  * </pre>
  */
 public class IndexOptionsPresentation extends ProcessCene {
-  static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
   static final String RESOURCE = "typeset_playgrounds.json";
 
   public IndexOptionsPresentation(List<String> names) {
     super();
     addSlides(this, new IndexOptions(RESOURCE, names));
+  }
+
+  /**
+   * For other decks: a slide per named playground (by its "name" in typeset_playgrounds.json, in this order;
+   * none for all of them), then the summary of just those. Each call gets its own model.
+   */
+  public static void addSlides(ProcessCene deck, String... names) {
+    addSlides(deck, new IndexOptions(RESOURCE, List.of(names)));
   }
 
   /** A slide per playground, then the summary. */
@@ -68,7 +75,7 @@ public class IndexOptionsPresentation extends ProcessCene {
   }
 
   static boolean over(ProcessCene p, float x, float y, float w, float h) {
-    return HOVER_ENABLED && p.mouseX >= x && p.mouseX < x + w && p.mouseY >= y && p.mouseY < y + h;
+    return p.mouseX >= x && p.mouseX < x + w && p.mouseY >= y && p.mouseY < y + h;
   }
 
   /** A horizontal bar of sections (indexed or stored), scaled so max fills w; returns the hovered section. */
@@ -271,7 +278,7 @@ public class IndexOptionsPresentation extends ProcessCene {
       FieldMapping hovered = null;
       for (int i = 0; i < rows.size(); i++) {
         float y = top + i * row_h;
-        boolean in_row = HOVER_ENABLED && p.mouseY >= y && p.mouseY < y + row_h - 6
+        boolean in_row = p.mouseY >= y && p.mouseY < y + row_h - 6
             && ((p.mouseX >= fields_x && p.mouseX < conf_x - 10) || (p.mouseX >= ix_x && p.mouseX < st_x + st_w));
         if (in_row) hovered = rows.get(i);
       }
@@ -402,6 +409,9 @@ public class IndexOptionsPresentation extends ProcessCene {
 
   /** Every playground as a row, every field as a column: what each field can do, and the document's size. */
   static final class SummarySlide extends BaseSlide {
+    // the kicker counts the playgrounds this deck chose
+    private static final String[] WAYS = {"no ways", "one way", "two ways", "three ways", "four ways", "five ways",
+        "six ways", "seven ways", "eight ways", "nine ways", "many ways"};
     private final IndexOptions model;
 
     SummarySlide(IndexOptions model) {
@@ -412,7 +422,7 @@ public class IndexOptionsPresentation extends ProcessCene {
     @Override
     public void draw(ProcessCene p, int step) {
       float margin = p.theme.margin;
-      float top = p.theme.header(p, "mdb.link/typeset  ·  the Wireless Widget, six ways", getTitle());
+      float top = p.theme.header(p, "mdb.link/typeset  ·  the Wireless Widget, " + WAYS[Math.min(model.configs.size(), WAYS.length - 1)], getTitle());
       int muted = p.theme.color_by_name("muted");
       String tip = null;
       boolean mono_tip = false;

@@ -25,11 +25,12 @@ _Last updated: 2026-12-17_
   `MONGODB_URI`). The analysis text is the first command-line argument, else "purple rain".
 - New for any deck: wrap a slide in `new RetroSlide(...)` (in `core`) to show it in the original theme.
 - `HackathonPresentation` and the hackathon-only slides now live in `org.processcene.hackathon`.
-- Afi's Finesse is done (PR #14, merged): three animated `FinesseSlide`s (fullscreen on any screen, key
-  bindings rebound live, one canvas scaled to any window).
-- Outro (Erik): "What we built" (four cards, who built what), Diego's "What we learned building with Claude",
-  the live setup overview, **Solr started live** (the Apache Solr setup slide: Enter starts it), the Solr Tagger
-  on geonames (tags once Solr is up; `r` tags again), this week's commits by person (`BranchStatsSlide`, from
+- Afi's Finesse is done (PRs #14 and #17, merged): six `FinesseSlide`s (before/after, fullscreen on any
+  screen, key bindings rebound live, the full key list from the live key map, one canvas scaled to any window,
+  and a cue card of the four keys pressed in the live demo).
+- Outro (Erik): the live setup overview, **Solr started live** (the Apache Solr setup slide: Enter starts it),
+  the Solr Tagger on geonames (tags once Solr is up; `r` tags again), "What we built" (four cards, who built
+  what), Diego's "What we learned building with Claude", this week's commits by person (`BranchStatsSlide`, from
   git), and Thank you. Before presenting: `docker stop solr` (stop, not `rm`: the container keeps geonames).
 - Pavel's section is done (PR #15, merged 2026-12-17): four animated `PavelSlide`s (Galaxy theme, the `$search`
   query panel, Export to HTML, the shared `context/` structure), then the live movies galaxy and Top Docs with
@@ -42,9 +43,9 @@ _Last updated: 2026-12-17_
 - Faster start: the as-you-type slide and the retro Top Docs run their queries in the background, so the
   deck opens about 3–4 s sooner with `MONGODB_URI`.
 - Rehearse: `bin/processcene hackathon "purple rain"` (any text works; it feeds analysis and as-you-type).
-- **`bin/hackathon preflight`**: starts Solr, captures the whole talk (screenshots + `tour.mp4`) and exports it to
-  HTML into `context/notes/hackathon_presentation/` (git-ignored, ~290 MB a run), then stops Solr, ready to start
-  live. Leave the keyboard alone while it runs. Share the mp4 (~16 MB) rather than the export zip (~97 MB).
+- **`bin/hackathon preflight`**: starts Solr, exports the whole talk to HTML plus a movie of the same frames
+  (`<timestamp>/`, `.zip`, `.mp4`) into `context/notes/hackathon_presentation/` (git-ignored), then stops Solr,
+  ready to start live. Leave the keyboard alone while it runs. Share the mp4 rather than the export zip (~97 MB).
 
 ## Fixed today (2026-12-16)
 - A slide that crashes mid-draw no longer takes down every slide after it (Afi, PR #14). This is what
@@ -94,7 +95,9 @@ What changed:
   `ShowAndTellPresentation`, `AtlasDemo`, and `HackathonPresentation` via `bin/processcene`
   (use `PROCESSCENE_THEME=light` there; `-Ptheme` only applies to `./gradlew run`).
 - `MongoDBSearchAdapter` startup loads only `title` for the whole collection: 157 s down to 8 s.
-- `PROCESSCENE_TOUR=<dir>` saves a PNG of every slide/variation/step and exits (visual check without a clicker).
+- Visual check without a clicker: `PROCESSCENE_EXPORT=<dir>` records every slide/variation/step (`<dir>/frames/`, a
+  still per step) and exits; with ffmpeg, `bin/processcene` also makes `<dir>.mp4`. (Tour mode, `PROCESSCENE_TOUR`,
+  and capture mode, `PROCESSCENE_CAPTURE`, were removed on 2026-12-17.)
 - Out of scope (need a running Solr): `SolrTaggerSlide`, `MongoDBSearchOnSolrTagger`, `SearchTeamSolr`.
   A local Solr is now one command away: `bin/install solr` (see Erik's log for loading `movies`).
 - `AnalysisSlide` and `SearchTeamSolr` are deleted (2026-12-12); `ShowAndTellPresentation` and
@@ -134,7 +137,7 @@ What changed:
 | Erik | The team talk (`HackathonPresentation`): intro and outro done; the presentation timer; `bin/hackathon preflight`; merged PRs #15, #16 |
 | Diego | Diego's Demo section of the talk: merged (PR #16); earlier, the devcontainer stack (PR #12) |
 | Pavel | Pavel's Preso section of the talk: merged (PR #15); earlier, HTML export ([PR #10](https://github.com/erikhatcher/ProcessCene/pull/10)) |
-| Afi | Afi's Finesse section of the talk: merged (PR #14); earlier, fullscreen (PR #11) |
+| Afi | Afi's Finesse section of the talk: merged (PRs #14, #17); earlier, fullscreen (PR #11) |
 
 ## Blockers
 - None. Everyone on the team now has write access to the repo (issue #3 resolved).

@@ -41,8 +41,7 @@ public class InvertedIndexSlide extends BaseSlide {
   private List<DocumentAvatar> documents;
   private String analyzer_name = "lucene.standard";  // must be one of LuceneAnalyzer's names
   // Hover (branded layout): a term row or a postings badge shows details and highlights the
-  // matching text in the document cards. Off in tour mode, where the mouse is wherever it happens to be.
-  private static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
+  // matching text in the document cards.
 
   // "title" as a TextField, plus offsets, so hover can point at where each occurrence is
   private static final FieldType TITLE_TYPE = new FieldType(TextField.TYPE_STORED);
@@ -257,7 +256,7 @@ public class InvertedIndexSlide extends BaseSlide {
         String term_value = terms_enum.term().utf8ToString();
         int df = terms_enum.docFreq();
         float row_mid = y + row_h / 2;
-        boolean row_hovered = HOVER_ENABLED && hovered_term == null
+        boolean row_hovered = hovered_term == null
             && p.mouseX >= tx && p.mouseX < p.width - left && p.mouseY >= y && p.mouseY < y + row_h;
         if (row_hovered) {
           hovered_term = term_value;

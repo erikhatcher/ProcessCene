@@ -6,18 +6,17 @@
 # preflight: get ready to present HackathonPresentation and capture its artifacts.
 #   1. Start the solr container if it isn't running (bin/install solr: a stopped container restarts with its
 #      collections; the Solr Tagger slide needs geonames, from bin/install solr.tagger).
-#   2. Capture: tour every slide/step of `bin/processcene hackathon "purple rain"`, screenshots plus tour.mp4,
-#      into context/notes/hackathon_presentation/capture/<timestamp>/.
-#   3. Export the deck as an offline HTML player, into context/notes/hackathon_presentation/export/<timestamp>/
-#      with a .zip beside it.
-#   4. Stop the solr container (also on failure or Ctrl-C), so it's ready to be started live in the talk.
+#   2. Export `bin/processcene hackathon "purple rain"` as an offline HTML player into
+#      context/notes/hackathon_presentation/<timestamp>/, with <timestamp>.zip and, with ffmpeg, a movie of the
+#      same frames, <timestamp>.mp4, beside it (PROCESSCENE_MOVIE_STILL_SECONDS: how long each step's still holds).
+#   3. Stop the solr container (also on failure or Ctrl-C), so it's ready to be started live in the talk.
 #
-# Each run opens the deck window twice and drives it by itself: leave the keyboard and mouse alone until it's
-# done. Set MONGODB_URI first, or the MongoDB slides are left out of both artifacts.
+# The deck window opens and drives itself: leave the keyboard and mouse alone until it's done. Set MONGODB_URI
+# first, or the MongoDB slides are left out.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="$ROOT/context/notes/hackathon_presentation"
+OUT="$ROOT/context/notes/export"
 TEXT="purple rain"
 SOLR="http://localhost:8983/solr"
 
@@ -37,22 +36,25 @@ stop_solr() {
 
 preflight() {
   [[ -n "${MONGODB_URI:-${ATLAS_URI:-}}" ]] ||
-    say "warning: MONGODB_URI isn't set, so the MongoDB slides won't be in the capture or the export"
+    say "warning: MONGODB_URI isn't set, so the MongoDB slides won't be in the export"
 
   say "starting Solr if it isn't running"
   trap stop_solr EXIT
   "$ROOT/bin/install" solr
-  curl -sf "$SOLR/geonames/select?q=*:*&rows=0" > /dev/null ||
-    say "warning: no geonames collection in Solr, so the Solr Tagger slide will show an error (bin/install solr.tagger)"
+  # Solr answers before its collections finish loading, so give geonames a few seconds to come up
+  local tries=0
+  until curl -sf "$SOLR/geonames/select?q=*:*&rows=0" > /dev/null; do
+    if (( ++tries > 30 )); then
+      say "warning: no geonames collection in Solr, so the Solr Tagger slide will show an error (bin/install solr.tagger)"
+      break
+    fi
+    sleep 1
+  done
 
-  mkdir -p "$OUT/capture" "$OUT/export"
-
-  say "capturing a tour of every slide and step (screenshots + tour.mp4) into $OUT/capture/"
-  PROCESSCENE_CAPTURE="$OUT/capture" "$ROOT/bin/processcene" hackathon "$TEXT"
-
+  mkdir -p "$OUT"
   local export_dir
-  export_dir="$OUT/export/$(date +%Y-%m-%d_%H-%M-%S)"
-  say "exporting the HTML player into $export_dir (zip: $export_dir.zip)"
+  export_dir="$OUT/$(date +%Y-%m-%d_%H-%M-%S)"
+  say "exporting the HTML player into $export_dir, then $export_dir.zip and $export_dir.mp4"
   PROCESSCENE_EXPORT="$export_dir" "$ROOT/bin/processcene" hackathon "$TEXT"
 
   say "done: artifacts are in $OUT"

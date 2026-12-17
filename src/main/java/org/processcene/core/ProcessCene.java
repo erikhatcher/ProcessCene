@@ -465,7 +465,7 @@ public class ProcessCene extends PApplet {
     }
 
     menu.draw(this);
-    if (current_slide_index == 0 && menu_shot_file == null && tour_dir == null) menu.drawHint(this);
+    if (current_slide_index == 0 && menu_shot_file == null) menu.drawHint(this);
     drawExportMessage();
   }
 
@@ -517,7 +517,6 @@ public class ProcessCene extends PApplet {
 
     if (isExporting()) return;  // the exporter walks the deck itself
     menuShot();
-    tour();
   }
 
   // ---- window: resizable, fullscreen toggle ----
@@ -628,25 +627,6 @@ public class ProcessCene extends PApplet {
         exit();
       }
     }
-  }
-
-  // ---- tour mode: PROCESSCENE_TOUR=/some/dir walks every slide/variation/step, saves a PNG of each, then exits ----
-  private final String tour_dir = System.getenv("PROCESSCENE_TOUR");
-  private int tour_shot = 0;
-  private int tour_due = -1;
-
-  private void tour() {
-    if (tour_dir == null) return;
-    if (tour_due < 0) {
-      tour_due = millis() + 1500; // let animations settle
-      return;
-    }
-    if (millis() < tour_due) return;
-    Slide s = slides.get(current_slide_index);
-    saveFrame(tour_dir + String.format("/tour-%03d-slide%02d-v%d-step%d.png",
-        tour_shot++, current_slide_index, s.getCurrentVariation(), s.getCurrentStep()));
-    tour_due = -1;
-    if (!advance()) exit();
   }
 
   /** Move back one step; at the start of a slide's steps go to the previous variation, then the previous slide. */

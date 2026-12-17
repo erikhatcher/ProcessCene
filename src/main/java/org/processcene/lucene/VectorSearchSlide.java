@@ -189,8 +189,7 @@ public class VectorSearchSlide extends BaseSlide {
   }
 
   // Hover (branded layout): coordinates for the query, the indexed document plus its similarity to
-  // the query for a document. Off in tour mode, where the mouse is wherever it happens to be.
-  private static final boolean HOVER_ENABLED = System.getenv("PROCESSCENE_TOUR") == null;
+  // the query for a document.
 
   private int cached_variation = -1;
   private List<Integer> cached_hits = new ArrayList<>(); // sample indexes, nearest first
@@ -310,7 +309,7 @@ public class VectorSearchSlide extends BaseSlide {
 
     int hovered_doc = -1;
     boolean hovered_query = false;
-    if (HOVER_ENABLED && step >= 1
+    if (step >= 1
         && PApplet.dist(p.mouseX, p.mouseY, cx + query_vector[0] * scale, cy - query_vector[1] * scale) <= 15) {
       hovered_query = true;
     }
@@ -319,7 +318,7 @@ public class VectorSearchSlide extends BaseSlide {
     for (int i = 0; i < sample_vectors.size(); i++) {
       float[] v = sample_vectors.get(i);
       float px = v[0] * scale, py = -v[1] * scale;
-      if (HOVER_ENABLED && !hovered_query && hovered_doc < 0 && PApplet.dist(p.mouseX, p.mouseY, cx + px, cy + py) <= 17) {
+      if (!hovered_query && hovered_doc < 0 && PApplet.dist(p.mouseX, p.mouseY, cx + px, cy + py) <= 17) {
         hovered_doc = i;
         p.noStroke();
         p.fill(p.theme.color_by_name("accent"), 70);

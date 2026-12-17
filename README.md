@@ -76,8 +76,9 @@ the window on the display you'll present on.
 
 - **HTML:** `Esc` → **Export to HTML** records every step into a folder with `index.html` and a `.zip`, which
   plays in any browser, with no Java or services needed. Unattended: `PROCESSCENE_EXPORT=<dir> bin/processcene <deck>`.
-- **Video:** `PROCESSCENE_CAPTURE=<dir> bin/processcene <deck>` screenshots every step and stitches
-  `tour.mp4` (needs ffmpeg; `PROCESSCENE_CAPTURE_SECONDS` sets the time per step).
+- **Video:** `PROCESSCENE_EXPORT=<dir> bin/processcene <deck>` also stitches the exported frames into
+  `<dir>.mp4` when ffmpeg is installed, at the pace they were recorded (`PROCESSCENE_MOVIE_STILL_SECONDS`
+  sets how long each step's settled still holds; default 1).
 
 ### 6. Make your own deck
 

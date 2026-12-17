@@ -436,10 +436,10 @@ public class FieldStorageSlide extends BaseSlide {
 
   /**
    * After the mouse rests on a byte for HOVER_DELAY_MS, show its file, offset, what it is, and the
-   * bytes around it in hex and as text. Off while touring, so screenshots stay clean.
+   * bytes around it in hex and as text.
    */
   private void drawHover(ProcessCene p, List<IndexFile> current) {
-    if (System.getenv("PROCESSCENE_TOUR") != null || grid_cols == 0) return;
+    if (grid_cols == 0) return;
 
     int col = (int) Math.floor((p.mouseX - grid_x) / grid_pitch);
     int row = (int) Math.floor((p.mouseY - grid_y) / grid_pitch);

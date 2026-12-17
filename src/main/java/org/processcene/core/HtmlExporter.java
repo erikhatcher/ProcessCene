@@ -37,6 +37,8 @@ import java.util.zip.ZipOutputStream;
  * full-resolution frame of the settled state. Backend results are frozen as they were at export time.
  *
  * Output: {@code <dir>/index.html}, {@code <dir>/frames/*.jpg} and {@code <dir>.zip} of the same, ready to send.
+ * Also {@code <dir>/movie.ffconcat}: the frames in order, each with the time it was on screen, then each step's
+ * still held PROCESSCENE_MOVIE_STILL_SECONDS (default 1); bin/processcene turns it into {@code <dir>.mp4}.
  * Start it from the Esc menu ("Export to HTML") or with {@code PROCESSCENE_EXPORT=<dir>}.
  */
 public class HtmlExporter {
@@ -46,11 +48,17 @@ public class HtmlExporter {
   private static final float ANIM_QUALITY = 0.72f, FINAL_QUALITY = 0.88f;
   private static final int MIN_STEP_MS = 500;          // always look at a step at least this long
   private static final int SETTLE_MS = 900;            // no visible change for this long = settled
-  private static final int MAX_STEP_MS = 7000;         // endless animations get cut off here
+  private static final int MAX_STEP_MS = 4000;         // endless animations get cut off here
   private static final int MAX_ANIM_FRAMES = 40;
+  // movie.ffconcat: how long each step's settled still is held, on top of the time it took to settle
+  private static final double STILL_SECONDS = stillSeconds();
   // change detection: a grid of cells, each the average of a few sampled pixels
   private static final int GRID_W = 150, GRID_H = 82, SAMPLES = 4;
   private static final float CELL_CHANGE = 9f;         // mean luminance difference (0-255) that counts as change
+  // A change confined to this many cells (of 12,300; about 0.5% of the screen), measured against the screen as it
+  // was at the last big change, doesn't hold off settling: a pulsing label or a blinking cursor. It is still
+  // recorded as an animation frame. Change that adds up (typing, a fade-in, a list growing) crosses it and counts.
+  private static final int SMALL_CHANGE_CELLS = 60;
 
   private final ProcessCene p;
   private final File dir;
@@ -68,6 +76,8 @@ public class HtmlExporter {
   private StepRecord current;
   private int step_start = -1, last_capture = -1, last_change = -1;
   private float[] last_signature;
+  private float[] major_signature;   // the screen at the step's last big change
+  private int small_changes;         // changes this step that were too small to hold off settling
   private boolean done = false;
   private String status = "";
 
@@ -77,6 +87,8 @@ public class HtmlExporter {
     final List<String> anim = new ArrayList<>();
     final List<Integer> anim_ms = new ArrayList<>();
     String still;
+    int still_ms;   // when the step settled, from its start
+    boolean capped; // hit MAX_STEP_MS instead of settling
   }
 
   public HtmlExporter(ProcessCene p, File dir, boolean exit_when_done) {
@@ -141,7 +153,12 @@ public class HtmlExporter {
 
     if (changed) {
       last_signature = sig;
-      last_change = now;
+      if (major_signature == null || changedCells(sig, major_signature) > SMALL_CHANGE_CELLS) {
+        major_signature = sig;
+        last_change = now;
+      } else {
+        small_changes++;
+      }
       if (current.anim.size() < MAX_ANIM_FRAMES) {
         String name = String.format("s%03d-a%02d.jpg", steps.size() - 1, current.anim.size());
         current.anim.add(name);
@@ -153,6 +170,12 @@ public class HtmlExporter {
     boolean settled = t >= MIN_STEP_MS && now - last_change >= SETTLE_MS;
     if (settled || t >= MAX_STEP_MS) {
       current.still = String.format("s%03d.jpg", steps.size() - 1);
+      current.still_ms = t;
+      current.capped = !settled;
+      System.out.printf("HtmlExporter: step %d  slide %d v%d step %d  %-40s %s after %,d ms, %d frames%s%n",
+          steps.size() - 1, current.slide, current.variation, current.step, "\"" + current.title + "\"",
+          settled ? "settled" : "CAPPED ", t, current.anim.size() + 1,
+          small_changes > 0 ? String.format(" (%d small changes ignored)", small_changes) : "");
       encode(px, pw, ph, pw, FINAL_QUALITY, current.still);
       // a step that never moved needs no animation: the still is enough
       if (current.anim.size() <= 1) {
@@ -178,6 +201,8 @@ public class HtmlExporter {
     last_change = now;
     last_capture = -1;
     last_signature = null;
+    major_signature = null;
+    small_changes = 0;
     status = String.format("slide %d/%d  ·  %s", current.slide + 1, p.slideCount(), current.title);
   }
 
@@ -199,6 +224,14 @@ public class HtmlExporter {
       }
     }
     return sig;
+  }
+
+  private static int changedCells(float[] a, float[] b) {
+    int n = 0;
+    for (int i = 0; i < a.length; i++) {
+      if (Math.abs(a[i] - b[i]) > CELL_CHANGE) n++;
+    }
+    return n;
   }
 
   private static boolean differs(float[] a, float[] b) {
@@ -262,9 +295,11 @@ public class HtmlExporter {
       encoder.awaitTermination(1, TimeUnit.MINUTES);
       removeUnusedFrames();
       writeHtml(index);
+      writeMovieList(new File(dir, "movie.ffconcat"));
       File zip = new File(dir.getParentFile(), dir.getName() + ".zip");
       zip(dir.toPath(), zip);
       long frames = steps.stream().mapToLong(s -> s.anim.size() + 1).sum();
+      logTimeSummary();
       message = String.format("Exported %d steps (%d frames) to %s  ·  zip: %s",
           steps.size(), frames, index.getAbsolutePath(), zip.getName());
       System.out.println("HtmlExporter: " + message);
@@ -283,6 +318,54 @@ public class HtmlExporter {
     Slide s = p.currentSlide();
     if (start_variation > 1) s.setVariation(start_variation);
     s.setStep(start_step);
+  }
+
+  /** Where the export's time went: total, how many steps hit the cap, and the slowest steps. */
+  private void logTimeSummary() {
+    long total_ms = steps.stream().mapToLong(s -> s.still_ms).sum();
+    long capped = steps.stream().filter(s -> s.capped).count();
+    System.out.printf("HtmlExporter: %d steps recorded in %.1f s; %d hit the %.0f s cap (%.1f s of the total)%n",
+        steps.size(), total_ms / 1000.0, capped, MAX_STEP_MS / 1000.0,
+        steps.stream().filter(s -> s.capped).mapToLong(s -> s.still_ms).sum() / 1000.0);
+    steps.stream().sorted((a, b) -> b.still_ms - a.still_ms).limit(8).forEach(s ->
+        System.out.printf("HtmlExporter:   %5.1f s  %s  slide %d v%d step %d  \"%s\"%n",
+            s.still_ms / 1000.0, s.capped ? "capped " : "settled", s.slide, s.variation, s.step, s.title));
+  }
+
+  // ---------------------------------------------------------------- movie
+
+  private static double stillSeconds() {
+    try {
+      String s = System.getenv("PROCESSCENE_MOVIE_STILL_SECONDS");
+      return (s == null || s.isBlank()) ? 1.0 : Math.max(0.1, Double.parseDouble(s.trim()));
+    } catch (NumberFormatException e) {
+      return 1.0;
+    }
+  }
+
+  /**
+   * An ffmpeg concat list replaying the deck at the pace it was recorded: each animation frame lasts until the
+   * next one (frames are only saved when the screen changed), the last one until the step settled, then the
+   * settled still for STILL_SECONDS. A step that never moved shows its still for its settle time plus that.
+   */
+  private void writeMovieList(File file) throws IOException {
+    StringBuilder out = new StringBuilder("ffconcat version 1.0\n");
+    String last = null;
+    for (StepRecord s : steps) {
+      for (int k = 0; k < s.anim.size(); k++) {
+        int next_ms = (k + 1 < s.anim.size()) ? s.anim_ms.get(k + 1) : s.still_ms;
+        out.append(entry(s.anim.get(k), Math.max(1, next_ms - s.anim_ms.get(k)) / 1000.0));
+      }
+      double still = STILL_SECONDS + (s.anim.isEmpty() ? s.still_ms / 1000.0 : 0);
+      out.append(entry(s.still, still));
+      last = s.still;
+    }
+    if (last != null) out.append("file 'frames/").append(last).append("'\n");  // ffmpeg needs the last file twice
+    Files.writeString(file.toPath(), out.toString());
+  }
+
+  private static String entry(String frame, double seconds) {
+    return String.format(java.util.Locale.ROOT, "file 'frames/%s'\nduration %.3f\n", frame, seconds);
   }
 
   // ---------------------------------------------------------------- HTML

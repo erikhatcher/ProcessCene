@@ -27,13 +27,12 @@
 #
 # Uses $JAVA_HOME/bin/java if JAVA_HOME is set, otherwise `java` on PATH (Java 21+).
 #
-# Capture: with PROCESSCENE_CAPTURE=<dir>, the deck tours itself (a screenshot of every
-# slide/variation/step, then exits) into a new <dir>/<launch timestamp>/ directory, and the
-# screenshots are stitched into tour.mp4 there with ffmpeg, holding each step for
-# PROCESSCENE_CAPTURE_SECONDS (default 3).
+# Export: with PROCESSCENE_EXPORT=<dir>, the deck records itself into an HTML player (<dir>/index.html, frames,
+# and <dir>.zip), then exits. With ffmpeg installed, the same frames are stitched into <dir>.mp4, each frame
+# shown for as long as it was on screen while recording and each step's settled still held for
+# PROCESSCENE_MOVIE_STILL_SECONDS (default 1).
 #
-#   PROCESSCENE_CAPTURE=~/Desktop/ProcessCene bin/processcene hackathon "One"
-#   PROCESSCENE_CAPTURE=~/Desktop/ProcessCene bin/processcene search "$MONGODB_URI" sample_mflix movies fully_dynamic
+#   PROCESSCENE_EXPORT=~/Desktop/hackathon bin/processcene hackathon "purple rain"
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -73,16 +72,15 @@ decks:
                                                e.g. org.processcene.Demo
 
 optional:
-  PROCESSCENE_CAPTURE=<dir>                    instead of presenting, screenshot every slide/step into
-                                               <dir>/<timestamp>/ and make tour.mp4 there (needs ffmpeg)
-
-  PROCESSCENE_CAPTURE_SECONDS=<n>              seconds each step is held in tour.mp4 (default 3)
-
   PROCESSCENE_EXPORT=<dir>                     instead of presenting, export the deck as an HTML player
-                                               (<dir>/index.html and <dir>.zip) that needs no Java; also
+                                               (<dir>/index.html and <dir>.zip) that needs no Java, and,
+                                               with ffmpeg, a movie of it (<dir>.mp4); the player is also
                                                in the Esc menu as "Export to HTML"
 
-  e.g. PROCESSCENE_CAPTURE=~/Desktop/ProcessCene processcene hackathon "One"
+  PROCESSCENE_MOVIE_STILL_SECONDS=<n>          seconds each step's settled still is held in <dir>.mp4
+                                               (default 1)
+
+  e.g. PROCESSCENE_EXPORT=~/Desktop/hackathon processcene hackathon "purple rain"
 USAGE
   exit 1
 }
@@ -136,32 +134,27 @@ run_deck() {
     -Dprocesscene.root="$ROOT" -cp "$CLASSPATH_" "$DECK" "$@"
 }
 
-if [[ -z "${PROCESSCENE_CAPTURE:-}" ]]; then
+if [[ -z "${PROCESSCENE_EXPORT:-}" ]]; then
   run_deck "$@"
   exit
 fi
 
-# Capture: tour into a fresh timestamped directory, then make a movie of the screenshots.
-CAPTURE_DIR="${PROCESSCENE_CAPTURE%/}/$(date +%Y-%m-%d_%H-%M-%S)"
-SECONDS_PER_STEP="${PROCESSCENE_CAPTURE_SECONDS:-3}"
-mkdir -p "$CAPTURE_DIR"
-echo "processcene: capturing to $CAPTURE_DIR" >&2
-
+# Export: the deck records itself into the HTML player, then exits. Then a movie of the same frames.
+EXPORT_DIR="${PROCESSCENE_EXPORT%/}"
 status=0
-PROCESSCENE_TOUR="$CAPTURE_DIR" run_deck "$@" || status=$?
+run_deck "$@" || status=$?
 
-if ! compgen -G "$CAPTURE_DIR/tour-*.png" > /dev/null; then
-  echo "processcene: no screenshots were saved, so no movie" >&2
+if [[ ! -f "$EXPORT_DIR/movie.ffconcat" ]]; then
+  echo "processcene: no export in $EXPORT_DIR, so no movie" >&2
   exit $(( status ? status : 1 ))
 fi
 if ! command -v ffmpeg > /dev/null; then
-  echo "processcene: ffmpeg not found; screenshots are in $CAPTURE_DIR" >&2
+  echo "processcene: ffmpeg not found, so no movie; the HTML player is in $EXPORT_DIR" >&2
   exit "$status"
 fi
 
-# One screenshot per step: hold each for SECONDS_PER_STEP, output a standard 30fps H.264 MP4.
-ffmpeg -hide_banner -loglevel error -y \
-  -framerate "1/$SECONDS_PER_STEP" -pattern_type glob -i "$CAPTURE_DIR/tour-*.png" \
-  -vf "fps=30,format=yuv420p" -c:v libx264 "$CAPTURE_DIR/tour.mp4"
-echo "processcene: movie saved to $CAPTURE_DIR/tour.mp4" >&2
+# The frames come in two sizes (animation frames are smaller than each step's still): scale all to 1920 wide.
+ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i "$EXPORT_DIR/movie.ffconcat" \
+  -vf "scale=1920:-2:flags=lanczos,fps=30,format=yuv420p" -c:v libx264 "$EXPORT_DIR.mp4"
+echo "processcene: movie saved to $EXPORT_DIR.mp4" >&2
 exit "$status"

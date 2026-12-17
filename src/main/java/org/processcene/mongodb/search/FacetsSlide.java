@@ -58,6 +58,18 @@ public class FacetsSlide extends BaseSlide {
     }
 
     Document meta = (Document) response.get("meta");
+    if (meta == null) {
+      // $facet + $$SEARCH_META has no meta when nothing matched, and a $search naming an index the collection
+      // doesn't have matches nothing, quietly
+      float top = p.theme.brand_layout ? p.theme.header(p, "search facets", title) : 60;
+      p.fill(p.theme.color_by_name("muted"));
+      p.theme.monoFont(p, 18);
+      p.text("No facets: the query matched no documents in " + mdb.collection.getNamespace().getFullName()
+              + ". (A $search on an index this collection doesn't have matches nothing, too.)",
+          p.theme.margin, top + 20, p.width - 2 * p.theme.margin, p.height - top - 120);
+      super.draw(p, step);
+      return;
+    }
     Long count = ((Document) meta.get("count")).getLong("lowerBound");
     Document facets = (Document) meta.get("facet");
     List<Document> year_facets = (List<Document>) ((Document) facets.get("year_facet")).get("buckets");

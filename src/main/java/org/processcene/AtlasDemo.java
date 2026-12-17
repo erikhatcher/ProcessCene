@@ -119,9 +119,9 @@ public class AtlasDemo extends ProcessCene {
     return problem.toArray(new String[0]);
   }
 
-  // TODO(Pavel): this PROCESSCENE_SHOTS facility can be removed now. The global tour mode
-  // (PROCESSCENE_TOUR in ProcessCene.tour(), or PROCESSCENE_CAPTURE via bin/processcene, which
-  // also makes a movie) screenshots every slide/variation/step of any deck, this one included.
+  // TODO(Pavel): this PROCESSCENE_SHOTS facility can be removed now. The HTML export
+  // (PROCESSCENE_EXPORT, which bin/processcene also turns into a movie) records every
+  // slide/variation/step of any deck, this one included.
   // Note shot_plan's hard-coded slide numbers are also off by one when the missing-index
   // warning slide is shown first.
   // ---- screenshot mode: PROCESSCENE_SHOTS=/some/dir walks a fixed plan, saves PNGs, then exits ----

@@ -2,6 +2,7 @@ package org.processcene.hackathon;
 
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.jspecify.annotations.NonNull;
 import org.processcene.AllAnalyzersSlide;
 import org.processcene.QueryRunnerSlide;
 import org.processcene.SetupDeck;
@@ -12,14 +13,7 @@ import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.InvertedIndexSlide;
 import org.processcene.lucene.LuceneAnalyzer;
 import org.processcene.lucene.VectorSearchSlide;
-import org.processcene.mongodb.search.AsYouTypeSlide;
-import org.processcene.mongodb.search.AtlasTitleSlide;
-import org.processcene.mongodb.search.AtlasTopDocsSlide;
-import org.processcene.mongodb.search.FacetsSlide;
-import org.processcene.mongodb.search.MongoDBSearchAdapter;
-import org.processcene.mongodb.search.GalaxyTitleSlide;
-import org.processcene.mongodb.search.MongoDarkTheme;
-import org.processcene.mongodb.search.SectionSplashSlide;
+import org.processcene.mongodb.search.*;
 import org.processcene.mongodb.search.SectionSplashSlide.Style;
 import org.processcene.solr.SolrTaggerSlide;
 
@@ -85,13 +79,9 @@ public class HackathonPresentation extends ProcessCene {
       add(new RetroSlide(new TopDocsSlide("Top Docs: purple rain", new MongoDBSearchAdapter("sample_mflix", "movies"),
           load_search_request_sets("relevancy_evolution.json").get("purple rain"))));
     }
-    // The query (45°) is nearest doc 2 by Euclidean distance (0.39 vs 0.57), but nearest doc 1 by angle,
-    // so by cosine (13° vs 40°): long doc 1 points almost the same way, short doc 2 sits close by.
-    // k = 1, so only the winner lights up: doc 2 for Euclidean, doc 1 for Cosine.
-    add(new RetroSlide(new VectorSearchSlide("Vectors",
-        List.of(new float[]{0.53f, 0.85f}, new float[]{0.6f, 0.05f}), new float[]{0.32f, 0.32f}).k(1)));
-    // ShowAndTellPresentation's "Analysis Overview" (then AllyzersSlide): every Lucene analyzer, one row each
+    // "Analysis Overview": every Lucene analyzer, one row each
     add(new RetroSlide(new AllAnalyzersSlide("Analysis Overview", new LuceneAnalyzer(), text)));
+    add(new RetroSlide(vectorSearch("Vectors")));
 
     add(new AboutProcessCeneSlide("About ProcessCene"));
 
@@ -119,14 +109,33 @@ public class HackathonPresentation extends ProcessCene {
 
     add(new FieldStorageSlide("Field Storage", text, analyzers, "lucene.standard"));
 
+    // The retro Vectors slide again, now in the dark theme
+    add(vectorSearch("Vector search"));
+
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
       // As you type, over the "entities" collection that bin/processcene setup entities builds
       MongoDBSearchAdapter entities = new MongoDBSearchAdapter("sample_mflix", "entities",
           List.of(new Document("$limit", 1)));
       String query = "keanu";
       if (texts_to_analyze.length > 0) query = texts_to_analyze[0];
+      // Facets need the movies collection (its movies_index); the slide only queries, so load just one doc
+      MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies",
+          List.of(new Document("$limit", 1)));
+      add(new FacetsSlide("Movie Facets: q=" + query, movies, getFacetQuery(query)));
+
       add(new AsYouTypeSlide("compound vs. autocomplete", entities, "compound", entities, "autocomplete", query));
     }
+  }
+
+  /**
+   * The query (45°) is nearest doc 2 by Euclidean distance (0.39 vs 0.57), but nearest doc 1 by angle,
+   * so by cosine (13° vs 40°): long doc 1 points almost the same way, short doc 2 sits close by.
+   * k = 1, so only the winner lights up: doc 2 for Euclidean, doc 1 for Cosine.
+   * A new slide with its own vectors on every call, so the retro and dark slides share nothing.
+   */
+  private static VectorSearchSlide vectorSearch(String title) {
+    return new VectorSearchSlide(title,
+        List.of(new float[]{0.53f, 0.85f}, new float[]{0.6f, 0.05f}), new float[]{0.32f, 0.32f}).k(1);
   }
 
   private static List<DocumentAvatar> movieTitles(String... titles) {
@@ -150,7 +159,6 @@ public class HackathonPresentation extends ProcessCene {
     add(new PavelSlide(PavelSlide.Kind.EXPORT));
     add(new PavelSlide(PavelSlide.Kind.CONTEXT));
 
-    // Pavel - I put these here as a starting point, since you really brought the TopDocs slides to life!
     // (only with MONGODB_URI set, so the deck still runs without MongoDB)
     // sample_mflix.movies, live: 21,349 movies as a galaxy, then $search lighting them up
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
@@ -195,6 +203,11 @@ public class HackathonPresentation extends ProcessCene {
     // if Solr wasn't up at startup, and r re-tags.
     add(SetupDeck.taskSlide("solr"));
     add(new SolrTaggerSlide("Solr Tagger on geonames", "geonames", List.of("Hello, from Charlottesville!")));
+    
+    // MongoDB Search index options, side by side (static, from typeset_playgrounds.json; no server needed):
+    // the most expensive mapping, a tuned one and the leanest, then a summary of just those three
+    IndexOptionsPresentation.addSlides(this,
+        "dynamic: true explicit typeSet", "static, dynamic, and typeSet tuned config", "typeSet: leaner strings");
 
     add(whatWeBuilt());
     add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
@@ -230,7 +243,7 @@ public class HackathonPresentation extends ProcessCene {
             new WhatWeBuiltSlide.Item("Retro slides, as they were", "EH"))),
         new WhatWeBuiltSlide.Card("AFTER THE TALK", "Share it", List.of(
             new WhatWeBuiltSlide.Item("Export to HTML: an offline player + ZIP", "PD"),
-            new WhatWeBuiltSlide.Item("Capture a deck tour as a movie", "EH"),
+            new WhatWeBuiltSlide.Item("The export, stitched into an mp4", "EH"),
             new WhatWeBuiltSlide.Item("context/: shared notes for people and agents", "DF", "PD"),
             new WhatWeBuiltSlide.Item("HOWTO-RUN and a README HOWTO", "DF", "EH"))),
         new WhatWeBuiltSlide.Card("NEW SLIDES", "See search", List.of(
@@ -246,32 +259,7 @@ public class HackathonPresentation extends ProcessCene {
   /** The deck's earlier slides, parked: pull the best into the sections above, or move them to Demo. */
   private void oldSlides(String[] texts_to_analyze) {
     MongoDBSearchAdapter movies_adapter = new MongoDBSearchAdapter("sample_mflix", "movies");
-    List<Bson> facet_query = Arrays.asList(new Document("$search",
-              new Document("index", "movies_index")
-              .append("facet",
-                  new Document("operator",
-                      new Document("phrase",
-                          new Document("path", "cast")
-                              .append("query", "keanu reeves")))
-                      .append("facets",
-                          new Document("year_facet",
-                              new Document("type", "number")
-                                  .append("path", "year")
-                                  .append("boundaries", Arrays.asList(1920L, 1930L, 1940L, 1950L, 1960L, 1970L, 1980L, 1990L, 2000L, 2010L, 2020L, 2030L))
-                                  .append("default", "other"))
-                              .append("genre_facet",
-                                  new Document("type", "string")
-                                      .append("path", "genres"))))),
-          new Document("$facet",
-              new Document("docs", Arrays.asList(new Document("$limit", 10L),
-                  new Document("$project",
-                      new Document("title", 1L)
-                          .append("released", 1L))))
-                  .append("meta", Arrays.asList(new Document("$replaceWith", "$$SEARCH_META"),
-                      new Document("$limit", 1L)))),
-          new Document("$set",
-              new Document("meta",
-                  new Document("$arrayElemAt", Arrays.asList("$meta", 0L)))));
+    List<Bson> facet_query = getFacetQuery("keanu reeves");
 
     add(new FacetsSlide("Movie Facets: q=\"keanu reeves\"", movies_adapter, facet_query));
 
@@ -299,6 +287,35 @@ public class HackathonPresentation extends ProcessCene {
     }
 
     add(new SimilaritySlide("Similarity"));
+  }
+
+  private static @NonNull List<Bson> getFacetQuery(String query) {
+    return Arrays.asList(new Document("$search",
+            new Document("index", "movies_index")
+                .append("facet",
+                    new Document("operator",
+                        new Document("text",
+                            new Document("path", Arrays.asList("cast", "title", "plot"))
+                                .append("query", query)))
+                        .append("facets",
+                            new Document("year_facet",
+                                new Document("type", "number")
+                                    .append("path", "year")
+                                    .append("boundaries", Arrays.asList(1920L, 1930L, 1940L, 1950L, 1960L, 1970L, 1980L, 1990L, 2000L, 2010L, 2020L, 2030L))
+                                    .append("default", "other"))
+                                .append("genre_facet",
+                                    new Document("type", "string")
+                                        .append("path", "genres"))))),
+        new Document("$facet",
+            new Document("docs", Arrays.asList(new Document("$limit", 10L),
+                new Document("$project",
+                    new Document("title", 1L)
+                        .append("released", 1L))))
+                .append("meta", Arrays.asList(new Document("$replaceWith", "$$SEARCH_META"),
+                    new Document("$limit", 1L)))),
+        new Document("$set",
+            new Document("meta",
+                new Document("$arrayElemAt", Arrays.asList("$meta", 0L)))));
   }
 
   public static void main(String[] args) {
