@@ -14,6 +14,13 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   (then `AllyzersSlide`). New `core/RetroSlide` wraps any slide and swaps the original `MongoTheme` into
   `p.theme` around its init/draw/clicks/keys (plus the old footer), so the slides' own `brand_layout == false`
   paths draw them unmodified. `TopDocsSlide` clicks now use the canvas-scaled mouse position.
+- Retro Top Docs falls at full speed again (3.5 → ~18 fps): `RetroSlide` draws the wrapped slide at
+  density 1 into a 1500x820 offscreen buffer and blits it to the window with bilinear smoothing. At
+  Retina density 2 plus the canvas scale, every one of the 21,349 icon `image()` calls was resampled
+  (64df757). Brought back the formatted-explain overlay: hover a ranked document's icon (pin it with a
+  click) (05f6c19).
+- The intro uses one analysis text: the first command-line argument, else "purple rain". The retro
+  Analysis Overview and the live analysis/inverted-index slides all use it (c3f16af).
 - Moved `HackathonPresentation` into `org.processcene.hackathon` with the team's other hackathon-only slides
   (`bin/processcene hackathon` updated).
 - Merged Afi's PR #14: "Afi's Finesse" (`FinesseSlide`: fullscreen, key bindings, one canvas) replaces
