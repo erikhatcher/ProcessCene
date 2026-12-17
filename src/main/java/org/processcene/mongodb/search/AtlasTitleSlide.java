@@ -35,7 +35,7 @@ public class AtlasTitleSlide extends BaseSlide {
   @Override
   public void draw(ProcessCene p, int step) {
     super.draw(p, step);
-    MongoDarkTheme t = (MongoDarkTheme) p.theme;
+    MongoDarkTheme t = MongoDarkTheme.of(p);
 
     grid(p, 48);
     galaxy.drawRotated(p, p.millis() / 60000f * PApplet.TWO_PI, 140);

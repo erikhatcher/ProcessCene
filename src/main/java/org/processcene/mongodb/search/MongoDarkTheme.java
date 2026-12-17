@@ -150,6 +150,23 @@ public class MongoDarkTheme extends MongoTheme {
 
   // ---------- helpers ----------
 
+  private static MongoDarkTheme fallback;
+
+  /**
+   * The deck's theme when it's a MongoDarkTheme; otherwise a dark theme of its own, initialized once, for the
+   * slides built on its fonts and footer (title and splash slides, Top Docs). Those slides then draw in their
+   * dark look in any deck, instead of failing on a cast with the light theme (issue #13).
+   * TODO: once the brand-neutral methods move up into Theme (see the class comment), drop this.
+   */
+  public static MongoDarkTheme of(ProcessCene p) {
+    if (p.theme instanceof MongoDarkTheme dark) return dark;
+    if (fallback == null) {
+      fallback = new MongoDarkTheme();
+      fallback.init(p);
+    }
+    return fallback;
+  }
+
   public static float clamp(float v) {
     return Math.max(0f, Math.min(1f, v));
   }

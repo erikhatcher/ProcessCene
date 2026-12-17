@@ -95,7 +95,7 @@ public class SectionSplashSlide extends BaseSlide {
   @Override
   public void draw(ProcessCene p, int step) {
     super.draw(p, step);
-    MongoDarkTheme t = (MongoDarkTheme) p.theme;
+    MongoDarkTheme t = MongoDarkTheme.of(p);
     if (p.frameCount - last_frame > 2) start_ms = p.millis();  // (re)entering the slide: replay the intro
     last_frame = p.frameCount;
     float secs = p.millis() / 1000f;
