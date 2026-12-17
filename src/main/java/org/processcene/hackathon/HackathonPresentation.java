@@ -70,6 +70,8 @@ public class HackathonPresentation extends ProcessCene {
     add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
         "Introducing\nProcessCene...", "Presentations that run the search engine, live.", Style.WARP));
 
+    add(new LoveLuceneSlide());
+
     // Retro: three OG slides as they looked before Hackathon week, wrapped in RetroSlide (the original theme).
     // Top Docs needs MONGODB_URI; it gets its own movies adapter, so its falling avatars are its own.
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
@@ -130,11 +132,12 @@ public class HackathonPresentation extends ProcessCene {
    * The query (45°) is nearest doc 2 by Euclidean distance (0.39 vs 0.57), but nearest doc 1 by angle,
    * so by cosine (13° vs 40°): long doc 1 points almost the same way, short doc 2 sits close by.
    * k = 1, so only the winner lights up: doc 2 for Euclidean, doc 1 for Cosine.
+   * finalOnly: each similarity is one press, its finished picture, with no build-up.
    * A new slide with its own vectors on every call, so the retro and dark slides share nothing.
    */
   private static VectorSearchSlide vectorSearch(String title) {
     return new VectorSearchSlide(title,
-        List.of(new float[]{0.53f, 0.85f}, new float[]{0.6f, 0.05f}), new float[]{0.32f, 0.32f}).k(1);
+        List.of(new float[]{0.53f, 0.85f}, new float[]{0.6f, 0.05f}), new float[]{0.32f, 0.32f}).k(1).finalOnly();
   }
 
   private static List<DocumentAvatar> movieTitles(String... titles) {

@@ -36,6 +36,8 @@ public class VectorSearchSlide extends BaseSlide {
   private final List<float[]> sample_vectors;
   private final float[] query_vector;  // 2-d, like the sample vectors
   private int k = 2;  // how many nearest documents the KNN query returns
+  private static final int LAST_STEP = 3;
+  private boolean final_only = false;  // each variation shows its last step, with no steps to get there
   private final PImage[] doc_images = new PImage[10];  // icons for numbers 0 - 9
   private final PImage[] doc_images_inverted = new PImage[10];  // icons for numbers 0 - 9
   private PImage search_icon;
@@ -54,6 +56,15 @@ public class VectorSearchSlide extends BaseSlide {
    */
   public VectorSearchSlide k(int k) {
     this.k = k;
+    return this;
+  }
+
+  /**
+   * Show each variation (Euclidean, Cosine) only as its last step: the vectors, the query, the hits and the
+   * full narrative at once, so the spacebar goes straight from one similarity to the other.
+   */
+  public VectorSearchSlide finalOnly() {
+    this.final_only = true;
     return this;
   }
 
@@ -76,9 +87,11 @@ public class VectorSearchSlide extends BaseSlide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    int real_step = step;
+    if (final_only) step = LAST_STEP;
     if (p.theme.brand_layout) {
       drawBranded(p, step);
-      super.draw(p, step);
+      super.draw(p, real_step);
       return;
     }
 
@@ -174,7 +187,7 @@ public class VectorSearchSlide extends BaseSlide {
       throw new RuntimeException(e);
     }
 
-    super.draw(p, step);
+    super.draw(p, real_step);
   }
 
   // ---------- branded layout ----------
@@ -471,7 +484,7 @@ public class VectorSearchSlide extends BaseSlide {
 
   @Override
   public int getNumberOfSteps() {
-    return 3;
+    return final_only ? 0 : LAST_STEP;
   }
 
   private PVector vector_for(float x, float y) {
