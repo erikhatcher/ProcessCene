@@ -18,11 +18,22 @@ _Last updated: 2026-12-16_
   with `MONGODB_URI` set, so the deck runs anywhere. The deck's earlier slides are parked in `oldSlides()`.
 - Intro (Erik) is done: the splash, then the new animated `AboutProcessCeneSlide` (the Processing logo draws
   itself, the Lucene logo assembles from particles; move the mouse through it, the particles scatter and
-  spring back), the team, the mission, then live demos: compound vs. autocomplete as you type (with
-  `MONGODB_URI`), Lucene analysis, and an inverted index of movie titles.
+  spring back), the team, the mission, then live demos: Lucene analysis of the first command-line text, an
+  inverted index of four "search" titles twice (`lucene.standard`, then `lucene.english` to show stemming),
+  and compound vs. autocomplete typing that same text (with `MONGODB_URI`).
+- Afi's Finesse is done (PR #14, merged): three animated `FinesseSlide`s (fullscreen on any screen, key
+  bindings rebound live, one canvas scaled to any window).
 - Outro (Erik): "What we built" (still a placeholder), the live setup overview, this week's commits by
   person (`BranchStatsSlide`, from git), and Thank you.
-- Teammates: your section's method (`pavel()`, `diego()`, `afi()`) is yours to fill in; `i` `p` `d` `a` `o` jump there.
+- Still placeholders: `pavel()` and `diego()`, yours to fill in; `p` and `d` jump there.
+- Rehearse: `bin/processcene hackathon "The Matrix"` (any text works; it feeds analysis and as-you-type).
+
+## Fixed today (2026-12-16)
+- A slide that crashes mid-draw no longer takes down every slide after it (Afi, PR #14). This is what
+  happened with MongoDB unreachable.
+- Demo's Vectors slide no longer crashes after `bin/install mongot`: only the mongot decks get mongot.jar
+  now (Erik).
+- README is a short HOWTO: run, add services, pick a deck, present, share, make your own deck (Erik).
 
 ## Setup works with the devcontainer too (Erik, 2026-12-16)
 - `bin/processcene setup` checks the services themselves, so it reports correctly with `bin/install`'s
@@ -102,7 +113,7 @@ What changed:
 | Erik | The team talk (`HackathonPresentation`): intro done, outro nearly; `SetupDeck` across environments |
 | Diego | Devcontainer stack merged (PR #12); Diego's Demo section of the talk |
 | Pavel | HTML export with a destination picker: merged ([PR #10](https://github.com/erikhatcher/ProcessCene/pull/10)) |
-| Afi | Screen resolution and fullscreen: merged (PR #11) |
+| Afi | Afi's Finesse section of the talk: merged (PR #14); earlier, fullscreen (PR #11) |
 
 ## Blockers
 - None. Everyone on the team now has write access to the repo (issue #3 resolved).
