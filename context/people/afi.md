@@ -21,7 +21,17 @@
 - Tested by hand on the `sample_mflix` search deck (live Atlas): hover and navigation in fullscreen, no failures.
 - Opened PR #11 into `Hackathon`; merged `Hackathon` into the branch to clear a conflict (`bin/processcene`,
   `context/decisions.md`).
-- Not tested yet: light theme in fullscreen, Windows/Linux (maximize fallback), an external display.
+- Fullscreen tested on Ubuntu (works). Not tested yet: light theme in fullscreen, Windows, an external display.
+- PR #11 merged by Diego.
+- Afi's Finesse (section 04 of the team talk): three animated slides in `hackathon/FinesseSlide`
+  (fullscreen on any screen, key bindings with a live rebind, one canvas scaled to any shape), wired into
+  `HackathonPresentation.afi()`. Press `a` in the team deck to jump to them. PR #14.
+- Small shared fix in `ProcessCene.draw()`: after a slide throws, the next frame pops its leftover pushes, so
+  one broken slide (Atlas down) can't break the slides after it. Flagged to Erik in the PR.
+- More Finesse slides (PR #17): before/after, a grouped full key list read live from the key map, and a cue card
+  with the four keys pressed in the live demo. Tile counts now come from `KeyMap` (14 actions, 3 keys each).
+- The team deck needs a `MONGODB_URI` to start (Pavel's section builds an adapter); I used a dummy local
+  one to look at my own slides.
 
 ### 2026-12-15
 - Built the Esc menu and a key bindings settings screen: pick an action, press a new key, saved to

@@ -1,6 +1,7 @@
 package org.processcene.hackathon;
 
 import org.processcene.core.BaseSlide;
+import org.processcene.core.KeyMap;
 import org.processcene.core.ProcessCene;
 import processing.core.PApplet;
 
@@ -15,7 +16,7 @@ import processing.core.PApplet;
  * </ul>
  */
 public class FinesseSlide extends BaseSlide {
-  public enum Kind { FULLSCREEN, KEYS, ONE_CANVAS }
+  public enum Kind { BEFORE_AFTER, FULLSCREEN, KEYS, FULL_LIST, ONE_CANVAS, CUE_CARD }
 
   private static final float CANVAS_W = 1500, CANVAS_H = 820;
   private static final String[][] CAPTIONS_FULLSCREEN = {
@@ -34,27 +35,37 @@ public class FinesseSlide extends BaseSlide {
 
   private final Kind kind;
   private final String kicker;
-  private final float[] reveal = new float[3];   // 0..1 per step, eased toward 1 once the step is reached
+  private final float[] reveal = new float[4];   // 0..1 per step, eased toward 1 once the step is reached
   private float win_w = 380, win_h = 240, chrome = 1;
   private int start_ms = -1, last_frame = -10;
 
   public FinesseSlide(Kind kind) {
     super(switch (kind) {
+      case BEFORE_AFTER -> "Before and after";
       case FULLSCREEN -> "Fullscreen, any screen";
       case KEYS -> "Your keys, your deck";
+      case FULL_LIST -> "Every key";
       case ONE_CANVAS -> "One canvas";
+      case CUE_CARD -> "Cue card";
     });
     this.kind = kind;
     this.kicker = switch (kind) {
+      case BEFORE_AFTER -> "SECTION 04  ·  SCREEN RESOLUTION";
       case FULLSCREEN -> "SECTION 04  ·  SCREEN RESOLUTION";
       case KEYS -> "SECTION 04  ·  KEY BINDINGS";
+      case FULL_LIST -> "SECTION 04  ·  KEY BINDINGS";
       case ONE_CANVAS -> "SECTION 04  ·  HOW IT WORKS";
+      case CUE_CARD -> "SECTION 04  ·  LIVE DEMO";
     };
   }
 
   @Override
   public int getNumberOfSteps() {
-    return 2;
+    return switch (kind) {
+      case CUE_CARD -> 3;
+      case BEFORE_AFTER -> 1;
+      default -> 2;
+    };
   }
 
   @Override
@@ -72,12 +83,109 @@ public class FinesseSlide extends BaseSlide {
 
     p.theme.header(p, kicker, getTitle());
     switch (kind) {
+      case BEFORE_AFTER -> drawBeforeAfter(p, step, intro);
       case FULLSCREEN -> drawFullscreen(p, step, intro);
       case KEYS -> drawKeys(p, step, intro);
+      case FULL_LIST -> drawFullList(p, step, intro);
       case ONE_CANVAS -> drawOneCanvas(p, step, intro);
+      case CUE_CARD -> drawCueCard(p, step, intro);
     }
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
     super.draw(p, step);
+  }
+
+  // ---------------------------------------------------------------- BEFORE_AFTER
+
+  /** Two monitors side by side: the old fixed window (minimize and close only), then the new fullscreen one. */
+  private void drawBeforeAfter(ProcessCene p, int step, float intro) {
+    int accent = p.theme.color_by_name("accent");
+    int muted = p.theme.color_by_name("muted");
+    float after = ease(Math.min(1, reveal[1] * 1.2f));
+    float mw = 600, mh = 320, my = 260;
+    float lx = 80, rx = 80 + mw + 100;
+
+    // Panel labels
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.theme.monoFont(p, 17);
+    p.fill(p.theme.color_by_name("red"), 255 * intro);
+    p.text("BEFORE", lx, my - 16);
+    p.fill(accent, 255 * after);
+    p.text("AFTER", rx, my - 16);
+
+    // BEFORE: a small fixed window floating on a big empty screen
+    monitor(p, lx, my, mw, mh, intro);
+    float ww = mw * 0.62f, wh = mh * 0.62f;
+    float wx = lx + (mw - ww) / 2, wy = my + (mh - wh) / 2;
+    p.fill(0xFF011520, 255 * intro);
+    p.stroke(p.theme.color_by_name("line"), 255 * intro);
+    p.strokeWeight(2);
+    p.rect(wx, wy, ww, wh, 6);
+    p.noStroke();
+    p.fill(p.theme.color_by_name("token_fill"), 255 * intro);
+    p.rect(wx + 6, wy + 22, ww - 12, wh - 28, 3);
+    p.fill(0xFFFF6960, 255 * intro);
+    p.circle(wx + 14, wy + 11, 9);       // close
+    p.fill(0xFFFFC010, 255 * intro);
+    p.circle(wx + 30, wy + 11, 9);       // minimize
+    p.fill(p.theme.color_by_name("axis"), 150 * intro);
+    p.circle(wx + 46, wy + 11, 9);       // no fullscreen button: greyed out
+    p.theme.monoFont(p, 14);
+    p.fill(muted, 255 * intro);
+    p.textAlign(PApplet.CENTER, PApplet.CENTER);
+    p.text("fixed 1500 x 820", wx + ww / 2, wy + wh / 2 + 8);
+
+    // AFTER: the window fills the screen and the canvas scales to fit
+    p.pushStyle();
+    monitor(p, rx, my, mw, mh, after);
+    float inner = 8;
+    p.noStroke();
+    p.fill(0xFF011520, 255 * after);
+    p.rect(rx + inner, my + inner, mw - 2 * inner, mh - 2 * inner, 6);
+    grid(p, rx + inner, my + inner, mw - 2 * inner, mh - 2 * inner, 24, 38 * after);
+    float fit = Math.min((mw - 2 * inner - 30) / CANVAS_W, (mh - 2 * inner - 30) / CANVAS_H);
+    float cw = CANVAS_W * fit, ch = CANVAS_H * fit;
+    p.fill(p.theme.color_by_name("token_fill"), 255 * after);
+    p.stroke(accent, 255 * after);
+    p.strokeWeight(2);
+    p.rect(rx + (mw - cw) / 2, my + (mh - ch) / 2, cw, ch, 4);
+    p.noStroke();
+    p.fill(accent, 255 * after);
+    p.theme.monoFont(p, 16);
+    p.textAlign(PApplet.CENTER, PApplet.CENTER);
+    p.text("scaled to fit", rx + mw / 2, my + mh / 2);
+    p.popStyle();
+
+    // The arrow between them
+    float pulse = 0.55f + 0.45f * PApplet.sin(p.millis() / 380f);
+    float ax = lx + mw + 50, ay = my + mh / 2;
+    p.stroke(accent, 255 * pulse * after);
+    p.strokeWeight(3);
+    p.line(ax - 28, ay, ax + 28, ay);
+    p.line(ax + 28, ay, ax + 16, ay - 10);
+    p.line(ax + 28, ay, ax + 16, ay + 10);
+    p.noStroke();
+
+    // Captions under each panel
+    String[] before = {"Fixed size", "No resize", "No fullscreen button"};
+    String[] now = {"Fits your screen", "Resizable", "Shift+F or F11"};
+    for (int i = 0; i < 3; i++) {
+      float y = my + mh + 46 + i * 34;
+      p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+      p.theme.bodyFont(p, 26);
+      p.fill(muted, 255 * intro);
+      p.text("x  " + before[i], lx, y);
+      float on = ease(Math.max(0, Math.min(1, reveal[1] * 1.6f - i * 0.25f)));
+      p.fill(accent, 255 * on);
+      p.text("+  " + now[i], rx, y);
+    }
+  }
+
+  private void monitor(PApplet p, float x, float y, float w, float h, float alpha) {
+    p.fill(0xFF011A27, 255 * alpha);
+    p.stroke(0xFF2B5566, 255 * alpha);
+    p.strokeWeight(3);
+    p.rect(x, y, w, h, 14);
+    p.noStroke();
   }
 
   // ---------------------------------------------------------------- FULLSCREEN
@@ -215,6 +323,77 @@ public class FinesseSlide extends BaseSlide {
     captions(p, CAPTIONS_KEYS, step, 940, 270, 480, intro);
   }
 
+  // ---------------------------------------------------------------- FULL_LIST
+
+  private static final String[] GROUP_TITLES = {"Moving through the deck", "Within a slide", "Shortcuts"};
+  private static final int[] GROUP_STARTS = {0, 4, 8};   // same grouping as the Esc menu
+  private KeyMap keys;
+
+  /** Every action and its keys, read from the same key map as the Esc menu, one group per step. */
+  private void drawFullList(ProcessCene p, int step, float intro) {
+    if (keys == null || p.millis() - start_ms < 100) keys = KeyMap.load();   // pick up rebinds each time you arrive
+    KeyMap.Action[] actions = KeyMap.Action.values();
+    int accent = p.theme.color_by_name("accent");
+    int muted = p.theme.color_by_name("muted");
+    float gap = 26, x0 = 80, top = 240;
+    float cw = (CANVAS_W - 2 * x0 - 2 * gap) / 3f;
+
+    for (int g = 0; g < GROUP_TITLES.length; g++) {
+      int from = GROUP_STARTS[g], to = g + 1 < GROUP_STARTS.length ? GROUP_STARTS[g + 1] : actions.length;
+      float seen = ease(Math.min(1, reveal[g] * 1.4f));
+      boolean now = step == g;
+      float x = x0 + g * (cw + gap), y = top + (1 - seen) * 24;
+      float ch = 70 + (to - from) * 62 + 12;
+      float a = 70 + 185 * seen;
+
+      p.noStroke();
+      p.fill(p.theme.color_by_name("panel"), a);
+      p.rect(x, y, cw, ch, 14);
+      p.noFill();
+      p.stroke(now ? accent : p.theme.color_by_name("line"), a);
+      p.strokeWeight(now ? 2.5f : 1.5f);
+      p.rect(x, y, cw, ch, 14);
+      p.noStroke();
+
+      p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+      p.theme.monoFont(p, 15);
+      p.fill(accent, a);
+      p.text(GROUP_TITLES[g].toUpperCase(), x + 24, y + 38);
+
+      for (int i = from; i < to; i++) {
+        float ry = y + 62 + (i - from) * 62;
+        p.theme.bodyFont(p, 20);
+        p.fill(p.theme.foreground, a);
+        p.textAlign(PApplet.LEFT, PApplet.TOP);
+        p.text(actions[i].label, x + 24, ry);
+        float kx = x + 24;
+        for (int slot = 0; slot < KeyMap.SLOTS; slot++) {
+          String token = keys.get(actions[i], slot);
+          if (token == null || token.isEmpty()) continue;
+          kx += smallKey(p, KeyMap.display(token), kx, ry + 27, a) + 8;
+        }
+      }
+    }
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+  }
+
+  /** A compact keycap for the list; returns its width. */
+  private float smallKey(ProcessCene p, String s, float x, float y, float alpha) {
+    p.theme.monoFont(p, 15);
+    float w = Math.max(30, p.textWidth(s) + 20), h = 28;
+    p.noStroke();
+    p.fill(p.theme.color_by_name("token_fill"), alpha);
+    p.stroke(p.theme.color_by_name("axis"), alpha);
+    p.strokeWeight(1.2f);
+    p.rect(x, y, w, h, 7);
+    p.noStroke();
+    p.fill(p.theme.foreground, alpha);
+    p.textAlign(PApplet.CENTER, PApplet.CENTER);
+    p.text(s, x + w / 2, y + h / 2 - 1);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    return w;
+  }
+
   // ---------------------------------------------------------------- ONE_CANVAS
 
   private void drawOneCanvas(ProcessCene p, int step, float intro) {
@@ -278,7 +457,7 @@ public class FinesseSlide extends BaseSlide {
     }
 
     // What it cost
-    String[][] stats = {{"13", "actions you can rebind"}, {"3", "keys per action"}, {"9", "tests passing"}, {"1", "canvas, any screen"}};
+    String[][] stats = {{String.valueOf(KeyMap.Action.values().length), "actions you can rebind"}, {String.valueOf(KeyMap.SLOTS), "keys per action"}, {"9", "key-binding tests passing"}, {"3", "window shapes checked"}};
     float tw = 310, tx = 80, ty = 540;
     for (int i = 0; i < stats.length; i++) {
       float s = ease(Math.max(0, Math.min(1, reveal[1] * 1.4f - i * 0.2f)));
@@ -302,10 +481,74 @@ public class FinesseSlide extends BaseSlide {
       p.text(stats[i][1], x1 + 28 + num_w + 16, y1 + 38, tw - num_w - 60, 60);
       p.textAlign(PApplet.LEFT, PApplet.BASELINE);
     }
-    p.theme.bodyFont(p, 24);
-    p.fill(p.theme.color_by_name("amber"), 255 * reveal[2]);
+  }
+
+  // ---------------------------------------------------------------- CUE_CARD
+
+  private static final String[][] CUE = {
+      {"a", "", "Jump to my section"},
+      {"Shift", "F", "Go fullscreen"},
+      {"Esc", "", "Open the menu"},
+      {"Space", "", "Next step"}};
+
+  /** The four keys pressed in the live demo, as a checklist: Space lights the next row and ticks the last. */
+  private void drawCueCard(ProcessCene p, int step, float intro) {
+    int accent = p.theme.color_by_name("accent");
+    int muted = p.theme.color_by_name("muted");
+    float x = 80, y = 260, w = 1000, rh = 96;
+    p.theme.monoFont(p, 15);
+    p.fill(muted, 255 * intro);
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
-    p.text("Try it: press Esc, then Shift+F.", 80, ty + 120 + 56 + (1 - reveal[2]) * 12);
+    p.text("PRESS IN THIS ORDER", x, y - 16);
+
+    for (int i = 0; i < CUE.length; i++) {
+      float t = ease(Math.max(0, Math.min(1, (p.millis() - start_ms - 150 - i * 130) / 500f)));
+      float ry = y + i * (rh + 16) + (1 - t) * 20;
+      boolean done = step > i, now = step == i;
+      p.noStroke();
+      p.fill(p.theme.color_by_name("panel"), 255 * t);
+      p.rect(x, ry, w, rh, 12);
+      if (now || done) {
+        p.noFill();
+        p.stroke(accent, (now ? 255 : 120) * t);
+        p.strokeWeight(now ? 2.5f : 1.5f);
+        p.rect(x, ry, w, rh, 12);
+        p.noStroke();
+      }
+      // Step number
+      p.theme.monoFont(p, 20);
+      p.fill(now || done ? accent : muted, 255 * t);
+      p.textAlign(PApplet.LEFT, PApplet.CENTER);
+      p.text(String.valueOf(i + 1), x + 30, ry + rh / 2 - 2);
+
+      // Keys
+      float kx = x + 90, ky = ry + (rh - 52) / 2;
+      float glow = now ? 0.5f + 0.5f * PApplet.sin(p.millis() / 260f) : 0;
+      kx += keycap(p, CUE[i][0], kx, ky, now, glow) + 10;
+      if (!CUE[i][1].isEmpty()) keycap(p, CUE[i][1], kx, ky, now, glow);
+
+      // What it does
+      p.theme.bodyFont(p, 32);
+      p.fill(done ? muted : p.theme.foreground, 255 * t);
+      p.textAlign(PApplet.LEFT, PApplet.CENTER);
+      p.text(CUE[i][2], x + 420, ry + rh / 2 - 2);
+
+      // Done marker
+      if (done) {
+        p.stroke(accent, 255 * t);
+        p.strokeWeight(4);
+        float cx = x + w - 60, cy = ry + rh / 2;
+        p.line(cx - 12, cy, cx - 3, cy + 10);
+        p.line(cx - 3, cy + 10, cx + 14, cy - 10);
+        p.noStroke();
+      }
+    }
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.theme.bodyFont(p, 22);
+    p.fill(muted, 255 * intro);
+    p.textAlign(PApplet.LEFT, PApplet.TOP);
+    p.text("Rebind any of these in the Esc menu.", 1140, y + 20, 280, 120);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
   }
 
   // ---------------------------------------------------------------- helpers
