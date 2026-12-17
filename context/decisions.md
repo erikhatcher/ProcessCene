@@ -8,6 +8,12 @@ fonts, so the section runs with no MongoDB, Solr or recorded images, and follows
 Reason: the section must work on a laptop with no services. Cost: the query panel shown is a copy of the
 styling in `AtlasTopDocsSlide`, not the live panel; the live one still follows after the three slides.
 
+## 2026-12-17: Diego's talk slides draw their own diagrams, and tag where each learning came from (Diego)
+`DiegoSlide` (Docker stack and display pipeline, learnings) is drawn with the theme's colours and fonts, like
+`PavelSlide`, so it needs no Docker, MongoDB or Solr on the presenting laptop. Each learning on the slide names its
+source (a teammate from the notes doc, or "this build"). Reason: the slide should not credit a teammate with
+something they didn't say. Cost: the diagram is a drawing, so it must be updated by hand if the compose stack changes.
+
 ## 2026-12-16: Scale a fixed 1500x820 canvas to the window instead of re-laying out every slide
 `ProcessCene.draw()` scales the deck to fit, with bars if the window is another shape. While a slide draws
 it sees `width`/`height`/`mouseX`/`mouseY` of the canvas, so no slide needed changes. Reason: 24 files read
