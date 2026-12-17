@@ -6,6 +6,7 @@ import org.processcene.core.BaseSlide;
 import org.processcene.core.ProcessCene;
 import processing.core.PApplet;
 import processing.core.PImage;
+import processing.event.KeyEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,6 +29,7 @@ public class SolrTaggerSlide extends BaseSlide {
   private final List<String> texts;
   private PImage solr_logo;
   private final List<JSONObject> tagger_responses = new ArrayList<>();
+  private int last_frame = -10;
 
   // Fields shown first on a card, when present; any others follow in document order
   private static final List<String> PREFERRED_FIELDS = List.of(
@@ -45,10 +47,7 @@ public class SolrTaggerSlide extends BaseSlide {
   public void init(ProcessCene p) {
     super.init(p);
 
-    SolrTagger tagger = new SolrTagger(collection);
-    for (String text : texts) {
-      tagger_responses.add(tagger.tag(text));
-    }
+    tagAll();
 
     if (!p.theme.brand_layout) {
       // The logo's dark lettering only reads on a light background
@@ -58,6 +57,28 @@ public class SolrTaggerSlide extends BaseSlide {
   }
 
   // ---------- response helpers ----------
+
+  /** Tag every text. Solr's answers (or errors) replace the previous ones. */
+  private void tagAll() {
+    SolrTagger tagger = new SolrTagger(collection);
+    List<JSONObject> responses = new ArrayList<>();
+    for (String text : texts) responses.add(tagger.tag(text));
+    tagger_responses.clear();
+    tagger_responses.addAll(responses);
+  }
+
+  private boolean anyFailed() {
+    return tagger_responses.stream().anyMatch(r -> r.get("error") != null);
+  }
+
+  /** r tags again, e.g. once Solr has been started live. */
+  @Override
+  public void keyTyped(KeyEvent event) {
+    if (event.getKey() == 'r') {
+      tagAll();
+      setStep(0);
+    }
+  }
 
   private JSONObject response() {
     if (tagger_responses.isEmpty()) return new JSONObject();  // no texts
@@ -138,6 +159,11 @@ public class SolrTaggerSlide extends BaseSlide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    // Tagged at startup; if Solr wasn't answering then (say it's started live during the talk), try again on
+    // coming back to the slide. A local Solr that's down refuses the connection at once, so this is quick.
+    if (p.frameCount - last_frame > 2 && anyFailed()) tagAll();
+    last_frame = p.frameCount;
+
     JSONObject response = response();
     JSONArray tags = tags(response);
     Map<String, JSONObject> entities = entities(response);
@@ -178,7 +204,7 @@ public class SolrTaggerSlide extends BaseSlide {
       p.theme.monoFont(p, 18);
       p.text("Tagging failed: " + error, margin, top + 110, p.width - 2 * margin, 80);
       p.fill(p.theme.color_by_name("muted"));
-      p.text("Is Solr running with the \"" + collection + "\" collection?  See bin/install solr.tagger",
+      p.text("Is Solr running with the \"" + collection + "\" collection?  See bin/install solr.tagger.  r: try again",
           margin, top + 200);
       super.draw(p, step);
       return;

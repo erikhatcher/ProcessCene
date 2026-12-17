@@ -63,6 +63,11 @@ public class SetupDeck extends ProcessCene {
   private volatile String docker_status = "checking...";
 
   public SetupDeck(String[] args) {
+    this(args, true);
+  }
+
+  /** exit_on_unknown: a target nobody knows ends the program (the setup deck), or throws (another deck asked). */
+  private SetupDeck(String[] args, boolean exit_on_unknown) {
     super();
     String target = (args.length > 0) ? args[0] : null;
     String uri = (args.length > 1) ? args[1] : MongoDBSearchAdapter.uriFromEnv();
@@ -139,7 +144,9 @@ public class SetupDeck extends ProcessCene {
       List<String> keys = tasks.stream().map(t -> t.key).toList();
       tasks.removeIf(t -> !t.key.equals(target));
       if (tasks.isEmpty()) {
-        System.err.println("setup: no target \"" + target + "\" (" + String.join(", ", keys) + ")");
+        String message = "setup: no target \"" + target + "\" (" + String.join(", ", keys) + ")";
+        if (!exit_on_unknown) throw new IllegalArgumentException(message);
+        System.err.println(message);
         System.exit(1);
       }
     } else {
@@ -153,7 +160,17 @@ public class SetupDeck extends ProcessCene {
 
   /** The overview slide, for another deck to show live; its tasks belong to a SetupDeck built just for it. */
   public static Slide overviewSlide() {
-    return new SetupDeck(new String[0]).slides.get(0);
+    return new SetupDeck(new String[0], false).slides.get(0);
+  }
+
+  /**
+   * One target's slide (mdb-community, solr, solr.tagger, entities, mongot), for another deck to install or start it
+   * live: Enter runs it, x stops it, r checks again. Its task belongs to a SetupDeck built just for it.
+   *
+   * @throws IllegalArgumentException for an unknown target
+   */
+  public static Slide taskSlide(String target) {
+    return new SetupDeck(new String[]{target}, false).slides.get(0);
   }
 
   // ---------- tasks ----------

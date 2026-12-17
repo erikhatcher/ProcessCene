@@ -44,11 +44,11 @@ public class HackathonPresentation extends ProcessCene {
     setTheme(new MongoDarkTheme());
 
     add(new GalaxyTitleSlide("Hackathon Presentation", "MONGODB E&L HACKATHON  ·  DECEMBER 2026  ·  TEAM SEARCHVIZ",
-        "PROCESs", "sCENE",
+        "ProcessCene", "",
         "Search, visualized: Lucene, MongoDB Search etc, running live.",
         "Erik Hatcher  ·  Pavel Duchovny  ·  Diego Freniche  ·  Afi Gbadago", 1600));
     add(new BulletPointsSlide("Agenda", new String[]{
-        "Introduction: ProcessCene, the team and our mission",
+        "Introduction: ProcessCene, the team, and our mission",
         "Pavel's Preso",
         "Diego's Demo",
         "Afi's Finesse",
@@ -77,7 +77,7 @@ public class HackathonPresentation extends ProcessCene {
     String text = (texts_to_analyze == null || texts_to_analyze.length == 0) ? "purple rain" : texts_to_analyze[0];
 
     add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
-        "INTRODUCING\nPROCESSCENE.", "Presentations that run the search engine, live.", Style.WARP));
+        "Introducing...\nProcessCene.", "Presentations that run the search engine, live.", Style.WARP));
 
     // Retro: three OG slides as they looked before Hackathon week, wrapped in RetroSlide (the original theme).
     // Top Docs needs MONGODB_URI; it gets its own movies adapter, so its falling avatars are its own.
@@ -115,7 +115,7 @@ public class HackathonPresentation extends ProcessCene {
     add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
         "Searching High and Low", "Searched and Found", "The Search Continues", "Searches the Index"), "lucene.standard").stepPerDocument(false));
     add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
-        "Searching High and Low", "Searched and Found", "The Search Continues", "Searches the Index"), "lucene.english"));
+        "Searching High and Low", "Searched and Found", "The Search Continues", "Searches the Index"), "lucene.english").stepPerDocument(false));
 
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
       // As you type, over the "entities" collection that bin/processcene setup entities builds
@@ -126,7 +126,6 @@ public class HackathonPresentation extends ProcessCene {
       add(new AsYouTypeSlide("compound vs. autocomplete", entities, "compound", entities, "autocomplete", query));
     }
   }
-
 
   private static List<DocumentAvatar> movieTitles(String... titles) {
     List<DocumentAvatar> docs = new java.util.ArrayList<>();
@@ -167,7 +166,6 @@ public class HackathonPresentation extends ProcessCene {
     add(new SectionSplashSlide("Diego's Demo", 3, "SECTION 03  ·  DIEGO FRENICHE",
         "DIEGO'S\nDEMO.", null, Style.CONSTELLATION));
     add(new DiegoSlide(DiegoSlide.Kind.DOCKER));
-    add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
   }
 
   /** Afi's section. */
@@ -184,9 +182,16 @@ public class HackathonPresentation extends ProcessCene {
     add(new SectionSplashSlide("Outro", 5, "SECTION 05  ·  ERIK HATCHER",
         "THAT'S A\nWRAP.", "What a week.", Style.GALAXY));
     add(whatWeBuilt());
+    add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
 
     // bin/processcene setup, driving it all: the live status of every service and data set
     add(SetupDeck.overviewSlide());
+
+    // Solr, started live (stop it before the talk with: docker stop solr; a stopped container keeps its
+    // collections), then the Solr Tagger over its geonames collection. The tagger slide tags again on entry
+    // if Solr wasn't up at startup, and r re-tags.
+    add(SetupDeck.taskSlide("solr"));
+    add(new SolrTaggerSlide("Solr Tagger on geonames", "geonames", List.of("Hello, from Charlottesville!")));
 
     add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
         Map.of("AfiMaameDufie", "Afi Gbadago")));
