@@ -14,7 +14,7 @@
 #   bin/processcene sayt matr "the matrix"                          # as-you-type suggestions ($MONGODB_URI)
 #   bin/processcene setup entities                                  # setup deck, at the as-you-type data + index ($MONGODB_URI)
 #
-# Decks: hackathon (HackathonPresentation), lucene (LuceneTextPresentation), mdb (OverviewPresentation), search (AtlasDemo),
+# Decks: hackathon (HackathonPresentation), lucene (LuceneOverviewPresentation), mdb (OverviewPresentation), search (AtlasDemo),
 # sayt (AsYouTypePresentation), setup (SetupDeck), solr (SolrOverviewPresentation). Any other name is taken as a fully qualified class name, so a
 # new deck runs without adding a case here:
 #
@@ -48,7 +48,7 @@ decks:
   hackathon <text>...                          analyze each text (HackathonPresentation)
 
   lucene <text>...                             analysis, inverted index and field storage of the texts
-                                               in Lucene (LuceneTextPresentation)
+                                               in Lucene (LuceneOverviewPresentation)
 
   mdb <uri> <database> <collection> [index]    collection and search index overview (OverviewPresentation);
                                                no index: every search index on the collection
@@ -92,7 +92,7 @@ USAGE
 deck_class() {
   case "$1" in
     hackathon) echo org.processcene.hackathon.HackathonPresentation ;;
-    lucene)    echo org.processcene.lucene.LuceneTextPresentation ;;
+    lucene)    echo org.processcene.lucene.LuceneOverviewPresentation ;;
     mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
     search)    echo org.processcene.AtlasDemo ;;
     sayt)      echo org.processcene.mongodb.search.AsYouTypePresentation ;;

@@ -117,6 +117,8 @@ public class HackathonPresentation extends ProcessCene {
     add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
         "Searching High and Low", "Searched and Found", "The Search Continues", "Searches the Index"), "lucene.english").stepPerDocument(false));
 
+    add(new FieldStorageSlide("Field Storage", text, analyzers, "lucene.standard"));
+
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
       // As you type, over the "entities" collection that bin/processcene setup entities builds
       MongoDBSearchAdapter entities = new MongoDBSearchAdapter("sample_mflix", "entities",
@@ -181,8 +183,6 @@ public class HackathonPresentation extends ProcessCene {
   private void outro(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Outro", 5, "SECTION 05  ·  ERIK HATCHER",
         "THAT'S A\nWRAP.", "What a week.", Style.GALAXY));
-    add(whatWeBuilt());
-    add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
 
     // bin/processcene setup, driving it all: the live status of every service and data set
     add(SetupDeck.overviewSlide());
@@ -192,6 +192,9 @@ public class HackathonPresentation extends ProcessCene {
     // if Solr wasn't up at startup, and r re-tags.
     add(SetupDeck.taskSlide("solr"));
     add(new SolrTaggerSlide("Solr Tagger on geonames", "geonames", List.of("Hello, from Charlottesville!")));
+
+    add(whatWeBuilt());
+    add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
 
     add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
         Map.of("AfiMaameDufie", "Afi Gbadago")));

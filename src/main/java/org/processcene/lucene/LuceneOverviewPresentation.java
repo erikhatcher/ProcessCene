@@ -15,11 +15,11 @@ import java.util.Map;
  * Lucene-level look at a few strings: lists them, indexes them as one document each
  * (InvertedIndexSlide, lucene.standard), then analyzes each one (AllAnalyzersSlide).
  * <p>
- * bin/processcene org.processcene.lucene.LuceneTextPresentation "First string" "Second string"
+ * bin/processcene org.processcene.lucene.LuceneOverviewPresentation "First string" "Second string"
  */
-public class LuceneTextPresentation extends ProcessCene {
+public class LuceneOverviewPresentation extends ProcessCene {
 
-  public LuceneTextPresentation(String[] texts) {
+  public LuceneOverviewPresentation(String[] texts) {
     super();
 
     setTheme(new MongoDarkTheme());
@@ -54,6 +54,6 @@ public class LuceneTextPresentation extends ProcessCene {
 
   public static void main(String[] args) {
     // Each command-line argument is a string to present; see bin/processcene
-    ProcessCene.run(new LuceneTextPresentation(args));
+    ProcessCene.run(new LuceneOverviewPresentation(args));
   }
 }

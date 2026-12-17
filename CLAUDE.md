@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 ./gradlew run                                            # runs the default deck (org.processcene.Demo)
-./gradlew run -PmainClass=org.processcene.LuceneTextPresentation   # runs a specific deck
+./gradlew run -PmainClass=org.processcene.lucene.LuceneOverviewPresentation   # runs a specific deck
 ./gradlew build                                          # compile + (currently empty) test task
 bin/processcene <deck> [args...]                         # hackathon <text>... | mdb <uri> <db> <coll> [index] | search [uri] [db] [coll] [index] | solr <url> <collection> [facet field]
 ```
