@@ -3,8 +3,12 @@ package org.processcene.core;
 import org.processcene.mongodb.search.MongoTheme;
 import processing.core.PApplet;
 import processing.core.PFont;
+import processing.core.PGraphics;
 import processing.event.KeyEvent;
 import processing.event.MouseEvent;
+
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 
 /**
  * Wraps any slide so it draws "as it was back in the day", before Hackathon week: the original MongoTheme
@@ -16,6 +20,13 @@ import processing.event.MouseEvent;
  * around the wrapped slide's init, draw, clicks and keys, then puts the deck's theme back. Slides that branch on
  * p.theme.brand_layout (TopDocsSlide, VectorSearchSlide, DocumentAvatar) then take their original code path.
  * Everything else (steps, variations, title) passes straight through.
+ *
+ * It also draws the slide the way it was drawn back then: at pixel density 1, on an unscaled 1500x820 canvas.
+ * The slide draws into an offscreen buffer (p.g points at it meanwhile; every p.image/p.text goes through p.g),
+ * then the buffer goes to the window as one image. Today's window is density 2 on Retina and scaled to fit, and
+ * Java2D resamples every image() under either; Top Docs draws all 21,349 movies each frame, which took
+ * 1-3 s per frame that way instead of ~20 ms, so the falling documents crawled. Text is softer than on the
+ * deck's other slides, as it was at density 1.
  */
 public class RetroSlide implements Slide {
   private static MongoTheme retro_theme;
@@ -23,6 +34,7 @@ public class RetroSlide implements Slide {
 
   private final Slide slide;
   private ProcessCene p;
+  private PGraphics buffer;   // density 1, 1500x820: where the wrapped slide draws
 
   public RetroSlide(Slide slide) {
     this.slide = slide;
@@ -45,17 +57,39 @@ public class RetroSlide implements Slide {
 
   @Override
   public void draw(ProcessCene p, int step) {
+    if (buffer == null) {
+      buffer = p.createGraphics(p.width, p.height);
+      buffer.pixelDensity = 1;   // createGraphics inherits the window's density; the OG slides drew at 1
+      buffer.setSize(p.width, p.height);
+    }
     retro(() -> {
+      PGraphics window = p.g;
+      buffer.beginDraw();
+      p.g = buffer;
+      try {
+        p.background(retro_theme.background);
+        p.textFont(retro_font, 20);
+        p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+        p.fill(retro_theme.foreground);
+        p.stroke(0);
+        p.strokeWeight(1);
+        slide.draw(p, step);
+      } finally {
+        p.g = window;
+        buffer.endDraw();
+      }
+
+      // One image to the window, under the deck's canvas scale; bilinear keeps this ~20 ms (bicubic doubles it)
       p.background(retro_theme.background);
+      Graphics2D g2 = (Graphics2D) p.g.getNative();
+      Object hint = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+      g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+      g2.drawImage(buffer.image, 0, 0, p.width, p.height, null);
+      if (hint != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
+
+      // The footer goes on the window, so it can drop into the letterbox bars like every other footer
       p.textFont(retro_font, 20);
       p.textAlign(PApplet.LEFT, PApplet.BASELINE);
-      p.fill(retro_theme.foreground);
-      p.stroke(0);
-      p.strokeWeight(1);
-
-      p.push();
-      slide.draw(p, step);
-      p.pop();
       drawFooter(p, step);
     });
   }
