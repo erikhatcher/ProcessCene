@@ -91,7 +91,7 @@ USAGE
 # To give a deck a short name, add a case here and a line to usage().
 deck_class() {
   case "$1" in
-    hackathon) echo org.processcene.HackathonPresentation ;;
+    hackathon) echo org.processcene.hackathon.HackathonPresentation ;;
     lucene)    echo org.processcene.lucene.LuceneTextPresentation ;;
     mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
     search)    echo org.processcene.AtlasDemo ;;
@@ -118,10 +118,18 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 
 # --add-modules matches applicationDefaultJvmArgs in build.gradle (Lucene's SIMD vector path).
 # --enable-native-access quiets JDK 24+ warnings about Processing loading its native libraries.
-# With mongot built in (bin/install mongot), its jar goes first: it bundles its own Lucene fork and
-# MongoDB driver, and its copies of those classes must win over ours.
+# With mongot built in (bin/install mongot), only the mongot decks (org.processcene.mongodb.mongot.*) get its
+# jar, and first: it bundles its own Lucene fork and MongoDB driver, and its copies of those classes must win
+# over ours. Every other deck runs without it: the jar registers a Lucene vector format compiled with Java 21
+# preview features, which breaks any vector index (Demo's Vectors slide) on other JVMs or without --enable-preview.
 CLASSPATH_="$INSTALL/lib/*"
-[[ -f "$INSTALL/lib/mongot.jar" ]] && CLASSPATH_="$INSTALL/lib/mongot.jar:$CLASSPATH_"
+if [[ -f "$INSTALL/lib/mongot.jar" ]]; then
+  if [[ "$DECK" == org.processcene.mongodb.mongot.* ]]; then
+    CLASSPATH_="$INSTALL/lib/mongot.jar:$CLASSPATH_"
+  else
+    CLASSPATH_="$(find "$INSTALL/lib" -name '*.jar' ! -name mongot.jar | tr '\n' ':')"
+  fi
+fi
 
 run_deck() {
   "$JAVA" --add-modules jdk.incubator.vector --add-exports java.desktop/com.apple.eawt=ALL-UNNAMED --enable-native-access=ALL-UNNAMED \

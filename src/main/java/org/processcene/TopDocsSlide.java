@@ -13,9 +13,9 @@ import processing.core.PApplet;
 import processing.event.MouseEvent;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class TopDocsSlide extends BaseSlide {
@@ -23,9 +23,11 @@ public class TopDocsSlide extends BaseSlide {
   private List<DocumentAvatar> documents = new ArrayList<>();
   private SearchEngineAdapter engine;
 
-  Map<SearchRequest, SearchResponse> response_cache = new HashMap<>();
+  // Filled by the prefetch thread (see init) and by draw(), hence concurrent
+  Map<SearchRequest, SearchResponse> response_cache = new ConcurrentHashMap<>();
   private List<ResponseDocument> current_results;
-  private int show_explain_for = 0;
+  private int show_explain_for = 0;    // pinned by clicking a ranked document's icon
+  private int hover_explain_for = 0;   // the ranked result whose icon is under the mouse
   private int last_step = -1;
   private List<SearchRequest> search_requests;
 
@@ -76,8 +78,9 @@ public class TopDocsSlide extends BaseSlide {
       ResponseDocument result = current_results.get(i);
       DocumentAvatar da = documents.get(result.id - 1);
 
-      int diff_x = Math.abs(event.getX() - da.x);
-      int diff_y = Math.abs(event.getY() - da.y);
+      // canvas coordinates: event.getX()/getY() are window pixels, which differ once the canvas is scaled
+      int diff_x = Math.abs(p.mouseX - da.x);
+      int diff_y = Math.abs(p.mouseY - da.y);
 
       if (diff_x < 20 && diff_y < 20) {
         show_explain_for = result.id;
@@ -113,6 +116,31 @@ public class TopDocsSlide extends BaseSlide {
       document.home_y = y;
 //      document.on = (i % 1000 == 0) ? true : false; // ThreadLocalRandom.current().nextInt(0,2) != 1 ? true : false;
     }
+
+    // Run every step's query in the background now, so stepping through doesn't wait on the engine
+    if (search_requests != null) {
+      Thread prefetch = new Thread(() -> {
+        for (SearchRequest request : search_requests) cachedSearch(request);
+      }, "prefetch-" + title);
+      prefetch.setDaemon(true);
+      prefetch.start();
+    }
+  }
+
+  /**
+   * The request's response, searching only once: if the prefetch thread is already running this request, draw()
+   * waits for its result rather than running the same search a second time.
+   */
+  private SearchResponse cachedSearch(SearchRequest request) {
+    return response_cache.computeIfAbsent(request, r -> {
+      try {
+        return engine.search(r);
+      } catch (RuntimeException e) {
+        SearchResponse failed = new SearchResponse();
+        failed.error = e.toString();
+        return failed;
+      }
+    });
   }
 
 
@@ -133,6 +161,7 @@ public class TopDocsSlide extends BaseSlide {
       last_step = step;
     }
 
+    hover_explain_for = 0;
     for (int i = 0; i < documents.size(); i++) {
       // reset each avatar
       DocumentAvatar da = documents.get(i);
@@ -149,13 +178,9 @@ public class TopDocsSlide extends BaseSlide {
       // search
       // turn on/off the avatars
 
-      // TODO: !! - cache results so every draw() isn't doing a search
+      // Prefetched in init; cachedSearch searches here only if the prefetch hasn't reached this step yet
       SearchRequest request = search_requests.get(query_index);
-      SearchResponse response = response_cache.get(request);
-      if (response == null) {
-        response = engine.search(request);
-        response_cache.put(request, response);
-      }
+      SearchResponse response = cachedSearch(request);
 
       max_score = response.max_score;
 
@@ -240,21 +265,15 @@ public class TopDocsSlide extends BaseSlide {
               p.text(doc.title, doc.x, doc.y);
               p.text("" + doc.score, doc.x + 50 + score_width - p.textWidth("" + doc.score), doc.y + p.textAscent() + p.textDescent());
 
+              // Hot spot: the document's icon (30x30, drawn by draw_as_doc at doc.x, doc.y)
+              if (p.mouseX >= doc.x && p.mouseX <= doc.x + 30 && p.mouseY >= doc.y && p.mouseY <= doc.y + 30) {
+                hover_explain_for = doc.id;
+              }
+
             } else {
               p.text(doc.id, doc.x, doc.y);
             }
             doc.draw_as_doc(p);
-
-            if (show_explain_for != 0) {
-              DocumentAvatar da = documents.get(show_explain_for - 1);
-
-              p.fill(p.theme.color_by_name("lavender"));
-              p.rect(100, 75, p.width, p.height);
-
-              p.fill(p.theme.foreground);
-              p.stroke(p.theme.foreground);
-              p.text(da.title + ":\n" + da.explain, 100, 75 + p.textAscent() + p.textDescent());
-            }
 
           } else {
             // Not a match, drop to the bottom and disappear
@@ -271,6 +290,20 @@ public class TopDocsSlide extends BaseSlide {
 
           break;
       }
+    }
+
+    // The explain for the pinned (clicked) result, else the hovered one: the engine's per-document explanation,
+    // formatted (MongoDB: the scoreDetails tree; Solr: explain style=text; Lucene: Explanation.toString)
+    int explain_for = show_explain_for != 0 ? show_explain_for : hover_explain_for;
+    if (step > 0 && explain_for != 0) {
+      DocumentAvatar da = documents.get(explain_for - 1);
+
+      p.fill(p.theme.color_by_name("lavender"));
+      p.rect(100, 75, p.width, p.height);
+
+      p.fill(p.theme.foreground);
+      p.stroke(p.theme.foreground);
+      p.text(da.title + ":\n" + da.explain, 100, 75 + p.textAscent() + p.textDescent());
     }
 
     super.draw(p, step);

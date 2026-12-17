@@ -23,6 +23,8 @@ public class ProcessCene extends PApplet {
   public String window_title_prefix = "ProcessCene";
   protected List<Slide> slides = new ArrayList<>();
   public boolean show_footer = true;
+  /** The talk's running time, in the footer's lower-left; starts on the first forward move. */
+  public final PresentationTimer timer = new PresentationTimer();
   private int current_slide_index = 0;
   public Theme theme = resolveTheme(null);
   private final KeyMap key_map = KeyMap.load();
@@ -109,7 +111,6 @@ public class ProcessCene extends PApplet {
 
   private String last_slide_error = null;
 
-  // Log a slide exception once (draw() runs at 20fps, so don't repeat the same trace every frame)
   /**
    * A slide that throws part way through draw() leaves its push()/pushMatrix() calls unpopped, and they pile up
    * frame after frame until every slide, even a healthy one, fails with "pushMatrix() cannot use push more than
@@ -133,6 +134,7 @@ public class ProcessCene extends PApplet {
     resetMatrix();
   }
 
+  // Log a slide exception once (draw() runs at 20fps, so don't repeat the same trace every frame)
   private void reportSlideError(String where, Slide slide, Exception e) {
     String signature = where + ":" + slide.getTitle() + ":" + e;
     if (!signature.equals(last_slide_error)) {
@@ -193,6 +195,11 @@ public class ProcessCene extends PApplet {
 
   boolean isExporting() {
     return exporter != null && !exporter.isDone();
+  }
+
+  /** Whether footers should show the timer: wherever a footer shows (the footer key hides both), never in exports. */
+  public boolean timerVisible() {
+    return show_footer && current_slide_index > 0 && !isExporting();
   }
 
   /** Called by HtmlExporter when it is done (index == null: cancelled or failed). */
@@ -442,9 +449,12 @@ public class ProcessCene extends PApplet {
         text(variation_text, width - textWidth(variation_text) - 10, height - 3 * (textAscent()));
       }
 
+      float timer_x = 10;
       if (theme.footer_logo != null) {
         image(theme.footer_logo, 10, height - theme.footer_logo.height - 2);
+        timer_x += theme.footer_logo.width + 10;
       }
+      if (timerVisible()) timer.drawPlain(this, timer_x, height - textDescent(), g.fillColor);
       pop();
     }
 
@@ -656,6 +666,11 @@ public class ProcessCene extends PApplet {
 
   /** What each navigation action does. Which keys trigger them is up to the KeyMap (Esc menu). */
   private void perform(KeyMap.Action action) {
+    // The talk starts with the first move forward; the timer ignores later ones
+    switch (action) {
+      case NEXT, NEXT_SLIDE, NEXT_STEP, NEXT_VARIATION -> timer.start();
+      default -> { }
+    }
     Slide current_slide = slides.get(current_slide_index);
     switch (action) {
       // Move forward one step at a time, advance slide when at end
@@ -732,6 +747,10 @@ public class ProcessCene extends PApplet {
 
       case FULLSCREEN:
         toggleFullscreen();
+        break;
+
+      case RESET_TIMER:
+        timer.reset();
         break;
     }
   }

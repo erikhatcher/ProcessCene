@@ -109,7 +109,7 @@ public class AtlasTopDocsSlide extends BaseSlide {
   @Override
   public void draw(ProcessCene p, int step) {
     super.draw(p, step);
-    MongoDarkTheme t = (MongoDarkTheme) p.theme;
+    MongoDarkTheme t = MongoDarkTheme.of(p);
     int now = p.millis();
 
     if (step != shown_step) {

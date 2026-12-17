@@ -1,14 +1,17 @@
-package org.processcene;
+package org.processcene.hackathon;
 
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.processcene.AllAnalyzersSlide;
+import org.processcene.QueryRunnerSlide;
+import org.processcene.SetupDeck;
+import org.processcene.SimilaritySlide;
+import org.processcene.TopDocsSlide;
 import org.processcene.core.*;
-import org.processcene.hackathon.BranchStatsSlide;
-import org.processcene.hackathon.FinesseSlide;
-import org.processcene.hackathon.TeamSlide;
 import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.InvertedIndexSlide;
 import org.processcene.lucene.LuceneAnalyzer;
+import org.processcene.lucene.VectorSearchSlide;
 import org.processcene.mongodb.search.AsYouTypeSlide;
 import org.processcene.mongodb.search.AtlasTitleSlide;
 import org.processcene.mongodb.search.AtlasTopDocsSlide;
@@ -21,6 +24,7 @@ import org.processcene.mongodb.search.SectionSplashSlide.Style;
 import org.processcene.solr.SolrTaggerSlide;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -39,8 +43,8 @@ public class HackathonPresentation extends ProcessCene {
 
     setTheme(new MongoDarkTheme());
 
-    add(new GalaxyTitleSlide("ProcessCene", "MONGODB E&L HACKATHON  ·  DECEMBER 2026  ·  TEAM SEARCHVIZ",
-        "PROCESS", "CENE.",
+    add(new GalaxyTitleSlide("Hackathon Presentation", "MONGODB E&L HACKATHON  ·  DECEMBER 2026  ·  TEAM SEARCHVIZ",
+        "PROCESs", "sCENE",
         "Search, visualized: Lucene, MongoDB Search etc, running live.",
         "Erik Hatcher  ·  Pavel Duchovny  ·  Diego Freniche  ·  Afi Gbadago", 1600));
     add(new BulletPointsSlide("Agenda", new String[]{
@@ -70,8 +74,27 @@ public class HackathonPresentation extends ProcessCene {
 
   /** Erik: ProcessCene, the team, the mission, and a few razzle dazzle slides. */
   private void intro(String[] texts_to_analyze) {
+    String text = (texts_to_analyze == null || texts_to_analyze.length == 0) ? "purple rain" : texts_to_analyze[0];
+
     add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
         "INTRODUCING\nPROCESSCENE.", "Presentations that run the search engine, live.", Style.WARP));
+
+    // Retro: three OG slides as they looked before Hackathon week, wrapped in RetroSlide (the original theme).
+    // Top Docs needs MONGODB_URI; it gets its own movies adapter, so its falling avatars are its own.
+    if (MongoDBSearchAdapter.uriFromEnv() != null) {
+      add(new RetroSlide(new TopDocsSlide("Top Docs: purple rain", new MongoDBSearchAdapter("sample_mflix", "movies"),
+          load_search_request_sets("relevancy_evolution.json").get("purple rain"))));
+    }
+    // The query (45°) is nearest doc 2 by Euclidean distance (0.39 vs 0.57), but nearest doc 1 by angle,
+    // so by cosine (13° vs 40°): long doc 1 points almost the same way, short doc 2 sits close by.
+    // k = 1, so only the winner lights up: doc 2 for Euclidean, doc 1 for Cosine.
+    add(new RetroSlide(new VectorSearchSlide("Vectors",
+        List.of(new float[]{0.53f, 0.85f}, new float[]{0.6f, 0.05f}), new float[]{0.32f, 0.32f}).k(1)));
+    // ShowAndTellPresentation's "Analysis Overview" (then AllyzersSlide): every Lucene analyzer, one row each
+    add(new RetroSlide(new AllAnalyzersSlide("Analysis Overview", new LuceneAnalyzer(), text)));
+
+    add(new AboutProcessCeneSlide("About ProcessCene"));
+
     add(new TeamSlide("The team", "TEAM SEARCHVIZ  ·  TM-106", List.of(
         new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
         new TeamSlide.Member("Pavel Duchovny", "Pavel's Preso", "The Galaxy theme across every deck, the $search query panel, HTML export."),
@@ -84,32 +107,26 @@ public class HackathonPresentation extends ProcessCene {
         "Live against Lucene, MongoDB Search (even mongot in the JVM), and Solr",
         "Point it at your own MongoDB, and see your data searched"
     }));
-    add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
-        Map.of("AfiMaameDufie", "Afi Gbadago")));
-    razzleDazzle(texts_to_analyze);
-  }
 
-  /**
-   * Erik's razzle dazzle: sample_mflix.movies searched live (only when MONGODB_URI is set, so the deck
-   * still runs without it), down into the Lucene internals, and bin/processcene setup driving it all.
-   */
-  private void razzleDazzle(String[] texts_to_analyze) {
-    // sample_mflix.movies, live: 21,349 movies as a galaxy, then $search lighting them up
+    // Down into the Lucene internals: analysis, then the inverted index it builds
+    LuceneAnalyzer analyzers = new LuceneAnalyzer();
+    add(new AllAnalyzersSlide("Analysis: " + text, analyzers, text));
+
+    add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
+        "Searching High and Low", "Searched and Found", "The Search Continues", "Searches the Index"), "lucene.standard").stepPerDocument(false));
+    add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
+        "Searching High and Low", "Searched and Found", "The Search Continues", "Searches the Index"), "lucene.english"));
+
     if (MongoDBSearchAdapter.uriFromEnv() != null) {
       // As you type, over the "entities" collection that bin/processcene setup entities builds
       MongoDBSearchAdapter entities = new MongoDBSearchAdapter("sample_mflix", "entities",
           List.of(new Document("$limit", 1)));
-      add(new AsYouTypeSlide("compound vs. autocomplete", entities, "compound", entities, "autocomplete", "keanu"));
+      String query = "keanu";
+      if (texts_to_analyze.length > 0) query = texts_to_analyze[0];
+      add(new AsYouTypeSlide("compound vs. autocomplete", entities, "compound", entities, "autocomplete", query));
     }
-
-    // Down into the Lucene internals: analysis, then the inverted index it builds
-    LuceneAnalyzer analyzers = new LuceneAnalyzer();
-    String text = texts_to_analyze.length > 0 ? texts_to_analyze[0] : "Singin' in the Rain";
-    add(new AllAnalyzersSlide("Analysis: " + text, analyzers, text));
-
-    add(new InvertedIndexSlide("Inverted index: movie titles", movieTitles(
-        "Purple Rain", "Singin' in the Rain", "Rain Man", "The Purple Rose of Cairo"), "lucene.english"));
   }
+
 
   private static List<DocumentAvatar> movieTitles(String... titles) {
     List<DocumentAvatar> docs = new java.util.ArrayList<>();
@@ -127,25 +144,30 @@ public class HackathonPresentation extends ProcessCene {
   private void pavel(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Pavel's Preso", 2, "SECTION 02  ·  PAVEL DUCHOVNY",
         "PAVEL'S\nPRESO.", null, Style.RAIN));
-    add(new PlaceholderSlide("Pavel's Preso", "Pavel", "HackathonPresentation.pavel()",
-        "The Galaxy theme rollout",
-        "The mongosh-style $search query panel",
-        "Export a deck to HTML (PR #10)"));
+    add(new PavelSlide(PavelSlide.Kind.GALAXY));
+    add(new PavelSlide(PavelSlide.Kind.QUERY));
+    add(new PavelSlide(PavelSlide.Kind.EXPORT));
+    add(new PavelSlide(PavelSlide.Kind.CONTEXT));
 
     // Pavel - I put these here as a starting point, since you really brought the TopDocs slides to life!
-    MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies");
-    movies.fetch_explain = false;  // these slides use per-doc scoreDetails, not explain()
-    add(new AtlasTitleSlide("Search, Visualized", movies, "sample_mflix.movies"));
-    Map<String, List<SearchRequest>> relevancy = load_search_request_sets("relevancy_evolution.json");
-    add(new AtlasTopDocsSlide("Top Docs: purple rain", movies, relevancy.get("purple rain"), "purple rain",
-        "sample_mflix.movies"));
+    // (only with MONGODB_URI set, so the deck still runs without MongoDB)
+    // sample_mflix.movies, live: 21,349 movies as a galaxy, then $search lighting them up
+    if (MongoDBSearchAdapter.uriFromEnv() != null) {
+      MongoDBSearchAdapter movies = new MongoDBSearchAdapter("sample_mflix", "movies");
+      movies.fetch_explain = false;  // these slides use per-doc scoreDetails, not explain()
+      add(new AtlasTitleSlide("Search, Visualized", movies, "sample_mflix.movies"));
+      Map<String, List<SearchRequest>> relevancy = load_search_request_sets("relevancy_evolution.json");
+      add(new AtlasTopDocsSlide("Top Docs: purple rain", movies, relevancy.get("purple rain"), "purple rain",
+          "sample_mflix.movies"));
+    }
   }
 
   /** Diego's section. */
   private void diego(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Diego's Demo", 3, "SECTION 03  ·  DIEGO FRENICHE",
         "DIEGO'S\nDEMO.", null, Style.CONSTELLATION));
-    add(new PlaceholderSlide("Diego's Demo", "Diego", "HackathonPresentation.diego()"));
+    add(new DiegoSlide(DiegoSlide.Kind.DOCKER));
+    add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
   }
 
   /** Afi's section. */
@@ -161,15 +183,53 @@ public class HackathonPresentation extends ProcessCene {
   private void outro(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Outro", 5, "SECTION 05  ·  ERIK HATCHER",
         "THAT'S A\nWRAP.", "What a week.", Style.GALAXY));
-    add(new PlaceholderSlide("What we built", "Erik", "HackathonPresentation.outro()",
-        "A summary of the week on the Hackathon branch",
-        "Setup as a deck; mongot in the JVM; index options, side by side"));
+    add(whatWeBuilt());
 
     // bin/processcene setup, driving it all: the live status of every service and data set
     add(SetupDeck.overviewSlide());
 
+    add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
+        Map.of("AfiMaameDufie", "Afi Gbadago")));
+
     add(new GalaxyTitleSlide("Thank you", "TEAM SEARCHVIZ  ·  TM-106", "THANK", "YOU.",
         "github.com/erikhatcher/ProcessCene", "Questions?", 1600));
+  }
+
+  /** The week on the Hackathon branch, four cards dealt in one per step; initials say who built what. */
+  private static WhatWeBuiltSlide whatWeBuilt() {
+    Map<String, String> people = new LinkedHashMap<>();
+    people.put("EH", "Erik Hatcher");
+    people.put("PD", "Pavel Duchovny");
+    people.put("DF", "Diego Freniche");
+    people.put("AG", "Afi Gbadago");
+    Map<String, String> colors = Map.of("EH", "accent", "PD", "blue", "DF", "amber", "AG", "purple");
+    return new WhatWeBuiltSlide("What we built", "HACKATHON WEEK  ·  MAIN..HACKATHON", List.of(
+        new WhatWeBuiltSlide.Card("SETUP", "Run it anywhere", List.of(
+            new WhatWeBuiltSlide.Item("Devcontainer: MongoDB Search, Solr, data", "DF"),
+            new WhatWeBuiltSlide.Item("bin/install: local MongoDB + Search, Solr", "EH"),
+            new WhatWeBuiltSlide.Item("Setup as a deck, with live status", "EH"),
+            new WhatWeBuiltSlide.Item("mongot in the JVM", "EH"),
+            new WhatWeBuiltSlide.Item("MONGODB_URI and SOLR_URL everywhere", "EH", "DF"))),
+        new WhatWeBuiltSlide.Card("ON STAGE", "Present it", List.of(
+            new WhatWeBuiltSlide.Item("The Galaxy theme, on every deck", "PD"),
+            new WhatWeBuiltSlide.Item("Fullscreen, any screen, one canvas", "AG"),
+            new WhatWeBuiltSlide.Item("Key bindings menu", "AG"),
+            new WhatWeBuiltSlide.Item("One bad slide can't sink the deck", "AG"),
+            new WhatWeBuiltSlide.Item("Presentation timer", "EH"),
+            new WhatWeBuiltSlide.Item("Retro slides, as they were", "EH"))),
+        new WhatWeBuiltSlide.Card("AFTER THE TALK", "Share it", List.of(
+            new WhatWeBuiltSlide.Item("Export to HTML: an offline player + ZIP", "PD"),
+            new WhatWeBuiltSlide.Item("Capture a deck tour as a movie", "EH"),
+            new WhatWeBuiltSlide.Item("context/: shared notes for people and agents", "DF", "PD"),
+            new WhatWeBuiltSlide.Item("HOWTO-RUN and a README HOWTO", "DF", "EH"))),
+        new WhatWeBuiltSlide.Card("NEW SLIDES", "See search", List.of(
+            new WhatWeBuiltSlide.Item("The $search query panel, colour-coded", "PD"),
+            new WhatWeBuiltSlide.Item("As you type: compound vs. autocomplete", "EH"),
+            new WhatWeBuiltSlide.Item("Index options, side by side", "EH"),
+            new WhatWeBuiltSlide.Item("Field storage, byte by byte", "EH"),
+            new WhatWeBuiltSlide.Item("Facets with real match counts", "EH"),
+            new WhatWeBuiltSlide.Item("Solr Tagger over GeoNames", "EH")))),
+        people, colors);
   }
 
   /** The deck's earlier slides, parked: pull the best into the sections above, or move them to Demo. */

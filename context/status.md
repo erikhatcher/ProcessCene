@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-17_
 
 ## Current state
 - App builds and runs on JDK 21. `Demo` (the default deck) is the no-services smoke test: clean, no
@@ -9,6 +9,55 @@ _Last updated: 2026-12-16_
   `InvertedIndexSlide` defaulting to analyzer name `"Standard"`, which `LuceneAnalyzer` doesn't have
   (it has `lucene.keyword`, `lucene.standard`, `StandardNGram`); the default is now
   `"lucene.standard"` (c59f3f2). Background in `notes/demo-analyzer-bug.md`.
+
+## The team talk: `HackathonPresentation` (Erik, 2026-12-17)
+- `bin/processcene hackathon` is the 10-minute talk: title, agenda, then five sections, each its own method
+  (`intro`, `pavel`, `diego`, `afi`, `outro`) so everyone edits only theirs. Keys `i` `p` `d` `a` `o` jump
+  to the sections. Each section opens with a `SectionSplashSlide`; teammates start with a `PlaceholderSlide`
+  (Pavel's also has the movies galaxy and Top Docs "purple rain" to start from). MongoDB slides appear only
+  with `MONGODB_URI` set, so the deck runs anywhere. The deck's earlier slides are parked in `oldSlides()`.
+- Intro (Erik) is done: the splash, then three retro slides in the original white look from before Hackathon week: Top Docs
+  "purple rain" (all the movies fall Matrix-style, matches fly into a ranked list; hover a result's icon for
+  its explain; needs `MONGODB_URI`), Vectors (Euclidean and cosine each pick a different document), and the
+  every-analyzer "Analysis Overview". Then the new animated
+  `AboutProcessCeneSlide` (the Processing logo draws itself, the Lucene logo assembles from particles; move the
+  mouse through it, the particles scatter and spring back), the team, the mission, and live demos: Lucene analysis, an inverted index of four "search" titles twice
+  (`lucene.standard`, then `lucene.english` to show stemming), and compound vs. autocomplete typing (with
+  `MONGODB_URI`). The analysis text is the first command-line argument, else "purple rain".
+- New for any deck: wrap a slide in `new RetroSlide(...)` (in `core`) to show it in the original theme.
+- `HackathonPresentation` and the hackathon-only slides now live in `org.processcene.hackathon`.
+- Afi's Finesse is done (PR #14, merged): three animated `FinesseSlide`s (fullscreen on any screen, key
+  bindings rebound live, one canvas scaled to any window).
+- Outro (Erik): "What we built" (still a placeholder), the live setup overview, this week's commits by
+  person (`BranchStatsSlide`, from git), and Thank you.
+- Pavel's section is done (PR #15, merged 2026-12-17): four animated `PavelSlide`s (Galaxy theme, the `$search`
+  query panel, Export to HTML, the shared `context/` structure), then the live movies galaxy and Top Docs with
+  `MONGODB_URI`. Review nits are on the PR.
+- Still a placeholder: `diego()`; `d` jumps there.
+- **Presentation timer** (every deck): elapsed time in the footer's lower-left. It starts on your first move
+  forward, so time on the title slide doesn't count, and blinks 4 times just after each full minute. `T`
+  (Shift+t) resets it to 0:00; `f` hides it with the footer. Rebind under Esc → Key bindings.
+- Faster start: the as-you-type slide and the retro Top Docs run their queries in the background, so the
+  deck opens about 3–4 s sooner with `MONGODB_URI`.
+- Rehearse: `bin/processcene hackathon "The Matrix"` (any text works; it feeds analysis and as-you-type).
+
+## Fixed today (2026-12-16)
+- A slide that crashes mid-draw no longer takes down every slide after it (Afi, PR #14). This is what
+  happened with MongoDB unreachable.
+- Demo's Vectors slide no longer crashes after `bin/install mongot`: only the mongot decks get mongot.jar
+  now (Erik).
+- README is a short HOWTO: run, add services, pick a deck, present, share, make your own deck (Erik).
+- The light theme (`PROCESSCENE_THEME=light`) no longer crashes four slides with a `ClassCastException`
+  (issue #13, quick fix; the issue stays open for the proper fix in `Theme`). The light theme still looks
+  rough (fonts, contrast); tabled until after the talk (Erik).
+
+## Setup works with the devcontainer too (Erik, 2026-12-16)
+- `bin/processcene setup` checks the services themselves, so it reports correctly with `bin/install`'s
+  containers, Diego's devcontainer stack on the host, or inside its app container (through `MONGODB_URI` and
+  `SOLR_URL`). The GeoNames check works on standalone Solr cores and SolrCloud. When the stack provides a
+  service, Enter shows its `docker compose` command instead of running `bin/install` on top of it.
+- Next (TODO, with Diego): make `.devcontainer/docker-compose.yml` the one definition of the services and
+  `bin/install` a wrapper around it.
 
 ## Deck consolidation (Erik, 2026-12-14)
 - Old talks deleted: `SearchOffsitePresentation`, `RedMonkPresentation`, `Season1`/`S1E2`, the workshop
@@ -33,7 +82,7 @@ What changed:
   `brand_layout`) plus semantic colors (`accent`, `muted`, `axis`, `token_*`). Slides branch on
   `p.theme.brand_layout`, so the light theme renders as before.
 - Restyled: `AllyzersSlide`, `VectorSearchSlide`, `InvertedIndexSlide`, `DocumentsSlide`, `DocumentAvatar`
-  (badges), `AboutProcessCene`, `LoveLuceneSlide`, `SplashSlide`, `BulletPointsSlide`, `FacetsSlide`,
+  (badges), `AboutProcessCeneSlide`, `LoveLuceneSlide`, `SplashSlide`, `BulletPointsSlide`, `FacetsSlide`,
   `QueryRunnerSlide`, `AnalysisSlide`, `TableOfContentsSlide`, `SimilaritySlide`, `QueryParsingSlide`;
   `TopDocsSlide` delegates to `AtlasTopDocsSlide`; new `GalaxyTitleSlide`.
 - Checked on screen: `FundamentalsCene`, `Demo`, `SearchOffsitePresentation`, `RedMonkPresentation`,
@@ -77,10 +126,10 @@ What changed:
 ## Who is doing what
 | Person | Focus |
 |---|---|
-| Erik | Lucene slides: `LuceneTextPresentation`, hover details on `AllyzersSlide` / `InvertedIndexSlide`, `FieldStorageSlide` |
-| Diego | _tbd_ |
-| Pavel | HTML export with a destination picker: merged ([PR #10](https://github.com/erikhatcher/ProcessCene/pull/10)) |
-| Afi | Screen resolution and fullscreen: merged (PR #11) |
+| Erik | The team talk (`HackathonPresentation`): intro done, outro nearly; the presentation timer; merged Pavel's section (PR #15) |
+| Diego | Devcontainer stack merged (PR #12); Diego's Demo section of the talk |
+| Pavel | Pavel's Preso section of the talk: merged (PR #15); earlier, HTML export ([PR #10](https://github.com/erikhatcher/ProcessCene/pull/10)) |
+| Afi | Afi's Finesse section of the talk: merged (PR #14); earlier, fullscreen (PR #11) |
 
 ## Blockers
 - None. Everyone on the team now has write access to the repo (issue #3 resolved).

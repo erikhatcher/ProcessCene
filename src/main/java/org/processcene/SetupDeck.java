@@ -7,6 +7,11 @@ import org.processcene.mongodb.search.MongoDBSearchAdapter;
 import org.processcene.mongodb.search.MongoDarkTheme;
 import org.processcene.mongodb.search.Setup;
 import org.processcene.solr.SolrConfig;
+import com.mongodb.ConnectionString;
+import com.mongodb.MongoClientSettings;
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoClients;
+import org.bson.Document;
 import processing.core.PApplet;
 import processing.event.KeyEvent;
 
@@ -42,6 +47,13 @@ import java.util.regex.Pattern;
  * at each step, which drives the progress bar, and curl's and git's progress meters fill it in within a step.
  * The entities task runs Setup.entities in-process. Tasks run on their own threads; draw() only reads their
  * state. Closing the window stops anything still running.
+ * <p>
+ * The same deck works wherever the services come from ({@link Services}): containers bin/install started,
+ * Diego's devcontainer stack ({@code .devcontainer/docker-compose.yml}, Compose project "processcene") on this
+ * host, or, inside the devcontainer's app container where there is no Docker, whatever MONGODB_URI and SOLR_URL
+ * point at. Solr is always checked through SOLR_URL, standalone (cores) or SolrCloud (collections) alike. When
+ * the stack provides a service, Enter shows its docker compose command instead of running bin/install on top
+ * of it (that would clash on its ports).
  */
 public class SetupDeck extends ProcessCene {
   private static final String SOLR = SolrConfig.baseUrl() + "/solr";
@@ -61,6 +73,15 @@ public class SetupDeck extends ProcessCene {
             + "github.com/mongodb/mongot, loaded with the sample data (sample_mflix and friends). Client "
             + "connections may skip TLS, so mongodb://localhost:27017 works.") {
       Check check() {
+        if (!Services.dockerHere()) {
+          // Inside the devcontainer (or anywhere without Docker): the service is wherever MONGODB_URI points
+          if (uri == null) return new Check(false, "no Docker here, and MONGODB_URI isn't set");
+          String s = Services.mongoStatus(uri);
+          return new Check(s.startsWith("answering"), s);
+        }
+        if (Services.stackRuns("mongod", "mongot")) {
+          return new Check(true, "the devcontainer stack's mongod and mongot are running");
+        }
         String running = sh("docker", "ps", "-q", "--filter", "status=running",
             "--filter", "name=^mongod-community$", "--filter", "name=^mongot-community$");
         if (running == null) return new Check(false, "Docker isn't answering");
@@ -68,23 +89,36 @@ public class SetupDeck extends ProcessCene {
         return (n == 2) ? new Check(true, "mongod-community and mongot-community are running")
             : new Check(false, n + " of 2 containers running");
       }
+
+      String providedElsewhere() {
+        return Services.providedElsewhere("mongod");
+      }
     });
     tasks.add(new ShellTask(root, "solr", "Apache Solr",
         "Apache Solr from the official solr:latest Docker image, on " + SOLR + ". The Solr decks and slides "
             + "(bin/processcene solr, the Solr Tagger) talk to it there.") {
       Check check() {
-        return get(SOLR + "/admin/info/health") != null ? new Check(true, "answering at " + SOLR)
-            : new Check(false, "nothing answering at " + SOLR);
+        if (get(SOLR + "/admin/info/health") == null) return new Check(false, "nothing answering at " + SOLR);
+        String from = Services.dockerHere() && Services.stackRuns("solr") ? "  (the devcontainer stack)" : "";
+        return new Check(true, "answering at " + SOLR + from);
+      }
+
+      String providedElsewhere() {
+        return Services.providedElsewhere("solr");
       }
     });
     tasks.add(new ShellTask(root, "solr.tagger", "Solr Tagger: GeoNames",
         "A \"geonames\" collection in the local Solr (bin/install solr), with a \"tagger\" configset and /tag handler, loaded with "
             + "the GeoNames cities of 1000+ people (CC BY 4.0), for the Solr Tagger slide. Needs Solr running.") {
       Check check() {
-        String list = get(SOLR + "/admin/collections?action=LIST");
-        if (list == null) return new Check(false, "needs Solr (not answering at " + SOLR + ")");
-        return list.contains("\"geonames\"") ? new Check(true, "the geonames collection exists")
-            : new Check(false, "no geonames collection yet");
+        if (get(SOLR + "/admin/info/health") == null) return new Check(false, "needs Solr (not answering at " + SOLR + ")");
+        long n = Services.solrCount(SOLR, "geonames");
+        if (n < 0) return new Check(false, "no geonames collection yet");
+        return new Check(n > 0, "geonames: " + String.format("%,d", n) + " docs");
+      }
+
+      String providedElsewhere() {
+        return Services.providedElsewhere("solr");
       }
     });
     tasks.add(new EntitiesTask(uri));
@@ -273,8 +307,18 @@ public class SetupDeck extends ProcessCene {
       this.root = root;
     }
 
+    /** Why bin/install shouldn't run here (another setup provides the service), or null. */
+    String providedElsewhere() {
+      return null;
+    }
+
     @Override
     void perform(boolean force) throws Exception {
+      String elsewhere = providedElsewhere();
+      if (elsewhere != null) {
+        log(elsewhere);
+        throw new IOException(elsewhere);
+      }
       File install = new File(root, "bin/install");
       if (!install.canExecute()) throw new IOException("can't find bin/install under " + root);
       ProcessBuilder pb = new ProcessBuilder(install.getPath(), key).directory(root).redirectErrorStream(true);
@@ -372,6 +416,86 @@ public class SetupDeck extends ProcessCene {
     @Override
     boolean canForce() {
       return true;
+    }
+  }
+
+  // ---------- where the services come from ----------
+
+  /**
+   * bin/install's containers, Diego's devcontainer stack (Compose project "processcene"), or, with no Docker
+   * here (the stack's app container), whatever MONGODB_URI and SOLR_URL point at.
+   */
+  static final class Services {
+    static final String PROJECT = "processcene";
+    static final String COMPOSE = "docker compose -f .devcontainer/docker-compose.yml";
+
+    static boolean dockerHere() {
+      return sh("docker", "info", "--format", "{{.ServerVersion}}") != null;
+    }
+
+    static boolean inContainer() {
+      return new File("/.dockerenv").exists();
+    }
+
+    /** Are these services of the devcontainer stack running (any of them, with none given)? */
+    static boolean stackRuns(String... services) {
+      String out = sh("docker", "ps", "--filter", "status=running", "--filter",
+          "label=com.docker.compose.project=" + PROJECT, "--format", "{{.Label \"com.docker.compose.service\"}}");
+      if (out == null) return false;
+      List<String> running = out.lines().map(String::trim).toList();
+      if (services.length == 0) return !running.isEmpty();
+      for (String s : services) if (!running.contains(s)) return false;
+      return true;
+    }
+
+    /** Why bin/install shouldn't start this service here, or null if it should. */
+    static String providedElsewhere(String service) {
+      if (!dockerHere()) {
+        return inContainer()
+            ? "No Docker in this container: the devcontainer stack provides " + service + ". On the host: " + COMPOSE + " up -d"
+            : "Docker isn't answering (start Docker Desktop)";
+      }
+      if (stackRuns(service)) {
+        return "The devcontainer stack already provides " + service + " (bin/install would clash on its ports). "
+            + "Reload its data with: FORCE=1 " + COMPOSE + " run --rm sample-data";
+      }
+      return null;
+    }
+
+    /** "answering at host:port · N movies, M search indexes" (sample_mflix.movies), or why not. No credentials shown. */
+    static String mongoStatus(String uri) {
+      ConnectionString cs;
+      try {
+        cs = new ConnectionString(uri);
+      } catch (Exception e) {
+        return "MONGODB_URI isn't a valid connection string";
+      }
+      String hosts = String.join(",", cs.getHosts());
+      MongoClientSettings settings = MongoClientSettings.builder().applyConnectionString(cs)
+          .applyToClusterSettings(b -> b.serverSelectionTimeout(4, TimeUnit.SECONDS)).build();
+      try (MongoClient client = MongoClients.create(settings)) {
+        client.getDatabase("admin").runCommand(new Document("ping", 1));
+        var movies = client.getDatabase("sample_mflix").getCollection("movies");
+        long docs = movies.estimatedDocumentCount();
+        int indexes = 0;
+        try {
+          for (Document ignored : movies.listSearchIndexes()) indexes++;
+        } catch (Exception e) {
+          return "answering at " + hosts + "  ·  " + String.format("%,d", docs) + " movies, no Search";
+        }
+        return "answering at " + hosts + "  ·  " + String.format("%,d", docs) + " movies, " + indexes
+            + (indexes == 1 ? " search index" : " search indexes");
+      } catch (Exception e) {
+        return "nothing answering at " + hosts;
+      }
+    }
+
+    /** numFound of a core or collection, -1 if there's no such thing. */
+    static long solrCount(String solr, String name) {
+      String body = get(solr + "/" + name + "/select?q=*:*&rows=0&wt=json");
+      if (body == null) return -1;
+      Matcher m = Pattern.compile("\"numFound\"\\s*:\\s*(\\d+)").matcher(body);
+      return m.find() ? Long.parseLong(m.group(1)) : -1;
     }
   }
 
@@ -491,7 +615,12 @@ public class SetupDeck extends ProcessCene {
       docker_status = "checking...";
       Thread t = new Thread(() -> {
         String v = sh("docker", "info", "--format", "{{.ServerVersion}}");
-        docker_status = (v == null) ? "not answering (start Docker Desktop for the Docker installs)" : "running, " + v.trim();
+        if (v == null) {
+          docker_status = Services.inContainer() ? "none in this container (services: MONGODB_URI, SOLR_URL)"
+              : "not answering (start Docker Desktop for the Docker installs)";
+        } else {
+          docker_status = "running, " + v.trim() + (Services.stackRuns() ? "  ·  devcontainer stack up" : "");
+        }
       }, "setup-check-docker");
       t.setDaemon(true);
       t.start();

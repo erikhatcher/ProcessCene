@@ -44,7 +44,7 @@ public class GalaxyTitleSlide extends BaseSlide {
   @Override
   public void draw(ProcessCene p, int step) {
     super.draw(p, step);
-    MongoDarkTheme t = (MongoDarkTheme) p.theme;
+    MongoDarkTheme t = MongoDarkTheme.of(p);
 
     p.background(BG); // cover any theme backdrop: the title slide has its own galaxy
     grid(p, 48);

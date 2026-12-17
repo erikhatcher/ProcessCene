@@ -1,12 +1,69 @@
 # Erik
 
-**Current focus:** the Lucene slides: `LuceneTextPresentation`, with hover details on
-`AllyzersSlide` and `InvertedIndexSlide`, and `FieldStorageSlide`. Before that: the Solr Tagger
+**Current focus:** the team talk (`HackathonPresentation`, intro and outro, the presentation timer) for 2026-12-17. Before
+that: the Lucene slides (`LuceneTextPresentation`, `AllAnalyzersSlide`, `InvertedIndexSlide`,
+`FieldStorageSlide`). Before that: the Solr Tagger
 (`bin/install solr.tagger`, `SolrTaggerSlide`), and local MongoDB Community + Search and Solr
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
+### 2026-12-17
+- Presentation timer (`core/PresentationTimer`), done from yesterday's TODO: elapsed time in the footer's
+  lower-left (a chip in the dark footer, plain text in the original/retro footer). Starts on the first forward
+  move (next step/variation/slide), blinks 4 times over 1.5 s after each full minute (a soft glow was too
+  subtle). `T` (new `RESET_TIMER` key action) puts it back to 0:00 until the next forward move; `t` was taken
+  by the table of contents, and a global `r` would have stolen SetupDeck's refresh. `f` hides it with the
+  footer; never in HTML exports (dee187c).
+- Faster deck start (d3f3591): `AsYouTypeSlide` ran one `$search` per prefix per side during setup (30 for
+  "the purple rain", 2.8–3.8 s); each side now loads in its own background thread ("Searching…" until a
+  prefix arrives). The retro `TopDocsSlide` prefetches its six queries in `init()`, and `draw()` shares them
+  through `ConcurrentHashMap.computeIfAbsent`, so a query never runs twice. Still slow: the constructor's three
+  `MongoClient`s and two loads of all 21,349 movies (~2.5 s), parked for a `MongoDBBaseSlide` with a shared
+  client.
+- Intro order: the retro slides now come before the About slide (78d7bd7).
+- Retro Vectors made to teach the difference (200b56c): the query (0.32, 0.32) is nearest doc 2 (0.6, 0.05) by
+  Euclidean distance (0.39 vs 0.57) but nearest doc 1 (0.53, 0.85) by cosine (13° vs 40°). The old slide
+  searched with k = 2 over two documents, so both always lit up; new `VectorSearchSlide.k(int)` (default 2,
+  Demo unchanged), k = 1 on the retro slide, so only the winner lights up in each variation.
+- Merged Pavel's PR #15 (85b259e): four `PavelSlide`s (Galaxy theme, query panel, Export to HTML, `context/`).
+  Review nits for @Pash10g on the PR: "Atlas" in an on-screen caption, "three" slides where there are four,
+  the focused query panel nearly touching the captions, hardcoded colors.
+
 ### 2026-12-16
+- Retro slides in the hackathon intro, right after the About slide, as they looked before Hackathon week:
+  Top Docs "purple rain" (all 21,349 movies, matches fly into a ranked list, the rest fall away, Matrix
+  style; needs `MONGODB_URI`), the white-background Vectors slide, and ShowAndTell's "Analysis Overview"
+  (then `AllyzersSlide`). New `core/RetroSlide` wraps any slide and swaps the original `MongoTheme` into
+  `p.theme` around its init/draw/clicks/keys (plus the old footer), so the slides' own `brand_layout == false`
+  paths draw them unmodified. `TopDocsSlide` clicks now use the canvas-scaled mouse position.
+- Retro Top Docs falls at full speed again (3.5 → ~18 fps): `RetroSlide` draws the wrapped slide at
+  density 1 into a 1500x820 offscreen buffer and blits it to the window with bilinear smoothing. At
+  Retina density 2 plus the canvas scale, every one of the 21,349 icon `image()` calls was resampled
+  (64df757). Brought back the formatted-explain overlay: hover a ranked document's icon (pin it with a
+  click) (05f6c19).
+- The intro uses one analysis text: the first command-line argument, else "purple rain". The retro
+  Analysis Overview and the live analysis/inverted-index slides all use it (c3f16af).
+- Moved `HackathonPresentation` into `org.processcene.hackathon` with the team's other hackathon-only slides
+  (`bin/processcene hackathon` updated).
+- Merged Afi's PR #14: "Afi's Finesse" (`FinesseSlide`: fullscreen, key bindings, one canvas) replaces
+  the placeholder, plus a `ProcessCene.draw()` fix that pops matrices/styles a crashed slide left pushed
+  (the 32-push limit otherwise took down every slide). Review nits for @AfiMaameDufie: the new block had
+  orphaned the "Log a slide exception once" comment from `reportSlideError` (fixed in the merge), and
+  `FinesseSlide` hardcodes a few colors (window fill, grid green, window buttons) instead of the theme's.
+- Fixed Demo's Vectors slide crashing (`ServiceConfigurationError`) when `bin/install mongot` had been run:
+  mongot.jar was on every deck's classpath, and its Lucene vector format (Java 21 preview features) only
+  loads on Java 21 with `--enable-preview`. Now only `org.processcene.mongodb.mongot.*` decks get the jar,
+  in `bin/processcene` and `./gradlew run`. Not yet re-run: the mongot deck itself.
+- README rewritten as a short HOWTO: run, add services, pick a deck, present, share, make your own deck.
+- `AboutProcessCene` → `AboutProcessCeneSlide`, redesigned (flower gone): the Processing 2021 logo draws
+  itself on (native strokes from the SVG), the Lucene wordmark assembles from ~2,000 scattered particles
+  (they scatter from the mouse and spring back, a hit), then PROCESS + CENE slide in and meet, with a
+  tagline and version chips. Replays on entry. Added to the hackathon intro, right after the splash.
+- `SetupDeck` works in either environment (step 1; step 2 is a TODO): status checks go to the services
+  (Compose project label for Diego's stack, `MONGODB_URI`/`SOLR_URL` where there's no Docker), the GeoNames
+  check counts docs on a core or a collection, and Enter shows the `docker compose` command instead of
+  running `bin/install` over the stack. Toured with real Docker, no Docker, and a fake `docker` reporting
+  the stack. `pavel()`'s movies slides only with `MONGODB_URI` (the deck crashed without it).
 - `HackathonPresentation` razzle dazzle: Lucene analysis and an inverted index of movie titles in the
   intro (plus compound vs. autocomplete as you type, with `MONGODB_URI`); the movies galaxy and Top Docs
   "purple rain" moved to Pavel's section as his starting point; the live setup overview
@@ -400,6 +457,17 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
 
 ### Tooling and themes
+- Shared `MongoClient` across `MongoDBSearchAdapter`s (each opens its own now; ~0.5 s per adapter at deck
+  start). Do it with a `MongoDBBaseSlide` infrastructure. (Added 2026-12-17.)
+- One definition of the services (step 2 of making `SetupDeck` work in any environment; step 1, its
+  service-based status checks, is done): make `.devcontainer/docker-compose.yml` the only definition of
+  mongod, mongot, Solr and their data loaders, and `bin/install` a thin wrapper over it
+  (`mdb-community` = `docker compose up -d mongod mongot mongo-init sample-data`, `solr` = `up -d solr
+  solr-init`). Gains: the Solr `movies` core for free, no port clash between the two setups, no
+  mongot quick-start clone in `.install/mdb-community`; `bin/processcene` could default `MONGODB_URI` to
+  `mongodb://localhost:27017/?directConnection=true` when the stack is up. Inside the app container,
+  `SetupDeck` could run the compose commands if the Docker socket were mounted. Touches Diego's files:
+  pair with Diego. (Added 2026-12-16.)
 - One export mechanism: unify the HTML export (Esc menu / `PROCESSCENE_EXPORT`, `HtmlExporter`) with
   `PROCESSCENE_CAPTURE` (screenshots of every step + `tour.mp4`, built on the `PROCESSCENE_TOUR` walk).
   Both walk the deck step by step and grab frames; one walker with output formats (HTML player, PNGs,
@@ -410,6 +478,12 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   these today. Goes with the `Theme` item below. (Added 2026-12-16.)
 - Pull `MongoDarkTheme`'s brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
   grid) up into `Theme` so other themes render similarly; `Theme` named colors and generic bullet art.
+  Also the proper fix for issue #13 (then drop `MongoDarkTheme.of(p)`).
+- The light theme (`PROCESSCENE_THEME=light`) looks bad now (seen touring `Demo` with it, 2026-12-16):
+  fonts are larger than they used to be while the other sizes and positions didn't change (text
+  overlaps, e.g. the inverted index postings list), and some slides have background/foreground too dark
+  to read, or little contrast between text and background. Tabled for now; goes with the `Theme` item
+  above.
 - Screen resolution (Afi, ideas doc) and choosing the launch display (`--display=N` /
   `PROCESSCENE_DISPLAY`), since pixel density is fixed at launch: offered, undecided.
 - Tours sometimes skip steps when keystrokes reach the window.
@@ -455,6 +529,8 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 ### For Afi
 - Quit from the menu by keyboard: today it's arrow down to Quit + Enter. `TODO(Afi?)` in
   `SettingsMenu.keyPressed` suggests "q" (main menu only; in capture mode "q" must stay bindable).
+- `FinesseSlide`: take the hardcoded colors (`0xFF011520` window fill, `0xFF00ED64` grid, the window
+  buttons) from `p.theme.color_by_name(...)`, so the slides follow the theme. (PR #14 review, 2026-12-16.)
 
 ### Code TODOs, by file (`grep -rn TODO src/main/java`)
 37 comments in 21 files; the ones above are summarized there. The rest are small: `DocumentsSlide`
