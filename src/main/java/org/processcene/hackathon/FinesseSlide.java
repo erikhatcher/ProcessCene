@@ -15,7 +15,7 @@ import processing.core.PApplet;
  * </ul>
  */
 public class FinesseSlide extends BaseSlide {
-  public enum Kind { BEFORE_AFTER, FULLSCREEN, KEYS, ONE_CANVAS }
+  public enum Kind { BEFORE_AFTER, FULLSCREEN, KEYS, ONE_CANVAS, CUE_CARD }
 
   private static final float CANVAS_W = 1500, CANVAS_H = 820;
   private static final String[][] CAPTIONS_FULLSCREEN = {
@@ -34,7 +34,7 @@ public class FinesseSlide extends BaseSlide {
 
   private final Kind kind;
   private final String kicker;
-  private final float[] reveal = new float[3];   // 0..1 per step, eased toward 1 once the step is reached
+  private final float[] reveal = new float[4];   // 0..1 per step, eased toward 1 once the step is reached
   private float win_w = 380, win_h = 240, chrome = 1;
   private int start_ms = -1, last_frame = -10;
 
@@ -44,6 +44,7 @@ public class FinesseSlide extends BaseSlide {
       case FULLSCREEN -> "Fullscreen, any screen";
       case KEYS -> "Your keys, your deck";
       case ONE_CANVAS -> "One canvas";
+      case CUE_CARD -> "Cue card";
     });
     this.kind = kind;
     this.kicker = switch (kind) {
@@ -51,12 +52,13 @@ public class FinesseSlide extends BaseSlide {
       case FULLSCREEN -> "SECTION 04  ·  SCREEN RESOLUTION";
       case KEYS -> "SECTION 04  ·  KEY BINDINGS";
       case ONE_CANVAS -> "SECTION 04  ·  HOW IT WORKS";
+      case CUE_CARD -> "SECTION 04  ·  LIVE DEMO";
     };
   }
 
   @Override
   public int getNumberOfSteps() {
-    return 2;
+    return kind == Kind.CUE_CARD ? 3 : 2;
   }
 
   @Override
@@ -78,6 +80,7 @@ public class FinesseSlide extends BaseSlide {
       case FULLSCREEN -> drawFullscreen(p, step, intro);
       case KEYS -> drawKeys(p, step, intro);
       case ONE_CANVAS -> drawOneCanvas(p, step, intro);
+      case CUE_CARD -> drawCueCard(p, step, intro);
     }
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
     super.draw(p, step);
@@ -408,6 +411,74 @@ public class FinesseSlide extends BaseSlide {
     p.fill(p.theme.color_by_name("amber"), 255 * reveal[2]);
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
     p.text("Try it: press Esc, then Shift+F.", 80, ty + 120 + 56 + (1 - reveal[2]) * 12);
+  }
+
+  // ---------------------------------------------------------------- CUE_CARD
+
+  private static final String[][] CUE = {
+      {"a", "", "Jump to my section"},
+      {"Shift", "F", "Go fullscreen"},
+      {"Esc", "", "Open the menu"},
+      {"Space", "", "Next step"}};
+
+  /** The four keys pressed in the live demo, as a checklist: Space lights the next row and ticks the last. */
+  private void drawCueCard(ProcessCene p, int step, float intro) {
+    int accent = p.theme.color_by_name("accent");
+    int muted = p.theme.color_by_name("muted");
+    float x = 80, y = 260, w = 1000, rh = 96;
+    p.theme.monoFont(p, 15);
+    p.fill(muted, 255 * intro);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.text("PRESS IN THIS ORDER", x, y - 16);
+
+    for (int i = 0; i < CUE.length; i++) {
+      float t = ease(Math.max(0, Math.min(1, (p.millis() - start_ms - 150 - i * 130) / 500f)));
+      float ry = y + i * (rh + 16) + (1 - t) * 20;
+      boolean done = step > i, now = step == i;
+      p.noStroke();
+      p.fill(p.theme.color_by_name("panel"), 255 * t);
+      p.rect(x, ry, w, rh, 12);
+      if (now || done) {
+        p.noFill();
+        p.stroke(accent, (now ? 255 : 120) * t);
+        p.strokeWeight(now ? 2.5f : 1.5f);
+        p.rect(x, ry, w, rh, 12);
+        p.noStroke();
+      }
+      // Step number
+      p.theme.monoFont(p, 20);
+      p.fill(now || done ? accent : muted, 255 * t);
+      p.textAlign(PApplet.LEFT, PApplet.CENTER);
+      p.text(String.valueOf(i + 1), x + 30, ry + rh / 2 - 2);
+
+      // Keys
+      float kx = x + 90, ky = ry + (rh - 52) / 2;
+      float glow = now ? 0.5f + 0.5f * PApplet.sin(p.millis() / 260f) : 0;
+      kx += keycap(p, CUE[i][0], kx, ky, now, glow) + 10;
+      if (!CUE[i][1].isEmpty()) keycap(p, CUE[i][1], kx, ky, now, glow);
+
+      // What it does
+      p.theme.bodyFont(p, 32);
+      p.fill(done ? muted : p.theme.foreground, 255 * t);
+      p.textAlign(PApplet.LEFT, PApplet.CENTER);
+      p.text(CUE[i][2], x + 420, ry + rh / 2 - 2);
+
+      // Done marker
+      if (done) {
+        p.stroke(accent, 255 * t);
+        p.strokeWeight(4);
+        float cx = x + w - 60, cy = ry + rh / 2;
+        p.line(cx - 12, cy, cx - 3, cy + 10);
+        p.line(cx - 3, cy + 10, cx + 14, cy - 10);
+        p.noStroke();
+      }
+    }
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.theme.bodyFont(p, 22);
+    p.fill(muted, 255 * intro);
+    p.textAlign(PApplet.LEFT, PApplet.TOP);
+    p.text("Rebind any of these in the Esc menu.", 1140, y + 20, 280, 120);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
   }
 
   // ---------------------------------------------------------------- helpers

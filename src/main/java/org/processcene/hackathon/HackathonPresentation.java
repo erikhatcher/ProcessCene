@@ -178,6 +178,7 @@ public class HackathonPresentation extends ProcessCene {
     add(new FinesseSlide(FinesseSlide.Kind.FULLSCREEN));
     add(new FinesseSlide(FinesseSlide.Kind.KEYS));
     add(new FinesseSlide(FinesseSlide.Kind.ONE_CANVAS));
+    add(new FinesseSlide(FinesseSlide.Kind.CUE_CARD));
   }
 
   /** Erik: what we built, and goodbye. */
