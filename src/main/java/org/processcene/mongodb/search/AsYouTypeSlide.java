@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -62,10 +63,12 @@ public class AsYouTypeSlide extends BaseSlide {
     final SearchEngineAdapter engine;
     final String implementation_name;
     Implementation implementation;
-    final List<Suggestions> by_prefix = new ArrayList<>();
+    // Filled in by a background thread (see init) while draw() reads it, hence thread-safe and volatile
+    final List<Suggestions> by_prefix = new CopyOnWriteArrayList<>();
     String index_name = Setup.ENTITIES_INDEX;
     String namespace = "";
-    String error;
+    volatile String error;
+    volatile boolean loading;
 
     Side(SearchEngineAdapter engine, String implementation_name) {
       this.engine = engine;
@@ -233,7 +236,20 @@ public class AsYouTypeSlide extends BaseSlide {
   @Override
   public void init(ProcessCene p) {
     super.init(p);
-    for (Side side : sides) initSide(side);
+    // One $search per prefix per side adds up (30 for a 15-character query), so each side runs its queries in
+    // its own background thread instead of holding up the deck's start. Prefixes appear as they arrive.
+    for (Side side : sides) {
+      side.loading = true;
+      Thread t = new Thread(() -> {
+        try {
+          initSide(side);
+        } finally {
+          side.loading = false;
+        }
+      }, "as-you-type-" + side.implementation_name);
+      t.setDaemon(true);
+      t.start();
+    }
   }
 
   private void initSide(Side side) {
@@ -384,6 +400,7 @@ public class AsYouTypeSlide extends BaseSlide {
 
     Suggestions s = side.at(step, typed);
     Suggestion selected = null;
+    if (s == null && side.loading && !typed.isEmpty()) drawSearching(p, box_x, top + box_h + 40);
     if (s != null) {
       float list_y = top + box_h + 12, bottom = p.height - 90;
       int hovered = rowAt(p, s, box_x, list_y, box_w, bottom);
@@ -440,7 +457,17 @@ public class AsYouTypeSlide extends BaseSlide {
       drawError(p, side.error, x, list_y + 28, w);
     } else if (s != null) {
       drawSuggestions(p, s, x, list_y, w, bottom, selected, partner);
+    } else if (side.loading && !typed.isEmpty()) {
+      drawSearching(p, x, list_y + 28);
     }
+  }
+
+  /** This prefix's suggestions are still on their way (see init). */
+  private static void drawSearching(ProcessCene p, float x, float y) {
+    p.fill(p.theme.color_by_name("muted"));
+    p.theme.monoFont(p, 18);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.text("Searching…", x + 8, y);
   }
 
   private boolean sameIndex() {

@@ -13,9 +13,9 @@ import processing.core.PApplet;
 import processing.event.MouseEvent;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class TopDocsSlide extends BaseSlide {
@@ -23,7 +23,8 @@ public class TopDocsSlide extends BaseSlide {
   private List<DocumentAvatar> documents = new ArrayList<>();
   private SearchEngineAdapter engine;
 
-  Map<SearchRequest, SearchResponse> response_cache = new HashMap<>();
+  // Filled by the prefetch thread (see init) and by draw(), hence concurrent
+  Map<SearchRequest, SearchResponse> response_cache = new ConcurrentHashMap<>();
   private List<ResponseDocument> current_results;
   private int show_explain_for = 0;    // pinned by clicking a ranked document's icon
   private int hover_explain_for = 0;   // the ranked result whose icon is under the mouse
@@ -115,6 +116,31 @@ public class TopDocsSlide extends BaseSlide {
       document.home_y = y;
 //      document.on = (i % 1000 == 0) ? true : false; // ThreadLocalRandom.current().nextInt(0,2) != 1 ? true : false;
     }
+
+    // Run every step's query in the background now, so stepping through doesn't wait on the engine
+    if (search_requests != null) {
+      Thread prefetch = new Thread(() -> {
+        for (SearchRequest request : search_requests) cachedSearch(request);
+      }, "prefetch-" + title);
+      prefetch.setDaemon(true);
+      prefetch.start();
+    }
+  }
+
+  /**
+   * The request's response, searching only once: if the prefetch thread is already running this request, draw()
+   * waits for its result rather than running the same search a second time.
+   */
+  private SearchResponse cachedSearch(SearchRequest request) {
+    return response_cache.computeIfAbsent(request, r -> {
+      try {
+        return engine.search(r);
+      } catch (RuntimeException e) {
+        SearchResponse failed = new SearchResponse();
+        failed.error = e.toString();
+        return failed;
+      }
+    });
   }
 
 
@@ -152,13 +178,9 @@ public class TopDocsSlide extends BaseSlide {
       // search
       // turn on/off the avatars
 
-      // TODO: !! - cache results so every draw() isn't doing a search
+      // Prefetched in init; cachedSearch searches here only if the prefetch hasn't reached this step yet
       SearchRequest request = search_requests.get(query_index);
-      SearchResponse response = response_cache.get(request);
-      if (response == null) {
-        response = engine.search(request);
-        response_cache.put(request, response);
-      }
+      SearchResponse response = cachedSearch(request);
 
       max_score = response.max_score;
 
