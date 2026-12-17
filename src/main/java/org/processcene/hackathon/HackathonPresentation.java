@@ -162,7 +162,8 @@ public class HackathonPresentation extends ProcessCene {
   private void diego(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Diego's Demo", 3, "SECTION 03  ·  DIEGO FRENICHE",
         "DIEGO'S\nDEMO.", null, Style.CONSTELLATION));
-    add(new PlaceholderSlide("Diego's Demo", "Diego", "HackathonPresentation.diego()"));
+    add(new DiegoSlide(DiegoSlide.Kind.DOCKER));
+    add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
   }
 
   /** Afi's section. */
