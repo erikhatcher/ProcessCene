@@ -58,7 +58,11 @@ public class FinesseSlide extends BaseSlide {
 
   @Override
   public int getNumberOfSteps() {
-    return kind == Kind.CUE_CARD ? 3 : 2;
+    return switch (kind) {
+      case CUE_CARD -> 3;
+      case BEFORE_AFTER -> 1;
+      default -> 2;
+    };
   }
 
   @Override
@@ -170,11 +174,6 @@ public class FinesseSlide extends BaseSlide {
       p.fill(accent, 255 * on);
       p.text("+  " + now[i], rx, y);
     }
-    // Step 2: the one-line takeaway
-    p.theme.bodyFont(p, 30);
-    p.fill(p.theme.color_by_name("amber"), 255 * reveal[2]);
-    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
-    p.text("Same slides. Any screen.", rx, my + mh + 52 + 3 * 38 + 22);
   }
 
   private void monitor(PApplet p, float x, float y, float w, float h, float alpha) {
