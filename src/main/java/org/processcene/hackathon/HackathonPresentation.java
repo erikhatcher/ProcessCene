@@ -216,6 +216,7 @@ public class HackathonPresentation extends ProcessCene {
 
     add(new BranchStatsSlide("One week on the Hackathon branch", "LIVE FROM GIT", "main..HEAD",
         Map.of("AfiMaameDufie", "Afi Gbadago")).colors(PERSON_COLORS));
+    add(andSoMuchMore());
 
     add(new DiegoSlide(DiegoSlide.Kind.LEARNINGS));
 
@@ -227,15 +228,71 @@ public class HackathonPresentation extends ProcessCene {
   private static final Map<String, String> PERSON_COLORS = Map.of(
       "Erik Hatcher", "accent", "Pavel Duchovny", "blue", "Diego Freniche", "amber", "Afi Gbadago", "purple");
 
-  /** The week on the Hackathon branch, four cards dealt in one per step; initials say who built what. */
-  private static WhatWeBuiltSlide whatWeBuilt() {
+  /** Initials to name, in legend order. */
+  private static Map<String, String> people() {
     Map<String, String> people = new LinkedHashMap<>();
     people.put("EH", "Erik Hatcher");
     people.put("PD", "Pavel Duchovny");
     people.put("DF", "Diego Freniche");
     people.put("AG", "Afi Gbadago");
+    return people;
+  }
+
+  /** Initials to theme color name, from PERSON_COLORS. */
+  private static Map<String, String> initialsColors() {
     Map<String, String> colors = new LinkedHashMap<>();
-    people.forEach((initials, name) -> colors.put(initials, PERSON_COLORS.get(name)));
+    people().forEach((initials, name) -> colors.put(initials, PERSON_COLORS.get(name)));
+    return colors;
+  }
+
+  /**
+   * Everything else on the branch (main..Hackathon) that the deck doesn't show: a word cloud of short blurbs, sized
+   * by how much they matter (1-3), colored by who built them.
+   */
+  private static FeatureCloudSlide andSoMuchMore() {
+    return new FeatureCloudSlide("And so much more", "all on the Hackathon branch", List.of(
+        new FeatureCloudSlide.Item("Five old decks, one Demo", 3, "EH"),
+        new FeatureCloudSlide.Item("mdb <uri>: your collection, your indexes", 3, "EH"),
+        new FeatureCloudSlide.Item("PROCESSCENE_THEME: dark or light", 3, "PD"),
+        new FeatureCloudSlide.Item("Hover a clause to focus it", 2, "PD"),
+        new FeatureCloudSlide.Item("Hover a term: its span in the text", 2, "EH"),
+        new FeatureCloudSlide.Item("Hover a hit: its explain", 2, "EH"),
+        new FeatureCloudSlide.Item("Real match counts, every engine", 2, "EH"),
+        new FeatureCloudSlide.Item("Retro at 18 fps, not 3.5", 2, "EH"),
+        new FeatureCloudSlide.Item("3-4 s faster start", 2, "EH"),
+        new FeatureCloudSlide.Item("Keys i p d a o: jump to a section", 2, "EH"),
+        new FeatureCloudSlide.Item("bin/hackathon preflight", 2, "EH"),
+        new FeatureCloudSlide.Item("Solr deck: server and collections", 2, "EH"),
+        new FeatureCloudSlide.Item("Native folder picker for exports", 1, "PD"),
+        new FeatureCloudSlide.Item("Restyled contents, similarity, parsing", 1, "PD"),
+        new FeatureCloudSlide.Item("MongoDB 9.0 explain fix", 1, "PD"),
+        new FeatureCloudSlide.Item("Fullscreen, tested on Ubuntu", 1, "AG"),
+        new FeatureCloudSlide.Item("Readable punctuation keys", 1, "AG"),
+        new FeatureCloudSlide.Item("Key list read live from the key map", 1, "AG"),
+        new FeatureCloudSlide.Item("A slide error can't skew the next slide", 1, "AG"),
+        new FeatureCloudSlide.Item("SetupDeck follows SOLR_URL", 1, "DF"),
+        new FeatureCloudSlide.Item("Light theme bug found and fixed", 1, "DF", "EH"),
+        new FeatureCloudSlide.Item("NGram tokenizer", 1, "EH"),
+        new FeatureCloudSlide.Item("Query parsing, per string", 1, "EH"),
+        new FeatureCloudSlide.Item("String or ObjectId _ids", 1, "EH"),
+        new FeatureCloudSlide.Item("Bullets flow into columns", 1, "EH"),
+        new FeatureCloudSlide.Item("Number keys reach every slide", 1, "EH"),
+        new FeatureCloudSlide.Item("tlsCAFile for local MongoDB", 1, "EH"),
+        new FeatureCloudSlide.Item("Sharp on Retina", 1, "EH"),
+        new FeatureCloudSlide.Item("Source Code Pro, brighter labels", 1, "EH"),
+        new FeatureCloudSlide.Item("mongot.jar only where it's needed", 1, "EH"),
+        new FeatureCloudSlide.Item("Setup slides in any deck", 1, "EH"),
+        new FeatureCloudSlide.Item("Solr Tagger re-tags when Solr wakes", 1, "EH"),
+        new FeatureCloudSlide.Item("Export: why each step ended", 1, "EH"),
+        new FeatureCloudSlide.Item("Pulses don't hold up the export", 1, "EH"),
+        new FeatureCloudSlide.Item("Any class name is a deck", 1, "EH"),
+        new FeatureCloudSlide.Item("Connect and load, timed apart", 1, "EH")),
+        people(), initialsColors());
+  }
+
+  /** The week on the Hackathon branch, four cards dealt in one per step; initials say who built what. */
+  private static WhatWeBuiltSlide whatWeBuilt() {
+    Map<String, String> people = people(), colors = initialsColors();
     return new WhatWeBuiltSlide("What we built", "HACKATHON WEEK  ·  MAIN..HACKATHON", List.of(
         new WhatWeBuiltSlide.Card("SETUP", "Run it anywhere", List.of(
             new WhatWeBuiltSlide.Item("One docker compose up: the whole stack", "DF"),
