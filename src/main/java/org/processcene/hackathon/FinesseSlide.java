@@ -15,7 +15,7 @@ import processing.core.PApplet;
  * </ul>
  */
 public class FinesseSlide extends BaseSlide {
-  public enum Kind { FULLSCREEN, KEYS, ONE_CANVAS }
+  public enum Kind { BEFORE_AFTER, FULLSCREEN, KEYS, ONE_CANVAS }
 
   private static final float CANVAS_W = 1500, CANVAS_H = 820;
   private static final String[][] CAPTIONS_FULLSCREEN = {
@@ -40,12 +40,14 @@ public class FinesseSlide extends BaseSlide {
 
   public FinesseSlide(Kind kind) {
     super(switch (kind) {
+      case BEFORE_AFTER -> "Before and after";
       case FULLSCREEN -> "Fullscreen, any screen";
       case KEYS -> "Your keys, your deck";
       case ONE_CANVAS -> "One canvas";
     });
     this.kind = kind;
     this.kicker = switch (kind) {
+      case BEFORE_AFTER -> "SECTION 04  ·  SCREEN RESOLUTION";
       case FULLSCREEN -> "SECTION 04  ·  SCREEN RESOLUTION";
       case KEYS -> "SECTION 04  ·  KEY BINDINGS";
       case ONE_CANVAS -> "SECTION 04  ·  HOW IT WORKS";
@@ -72,12 +74,112 @@ public class FinesseSlide extends BaseSlide {
 
     p.theme.header(p, kicker, getTitle());
     switch (kind) {
+      case BEFORE_AFTER -> drawBeforeAfter(p, step, intro);
       case FULLSCREEN -> drawFullscreen(p, step, intro);
       case KEYS -> drawKeys(p, step, intro);
       case ONE_CANVAS -> drawOneCanvas(p, step, intro);
     }
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
     super.draw(p, step);
+  }
+
+  // ---------------------------------------------------------------- BEFORE_AFTER
+
+  /** Two monitors side by side: the old fixed window (minimize and close only), then the new fullscreen one. */
+  private void drawBeforeAfter(ProcessCene p, int step, float intro) {
+    int accent = p.theme.color_by_name("accent");
+    int muted = p.theme.color_by_name("muted");
+    float after = ease(Math.min(1, reveal[1] * 1.2f));
+    float mw = 600, mh = 360, my = 270;
+    float lx = 80, rx = 80 + mw + 100;
+
+    // Panel labels
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.theme.monoFont(p, 17);
+    p.fill(p.theme.color_by_name("red"), 255 * intro);
+    p.text("BEFORE", lx, my - 16);
+    p.fill(accent, 255 * after);
+    p.text("AFTER", rx, my - 16);
+
+    // BEFORE: a small fixed window floating on a big empty screen
+    monitor(p, lx, my, mw, mh, intro);
+    float ww = mw * 0.62f, wh = mh * 0.62f;
+    float wx = lx + (mw - ww) / 2, wy = my + (mh - wh) / 2;
+    p.fill(0xFF011520, 255 * intro);
+    p.stroke(p.theme.color_by_name("line"), 255 * intro);
+    p.strokeWeight(2);
+    p.rect(wx, wy, ww, wh, 6);
+    p.noStroke();
+    p.fill(p.theme.color_by_name("token_fill"), 255 * intro);
+    p.rect(wx + 6, wy + 22, ww - 12, wh - 28, 3);
+    p.fill(0xFFFF6960, 255 * intro);
+    p.circle(wx + 14, wy + 11, 9);       // close
+    p.fill(0xFFFFC010, 255 * intro);
+    p.circle(wx + 30, wy + 11, 9);       // minimize
+    p.fill(p.theme.color_by_name("axis"), 150 * intro);
+    p.circle(wx + 46, wy + 11, 9);       // no fullscreen button: greyed out
+    p.theme.monoFont(p, 14);
+    p.fill(muted, 255 * intro);
+    p.textAlign(PApplet.CENTER, PApplet.CENTER);
+    p.text("fixed 1500 x 820", wx + ww / 2, wy + wh / 2 + 8);
+
+    // AFTER: the window fills the screen and the canvas scales to fit
+    p.pushStyle();
+    monitor(p, rx, my, mw, mh, after);
+    float inner = 8;
+    p.noStroke();
+    p.fill(0xFF011520, 255 * after);
+    p.rect(rx + inner, my + inner, mw - 2 * inner, mh - 2 * inner, 6);
+    grid(p, rx + inner, my + inner, mw - 2 * inner, mh - 2 * inner, 24, 38 * after);
+    float fit = Math.min((mw - 2 * inner - 30) / CANVAS_W, (mh - 2 * inner - 30) / CANVAS_H);
+    float cw = CANVAS_W * fit, ch = CANVAS_H * fit;
+    p.fill(p.theme.color_by_name("token_fill"), 255 * after);
+    p.stroke(accent, 255 * after);
+    p.strokeWeight(2);
+    p.rect(rx + (mw - cw) / 2, my + (mh - ch) / 2, cw, ch, 4);
+    p.noStroke();
+    p.fill(accent, 255 * after);
+    p.theme.monoFont(p, 16);
+    p.textAlign(PApplet.CENTER, PApplet.CENTER);
+    p.text("scaled to fit", rx + mw / 2, my + mh / 2);
+    p.popStyle();
+
+    // The arrow between them
+    float pulse = 0.55f + 0.45f * PApplet.sin(p.millis() / 380f);
+    float ax = lx + mw + 50, ay = my + mh / 2;
+    p.stroke(accent, 255 * pulse * after);
+    p.strokeWeight(3);
+    p.line(ax - 28, ay, ax + 28, ay);
+    p.line(ax + 28, ay, ax + 16, ay - 10);
+    p.line(ax + 28, ay, ax + 16, ay + 10);
+    p.noStroke();
+
+    // Captions under each panel
+    String[] before = {"Fixed size", "No resize", "No fullscreen button"};
+    String[] now = {"Fits your screen", "Resizable", "Shift+F or F11"};
+    for (int i = 0; i < 3; i++) {
+      float y = my + mh + 52 + i * 38;
+      p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+      p.theme.bodyFont(p, 26);
+      p.fill(muted, 255 * intro);
+      p.text("x  " + before[i], lx, y);
+      float on = ease(Math.max(0, Math.min(1, reveal[1] * 1.6f - i * 0.25f)));
+      p.fill(accent, 255 * on);
+      p.text("+  " + now[i], rx, y);
+    }
+    // Step 2: the one-line takeaway
+    p.theme.bodyFont(p, 30);
+    p.fill(p.theme.color_by_name("amber"), 255 * reveal[2]);
+    p.textAlign(PApplet.LEFT, PApplet.BASELINE);
+    p.text("Same slides. Any screen.", rx, my + mh + 52 + 3 * 38 + 22);
+  }
+
+  private void monitor(PApplet p, float x, float y, float w, float h, float alpha) {
+    p.fill(0xFF011A27, 255 * alpha);
+    p.stroke(0xFF2B5566, 255 * alpha);
+    p.strokeWeight(3);
+    p.rect(x, y, w, h, 14);
+    p.noStroke();
   }
 
   // ---------------------------------------------------------------- FULLSCREEN
