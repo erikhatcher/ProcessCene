@@ -139,8 +139,13 @@ public class RetroSlide implements Slide {
       String variation_text = "Variation: " + getCurrentVariation() + "/" + getNumberOfVariations();
       p.text(variation_text, p.width - p.textWidth(variation_text) - 10, p.height - 3 * p.textAscent());
     }
+    float timer_x = 10;
     if (retro_theme.footer_logo != null) {
       p.image(retro_theme.footer_logo, 10, p.height - retro_theme.footer_logo.height - 2);
+      timer_x += retro_theme.footer_logo.width + 10;
+    }
+    if (p.timerVisible()) {
+      p.timer.drawPlain(p, timer_x, p.height - p.textDescent(), retro_theme.foreground);
     }
     p.pop();
   }

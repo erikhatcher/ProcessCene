@@ -2,6 +2,12 @@
 
 Append-only. Newest first. Format: date, decision, reason.
 
+## 2026-12-17: Pavel's talk slides are self-contained animations, not screenshots of the features
+`PavelSlide` (Galaxy theme, query panel, Export to HTML) draws its own pictures with the theme's colours and
+fonts, so the section runs with no MongoDB, Solr or recorded images, and follows whichever theme is active.
+Reason: the section must work on a laptop with no services. Cost: the query panel shown is a copy of the
+styling in `AtlasTopDocsSlide`, not the live panel; the live one still follows after the three slides.
+
 ## 2026-12-17: Diego's talk slides draw their own diagrams, and tag where each learning came from (Diego)
 `DiegoSlide` (Docker stack and display pipeline, learnings) is drawn with the theme's colours and fonts, like
 `PavelSlide`, so it needs no Docker, MongoDB or Solr on the presenting laptop. Each learning on the slide names its

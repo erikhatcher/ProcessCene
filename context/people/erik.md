@@ -1,12 +1,30 @@
 # Erik
 
-**Current focus:** the team talk (`HackathonPresentation`, intro and outro) for 2026-12-17. Before
+**Current focus:** the team talk (`HackathonPresentation`, intro and outro, the presentation timer) for 2026-12-17. Before
 that: the Lucene slides (`LuceneTextPresentation`, `AllAnalyzersSlide`, `InvertedIndexSlide`,
 `FieldStorageSlide`). Before that: the Solr Tagger
 (`bin/install solr.tagger`, `SolrTaggerSlide`), and local MongoDB Community + Search and Solr
 installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/processcene solr`).
 
 ## Log
+### 2026-12-17
+- Presentation timer (`core/PresentationTimer`), done from yesterday's TODO: elapsed time in the footer's
+  lower-left (a chip in the dark footer, plain text in the original/retro footer). Starts on the first forward
+  move (next step/variation/slide), blinks 4 times over 1.5 s after each full minute (a soft glow was too
+  subtle). `T` (new `RESET_TIMER` key action) puts it back to 0:00 until the next forward move; `t` was taken
+  by the table of contents, and a global `r` would have stolen SetupDeck's refresh. `f` hides it with the
+  footer; never in HTML exports (dee187c).
+- Faster deck start (d3f3591): `AsYouTypeSlide` ran one `$search` per prefix per side during setup (30 for
+  "the purple rain", 2.8–3.8 s); each side now loads in its own background thread ("Searching…" until a
+  prefix arrives). The retro `TopDocsSlide` prefetches its six queries in `init()`, and `draw()` shares them
+  through `ConcurrentHashMap.computeIfAbsent`, so a query never runs twice. Still slow: the constructor's three
+  `MongoClient`s and two loads of all 21,349 movies (~2.5 s), parked for a `MongoDBBaseSlide` with a shared
+  client.
+- Intro order: the retro slides now come before the About slide (78d7bd7).
+- Merged Pavel's PR #15 (85b259e): four `PavelSlide`s (Galaxy theme, query panel, Export to HTML, `context/`).
+  Review nits for @Pash10g on the PR: "Atlas" in an on-screen caption, "three" slides where there are four,
+  the focused query panel nearly touching the captions, hardcoded colors.
+
 ### 2026-12-16
 - Retro slides in the hackathon intro, right after the About slide, as they looked before Hackathon week:
   Top Docs "purple rain" (all 21,349 movies, matches fly into a ranked list, the rest fall away, Matrix
@@ -435,9 +453,8 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
 
 ### Tooling and themes
-- TODO for the morning hack session (2026-12-17): a presentation timer that starts on the first
-  "next step/slide" action and shows elapsed time while the deck rolls, maybe blinking subtly every
-  minute so the presenter notices the timing. (Added 2026-12-16.)
+- Shared `MongoClient` across `MongoDBSearchAdapter`s (each opens its own now; ~0.5 s per adapter at deck
+  start). Do it with a `MongoDBBaseSlide` infrastructure. (Added 2026-12-17.)
 - One definition of the services (step 2 of making `SetupDeck` work in any environment; step 1, its
   service-based status checks, is done): make `.devcontainer/docker-compose.yml` the only definition of
   mongod, mongot, Solr and their data loaders, and `bin/install` a thin wrapper over it

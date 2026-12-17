@@ -221,6 +221,13 @@ public class MongoDarkTheme extends MongoTheme {
       p.image(footer_logo, x, y);
       x += footer_logo.width + 14;
     }
+    // The talk's running time, as a chip at the far left (hidden with the footer)
+    if (p instanceof ProcessCene deck && deck.timerVisible()) {
+      p.textFont(mono, 15);
+      float w = p.textWidth(deck.timer.text()) + 28;
+      if (!deck.timer.blinkedOff()) chip(p, deck.timer.text(), x + w, y, MUTED);
+      x += w + 14;  // the tagline holds its place while the chip blinks
+    }
     p.textFont(mono, 12);
     p.fill(MUTED);
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
