@@ -1,14 +1,17 @@
-package org.processcene;
+package org.processcene.hackathon;
 
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.processcene.AllAnalyzersSlide;
+import org.processcene.QueryRunnerSlide;
+import org.processcene.SetupDeck;
+import org.processcene.SimilaritySlide;
+import org.processcene.TopDocsSlide;
 import org.processcene.core.*;
-import org.processcene.hackathon.BranchStatsSlide;
-import org.processcene.hackathon.FinesseSlide;
-import org.processcene.hackathon.TeamSlide;
 import org.processcene.lucene.FieldStorageSlide;
 import org.processcene.lucene.InvertedIndexSlide;
 import org.processcene.lucene.LuceneAnalyzer;
+import org.processcene.lucene.VectorSearchSlide;
 import org.processcene.mongodb.search.AsYouTypeSlide;
 import org.processcene.mongodb.search.AtlasTitleSlide;
 import org.processcene.mongodb.search.AtlasTopDocsSlide;
@@ -73,6 +76,17 @@ public class HackathonPresentation extends ProcessCene {
     add(new SectionSplashSlide("Introduction", 1, "SECTION 01  ·  ERIK HATCHER",
         "INTRODUCING\nPROCESSCENE.", "Presentations that run the search engine, live.", Style.WARP));
     add(new AboutProcessCeneSlide("About ProcessCene"));
+
+    // Retro: two OG slides as they looked before Hackathon week, wrapped in RetroSlide (the original theme).
+    // Top Docs needs MONGODB_URI; it gets its own movies adapter, so its falling avatars are its own.
+    if (MongoDBSearchAdapter.uriFromEnv() != null) {
+      add(new RetroSlide(new TopDocsSlide("Top Docs: purple rain", new MongoDBSearchAdapter("sample_mflix", "movies"),
+          load_search_request_sets("relevancy_evolution.json").get("purple rain"))));
+    }
+    add(new RetroSlide(new VectorSearchSlide("Vectors",
+        List.of(new float[]{0.5f, 0.5f}, new float[]{-0.2f, 0.75f}), new float[]{0.25f, 0.15f})));
+    // ShowAndTellPresentation's "Analysis Overview" (then AllyzersSlide): every Lucene analyzer, one row each
+    add(new RetroSlide(new AllAnalyzersSlide("Analysis Overview", new LuceneAnalyzer(), "Let's Analyze: AtlasSearch")));
     add(new TeamSlide("The team", "TEAM SEARCHVIZ  ·  TM-106", List.of(
         new TeamSlide.Member("Erik Hatcher", "ProcessCene", "Lucene, Solr and MongoDB Search, visualized since the Lucene in Action days."),
         new TeamSlide.Member("Pavel Duchovny", "Pavel's Preso", "The Galaxy theme across every deck, the $search query panel, HTML export."),

@@ -76,8 +76,9 @@ public class TopDocsSlide extends BaseSlide {
       ResponseDocument result = current_results.get(i);
       DocumentAvatar da = documents.get(result.id - 1);
 
-      int diff_x = Math.abs(event.getX() - da.x);
-      int diff_y = Math.abs(event.getY() - da.y);
+      // canvas coordinates: event.getX()/getY() are window pixels, which differ once the canvas is scaled
+      int diff_x = Math.abs(p.mouseX - da.x);
+      int diff_y = Math.abs(p.mouseY - da.y);
 
       if (diff_x < 20 && diff_y < 20) {
         show_explain_for = result.id;

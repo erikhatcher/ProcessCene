@@ -91,7 +91,7 @@ USAGE
 # To give a deck a short name, add a case here and a line to usage().
 deck_class() {
   case "$1" in
-    hackathon) echo org.processcene.HackathonPresentation ;;
+    hackathon) echo org.processcene.hackathon.HackathonPresentation ;;
     lucene)    echo org.processcene.lucene.LuceneTextPresentation ;;
     mdb)       echo org.processcene.mongodb.search.OverviewPresentation ;;
     search)    echo org.processcene.AtlasDemo ;;
