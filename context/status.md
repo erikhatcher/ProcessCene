@@ -15,10 +15,11 @@ _Last updated: 2026-12-17_
   (`intro`, `pavel`, `diego`, `afi`, `outro`) so everyone edits only theirs. Keys `i` `p` `d` `a` `o` jump
   to the sections. Each section opens with a `SectionSplashSlide`. **Every section is filled in.** MongoDB slides appear only
   with `MONGODB_URI` set, so the deck runs anywhere.
-- **Too long for the slot:** this morning's full export was 115 steps (spacebar presses) for 10 minutes. Intro
-  52, Pavel 21, Afi 19, outro 17, Diego 4. Since then the vector slides went from 16 presses to 4 and One canvas
-  lost an empty press; about 104 now (estimated). Erik is still cutting the intro toward ~20; each section can
-  check its own count in the export log (one line per step).
+- **Still long for the slot:** the latest preflight (09:23) is 106 steps (spacebar presses) for 10 minutes:
+  intro 42 (was 52), Pavel 21, Afi 18, outro 19, Diego 4, title and agenda 2. Erik is still cutting the intro
+  toward ~20; each section can check its own count in the export log (one line per step).
+- **Fallback ready:** `context/notes/export/2026-12-17_09-23-28` has the HTML player (step through it with the
+  spacebar if a live demo fails), a zip (81 MB) and an mp4 (46 MB, 5:12) to share afterwards.
 - Intro (Erik) is done: the splash, `LoveLuceneSlide`, then three retro slides in the original white look from before Hackathon week: Top Docs
   "purple rain" (all the movies fall Matrix-style, matches fly into a ranked list; hover a result's icon for
   its explain; needs `MONGODB_URI`), Vectors (Euclidean and cosine each pick a different document; one press each), and the
@@ -30,6 +31,8 @@ _Last updated: 2026-12-17_
   compound vs. autocomplete typing. The analysis text is the first command-line argument, else "purple rain".
 - New for any deck: wrap a slide in `new RetroSlide(...)` (in `core`) to show it in the original theme.
   `VectorSearchSlide.finalOnly()` shows each similarity as one finished picture instead of a build-up.
+- Getting ProcessCene to others with fewer prerequisites (release zip, JBang, Docker, Codespaces):
+  `context/notes/install-ideas.md`. Comments welcome; Diego, the Docker and Codespaces ideas build on yours.
 - Afi: One canvas now has 2 presses, not 3; its closing line was removed earlier, but the step count wasn't
   (`FinesseSlide.getNumberOfSteps()`). If the line comes back, set it back to 2.
 - `HackathonPresentation` and the hackathon-only slides now live in `org.processcene.hackathon`.

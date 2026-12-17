@@ -88,6 +88,14 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
   Issue #1 (configurable keys, AZERTY) is done in practice by Afi's Esc menu (PR #9): comment now, close when
   `Hackathon` merges to `main`. #13 stays open for the proper `Theme` fix; #2 is for later. About ten merged
   teammate branches could be deleted after the talk (ask them first).
+- Install/distribution ideas written up in `context/notes/install-ideas.md` (3dfd79a): release zip from a tag,
+  JBang (fetches Java itself), a ghcr.io Docker image with noVNC, a Codespaces button, later Homebrew and
+  jpackage; first step is merging `Hackathon` into `main`. Note left for Diego.
+- Preflight after today's cuts: clean. 106 steps across 47 slides, recorded in 3.4 min (21 capped: splashes,
+  titles, About, Fullscreen, the cloud). Intro 42 (was 52), Pavel 21, Afi 18, outro 19, Diego 4, title and
+  agenda 2. The geonames wait worked (no false warning; the tagger tagged Charlottesville). Fallback in
+  `context/notes/export/2026-12-17_09-23-28` (player 104 MB, zip 81 MB, mp4 46 MB / 5:12); older exports
+  deleted.
 
 ### 2026-12-16
 - Retro slides in the hackathon intro, right after the About slide, as they looked before Hackathon week:
@@ -487,12 +495,12 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   note, and could jump to a section on click.
 
 ### Before the talk (2026-12-17)
-- Cut the intro toward ~20 steps. Done: the vector slides, 16 presses to 4 (`finalOnly()`). Left: the
-  index-options summary alone (1 step, not 4), maybe beside Field Storage; Field Storage (8) and as you type
-  (11) down to their best steps. The deck is now about 104 presses (estimated, not re-measured). Then rehearse
-  with the timer (`T` resets it).
+- Cut the intro toward ~20 steps. Done: the vector slides, 16 presses to 4 (`finalOnly()`). Left: as you type
+  (12) and Field Storage (8), 20 of the intro's 42 steps (a `finalOnly()`-style option would do); the
+  index-options summary alone (1 step, not 4), maybe beside Field Storage. The deck measures 106 presses
+  (preflight, 2026-12-17 09:23). Then rehearse with the timer (`T` resets it).
 - Docker running (Enter on the Apache Solr slide starts Solr); `MONGODB_URI` set; `git pull` (branch stats
-  read git at startup); a hands-off `bin/hackathon preflight` after the cuts, as the fallback export + mp4.
+  read git at startup). Fallback export + mp4 done (09:23 preflight); run it again after more cuts.
 - Small: team slide initials in `PERSON_COLORS`; Pavel's Export slide says "about 11 MB for 64 steps" (today
   115 steps, ~80 MB), Pavel's call.
 
