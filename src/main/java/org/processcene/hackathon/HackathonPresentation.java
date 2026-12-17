@@ -24,6 +24,7 @@ import org.processcene.mongodb.search.SectionSplashSlide.Style;
 import org.processcene.solr.SolrTaggerSlide;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -182,9 +183,7 @@ public class HackathonPresentation extends ProcessCene {
   private void outro(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Outro", 5, "SECTION 05  ·  ERIK HATCHER",
         "THAT'S A\nWRAP.", "What a week.", Style.GALAXY));
-    add(new PlaceholderSlide("What we built", "Erik", "HackathonPresentation.outro()",
-        "A summary of the week on the Hackathon branch",
-        "Setup as a deck; mongot in the JVM; index options, side by side"));
+    add(whatWeBuilt());
 
     // bin/processcene setup, driving it all: the live status of every service and data set
     add(SetupDeck.overviewSlide());
@@ -194,6 +193,43 @@ public class HackathonPresentation extends ProcessCene {
 
     add(new GalaxyTitleSlide("Thank you", "TEAM SEARCHVIZ  ·  TM-106", "THANK", "YOU.",
         "github.com/erikhatcher/ProcessCene", "Questions?", 1600));
+  }
+
+  /** The week on the Hackathon branch, four cards dealt in one per step; initials say who built what. */
+  private static WhatWeBuiltSlide whatWeBuilt() {
+    Map<String, String> people = new LinkedHashMap<>();
+    people.put("EH", "Erik Hatcher");
+    people.put("PD", "Pavel Duchovny");
+    people.put("DF", "Diego Freniche");
+    people.put("AG", "Afi Gbadago");
+    Map<String, String> colors = Map.of("EH", "accent", "PD", "blue", "DF", "amber", "AG", "purple");
+    return new WhatWeBuiltSlide("What we built", "HACKATHON WEEK  ·  MAIN..HACKATHON", List.of(
+        new WhatWeBuiltSlide.Card("SETUP", "Run it anywhere", List.of(
+            new WhatWeBuiltSlide.Item("Devcontainer: MongoDB Search, Solr, data", "DF"),
+            new WhatWeBuiltSlide.Item("bin/install: local MongoDB + Search, Solr", "EH"),
+            new WhatWeBuiltSlide.Item("Setup as a deck, with live status", "EH"),
+            new WhatWeBuiltSlide.Item("mongot in the JVM", "EH"),
+            new WhatWeBuiltSlide.Item("MONGODB_URI and SOLR_URL everywhere", "EH", "DF"))),
+        new WhatWeBuiltSlide.Card("ON STAGE", "Present it", List.of(
+            new WhatWeBuiltSlide.Item("The Galaxy theme, on every deck", "PD"),
+            new WhatWeBuiltSlide.Item("Fullscreen, any screen, one canvas", "AG"),
+            new WhatWeBuiltSlide.Item("Key bindings menu", "AG"),
+            new WhatWeBuiltSlide.Item("One bad slide can't sink the deck", "AG"),
+            new WhatWeBuiltSlide.Item("Presentation timer", "EH"),
+            new WhatWeBuiltSlide.Item("Retro slides, as they were", "EH"))),
+        new WhatWeBuiltSlide.Card("AFTER THE TALK", "Share it", List.of(
+            new WhatWeBuiltSlide.Item("Export to HTML: an offline player + ZIP", "PD"),
+            new WhatWeBuiltSlide.Item("Capture a deck tour as a movie", "EH"),
+            new WhatWeBuiltSlide.Item("context/: shared notes for people and agents", "DF", "PD"),
+            new WhatWeBuiltSlide.Item("HOWTO-RUN and a README HOWTO", "DF", "EH"))),
+        new WhatWeBuiltSlide.Card("NEW SLIDES", "See search", List.of(
+            new WhatWeBuiltSlide.Item("The $search query panel, colour-coded", "PD"),
+            new WhatWeBuiltSlide.Item("As you type: compound vs. autocomplete", "EH"),
+            new WhatWeBuiltSlide.Item("Index options, side by side", "EH"),
+            new WhatWeBuiltSlide.Item("Field storage, byte by byte", "EH"),
+            new WhatWeBuiltSlide.Item("Facets with real match counts", "EH"),
+            new WhatWeBuiltSlide.Item("Solr Tagger over GeoNames", "EH")))),
+        people, colors);
   }
 
   /** The deck's earlier slides, parked: pull the best into the sections above, or move them to Demo. */
