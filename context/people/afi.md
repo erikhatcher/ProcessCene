@@ -21,7 +21,7 @@
 - Tested by hand on the `sample_mflix` search deck (live Atlas): hover and navigation in fullscreen, no failures.
 - Opened PR #11 into `Hackathon`; merged `Hackathon` into the branch to clear a conflict (`bin/processcene`,
   `context/decisions.md`).
-- Not tested yet: light theme in fullscreen, Windows/Linux (maximize fallback), an external display.
+- Fullscreen tested on Ubuntu (works). Not tested yet: light theme in fullscreen, Windows, an external display.
 - PR #11 merged by Diego.
 - Afi's Finesse (section 04 of the team talk): three animated slides in `hackathon/FinesseSlide`
   (fullscreen on any screen, key bindings with a live rebind, one canvas scaled to any shape), wired into
