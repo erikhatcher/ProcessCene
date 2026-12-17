@@ -84,8 +84,11 @@ public class HackathonPresentation extends ProcessCene {
       add(new RetroSlide(new TopDocsSlide("Top Docs: purple rain", new MongoDBSearchAdapter("sample_mflix", "movies"),
           load_search_request_sets("relevancy_evolution.json").get("purple rain"))));
     }
+    // The query (45°) is nearest doc 2 by Euclidean distance (0.39 vs 0.57), but nearest doc 1 by angle,
+    // so by cosine (13° vs 40°): long doc 1 points almost the same way, short doc 2 sits close by.
+    // k = 1, so only the winner lights up: doc 2 for Euclidean, doc 1 for Cosine.
     add(new RetroSlide(new VectorSearchSlide("Vectors",
-        List.of(new float[]{0.5f, 0.5f}, new float[]{-0.2f, 0.75f}), new float[]{0.5f, 0.3f})));
+        List.of(new float[]{0.53f, 0.85f}, new float[]{0.6f, 0.05f}), new float[]{0.32f, 0.32f}).k(1)));
     // ShowAndTellPresentation's "Analysis Overview" (then AllyzersSlide): every Lucene analyzer, one row each
     add(new RetroSlide(new AllAnalyzersSlide("Analysis Overview", new LuceneAnalyzer(), text)));
 

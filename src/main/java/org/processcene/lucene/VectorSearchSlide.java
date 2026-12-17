@@ -35,6 +35,7 @@ public class VectorSearchSlide extends BaseSlide {
   private static int MAX_PIXELS = 400;
   private final List<float[]> sample_vectors;
   private final float[] query_vector;  // 2-d, like the sample vectors
+  private int k = 2;  // how many nearest documents the KNN query returns
   private final PImage[] doc_images = new PImage[10];  // icons for numbers 0 - 9
   private final PImage[] doc_images_inverted = new PImage[10];  // icons for numbers 0 - 9
   private PImage search_icon;
@@ -45,6 +46,15 @@ public class VectorSearchSlide extends BaseSlide {
 
     sample_vectors = vectors;
     this.query_vector = query_vector;
+  }
+
+  /**
+   * How many nearest documents the KNN query returns (default 2). With as many documents as k, every one comes
+   * back whatever the similarity; k = 1 shows which document each similarity function picks.
+   */
+  public VectorSearchSlide k(int k) {
+    this.k = k;
+    return this;
   }
 
   @Override
@@ -132,7 +142,7 @@ public class VectorSearchSlide extends BaseSlide {
         p.image(search_icon, query_point.x, query_point.y - p.textAscent() - p.textDescent());
 
         if (step > 1) {
-          TopDocs nearest_docs = searcher.search(new KnnFloatVectorQuery("vector", v, 2), 10);
+          TopDocs nearest_docs = searcher.search(new KnnFloatVectorQuery("vector", v, k), 10);
           for (ScoreDoc scoreDoc : nearest_docs.scoreDocs) {
             int sample_index = lucene_docid_to_sample_index[scoreDoc.doc];
             v = sample_vectors.get(sample_index);
@@ -169,13 +179,14 @@ public class VectorSearchSlide extends BaseSlide {
 
   // ---------- branded layout ----------
 
-  private static final int K = 2;
-  private static final String[] STEP_TEXT = {
-      "Each document is embedded as a vector.",
-      "The query is embedded the same way.",
-      "KNN returns the k = " + K + " nearest documents.",
-      null // depends on the similarity function, see similarity_text()
-  };
+  private String[] stepText() {
+    return new String[]{
+        "Each document is embedded as a vector.",
+        "The query is embedded the same way.",
+        "KNN returns the k = " + k + (k == 1 ? " nearest document." : " nearest documents."),
+        null // depends on the similarity function, see similarity_text()
+    };
+  }
 
   // Hover (branded layout): coordinates for the query, the indexed document plus its similarity to
   // the query for a document. Off in tour mode, where the mouse is wherever it happens to be.
@@ -212,7 +223,7 @@ public class VectorSearchSlide extends BaseSlide {
     List<Float> scores = new ArrayList<>();
     try (DirectoryReader r = DirectoryReader.open(index)) {
       IndexSearcher searcher = new IndexSearcher(r);
-      TopDocs top = searcher.search(new KnnFloatVectorQuery("vector", query_vector, K), K);
+      TopDocs top = searcher.search(new KnnFloatVectorQuery("vector", query_vector, k), k);
       StoredFields stored = searcher.storedFields();
       for (ScoreDoc sd : top.scoreDocs) {
         hits.add(Integer.parseInt(stored.document(sd.doc, Set.of("id")).get("id")));
@@ -246,8 +257,9 @@ public class VectorSearchSlide extends BaseSlide {
     p.fill(accent);
     p.text("SIMILARITY: " + similarity_name().toUpperCase(), left, y);
     y += 50;
-    for (int i = 0; i <= step && i < STEP_TEXT.length; i++) {
-      String line = (STEP_TEXT[i] != null) ? STEP_TEXT[i] : similarity_text();
+    String[] step_text = stepText();
+    for (int i = 0; i <= step && i < step_text.length; i++) {
+      String line = (step_text[i] != null) ? step_text[i] : similarity_text();
       boolean current = (i == step);
       p.noStroke();
       p.fill(current ? accent : fill);
@@ -400,7 +412,7 @@ public class VectorSearchSlide extends BaseSlide {
     }
     if (step >= 2) {
       int rank = cached_hits.indexOf(i);
-      rows.add(new String[]{"KNN rank", rank >= 0 ? "#" + (rank + 1) + " of k = " + K : "not in the top " + K});
+      rows.add(new String[]{"KNN rank", rank >= 0 ? "#" + (rank + 1) + " of k = " + k : "not in the top " + k});
     }
     return rows;
   }
