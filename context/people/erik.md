@@ -8,6 +8,14 @@ installs (`bin/install`) with overview decks (`bin/processcene mdb`, `bin/proces
 
 ## Log
 ### 2026-12-16
+- Retro slides in the hackathon intro, right after the About slide, as they looked before Hackathon week:
+  Top Docs "purple rain" (all 21,349 movies, matches fly into a ranked list, the rest fall away, Matrix
+  style; needs `MONGODB_URI`), the white-background Vectors slide, and ShowAndTell's "Analysis Overview"
+  (then `AllyzersSlide`). New `core/RetroSlide` wraps any slide and swaps the original `MongoTheme` into
+  `p.theme` around its init/draw/clicks/keys (plus the old footer), so the slides' own `brand_layout == false`
+  paths draw them unmodified. `TopDocsSlide` clicks now use the canvas-scaled mouse position.
+- Moved `HackathonPresentation` into `org.processcene.hackathon` with the team's other hackathon-only slides
+  (`bin/processcene hackathon` updated).
 - Merged Afi's PR #14: "Afi's Finesse" (`FinesseSlide`: fullscreen, key bindings, one canvas) replaces
   the placeholder, plus a `ProcessCene.draw()` fix that pops matrices/styles a crashed slide left pushed
   (the 32-push limit otherwise took down every slide). Review nits for @AfiMaameDufie: the new block had
@@ -420,6 +428,9 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
 - `SolrAdapter`: exception handling; mapping dynamic field names (`title_txt`) at query time.
 
 ### Tooling and themes
+- TODO for the morning hack session (2026-12-17): a presentation timer that starts on the first
+  "next step/slide" action and shows elapsed time while the deck rolls, maybe blinking subtly every
+  minute so the presenter notices the timing. (Added 2026-12-16.)
 - One definition of the services (step 2 of making `SetupDeck` work in any environment; step 1, its
   service-based status checks, is done): make `.devcontainer/docker-compose.yml` the only definition of
   mongod, mongot, Solr and their data loaders, and `bin/install` a thin wrapper over it
@@ -439,6 +450,12 @@ and as-you-type with a drawn search box and typing animation (`sayt`).
   these today. Goes with the `Theme` item below. (Added 2026-12-16.)
 - Pull `MongoDarkTheme`'s brand-neutral methods (header, fonts, backdrop, footer, chip, fit, easing,
   grid) up into `Theme` so other themes render similarly; `Theme` named colors and generic bullet art.
+  Also the proper fix for issue #13 (then drop `MongoDarkTheme.of(p)`).
+- The light theme (`PROCESSCENE_THEME=light`) looks bad now (seen touring `Demo` with it, 2026-12-16):
+  fonts are larger than they used to be while the other sizes and positions didn't change (text
+  overlaps, e.g. the inverted index postings list), and some slides have background/foreground too dark
+  to read, or little contrast between text and background. Tabled for now; goes with the `Theme` item
+  above.
 - Screen resolution (Afi, ideas doc) and choosing the launch display (`--display=N` /
   `PROCESSCENE_DISPLAY`), since pixel density is fixed at launch: offered, undecided.
 - Tours sometimes skip steps when keystrokes reach the window.
