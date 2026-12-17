@@ -375,9 +375,6 @@ public class FinesseSlide extends BaseSlide {
       }
     }
     p.textAlign(PApplet.LEFT, PApplet.BASELINE);
-    p.theme.bodyFont(p, 20);
-    p.fill(muted, 255 * reveal[2] * intro);
-    p.text("Every one can be rebound in the Esc menu, and is saved per presenter.", x0, top + 70 + 6 * 62 + 12 + 40);
   }
 
   /** A compact keycap for the list; returns its width. */
