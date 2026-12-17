@@ -2,6 +2,12 @@
 
 Append-only. Newest first. Format: date, decision, reason.
 
+## 2026-12-17: Pavel's talk slides are self-contained animations, not screenshots of the features
+`PavelSlide` (Galaxy theme, query panel, Export to HTML) draws its own pictures with the theme's colours and
+fonts, so the section runs with no MongoDB, Solr or recorded images, and follows whichever theme is active.
+Reason: the section must work on a laptop with no services. Cost: the query panel shown is a copy of the
+styling in `AtlasTopDocsSlide`, not the live panel; the live one still follows after the three slides.
+
 ## 2026-12-16: Scale a fixed 1500x820 canvas to the window instead of re-laying out every slide
 `ProcessCene.draw()` scales the deck to fit, with bars if the window is another shape. While a slide draws
 it sees `width`/`height`/`mouseX`/`mouseY` of the canvas, so no slide needed changes. Reason: 24 files read

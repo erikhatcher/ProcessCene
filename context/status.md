@@ -30,7 +30,9 @@ _Last updated: 2026-12-16_
   bindings rebound live, one canvas scaled to any window).
 - Outro (Erik): "What we built" (still a placeholder), the live setup overview, this week's commits by
   person (`BranchStatsSlide`, from git), and Thank you.
-- Still placeholders: `pavel()` and `diego()`, yours to fill in; `p` and `d` jump there.
+- Pavel's section is filled in (2026-12-17): four animated `PavelSlide`s (Galaxy theme, the `$search` query panel,
+  Export to HTML, the shared `context/` structure), then the live movies galaxy and Top Docs with `MONGODB_URI`. Still a placeholder: `diego()`;
+  `d` jumps there.
 - Rehearse: `bin/processcene hackathon "The Matrix"` (any text works; it feeds analysis and as-you-type).
 
 ## Fixed today (2026-12-16)

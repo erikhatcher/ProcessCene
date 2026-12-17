@@ -140,10 +140,10 @@ public class HackathonPresentation extends ProcessCene {
   private void pavel(String[] texts_to_analyze) {
     add(new SectionSplashSlide("Pavel's Preso", 2, "SECTION 02  ·  PAVEL DUCHOVNY",
         "PAVEL'S\nPRESO.", null, Style.RAIN));
-    add(new PlaceholderSlide("Pavel's Preso", "Pavel", "HackathonPresentation.pavel()",
-        "The Galaxy theme rollout",
-        "The mongosh-style $search query panel",
-        "Export a deck to HTML (PR #10)"));
+    add(new PavelSlide(PavelSlide.Kind.GALAXY));
+    add(new PavelSlide(PavelSlide.Kind.QUERY));
+    add(new PavelSlide(PavelSlide.Kind.EXPORT));
+    add(new PavelSlide(PavelSlide.Kind.CONTEXT));
 
     // Pavel - I put these here as a starting point, since you really brought the TopDocs slides to life!
     // (only with MONGODB_URI set, so the deck still runs without MongoDB)
