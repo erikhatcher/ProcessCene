@@ -278,7 +278,7 @@ public class FinesseSlide extends BaseSlide {
     }
 
     // What it cost
-    String[][] stats = {{"13", "actions you can rebind"}, {"3", "keys per action"}, {"9", "tests passing"}, {"1", "canvas, any screen"}};
+    String[][] stats = {{"13", "actions you can rebind"}, {"3", "keys per action"}, {"9", "key-binding tests passing"}, {"3", "window shapes checked"}};
     float tw = 310, tx = 80, ty = 540;
     for (int i = 0; i < stats.length; i++) {
       float s = ease(Math.max(0, Math.min(1, reveal[1] * 1.4f - i * 0.2f)));
